@@ -1,7 +1,6 @@
 """Native build-preview blockers shared by the Feitoria and Aveiro."""
 from copy import deepcopy
 from xml.etree import ElementTree as ET
-from defenses import TIERS
 from texts import loc
 
 MIN_TILES = 8
@@ -25,16 +24,6 @@ def _rules(api):
         ("pt_feitoria", "building_landmark_age2_cistern_byz"),
         ("pt_aveiro", "building_landmark_age2_cistern_byz_ha_mac"),
     )]
-    # Reuse six native required_not identities, keeping only the cistern
-    # predicate. Each tier is a separate exact PBG for placement purposes.
-    donors = ("age1_academy", "age1_gatehouse", "age2_clocktower",
-              "age2_palace", "age3_great_wall", "age3_spirit_way")
-    for blocker, donor in zip(TIERS, donors, strict=True):
-        landmark = api.load("ebps", f"building_landmark_{donor}_control_chi")
-        identity = landmark.find(".//list[@name='requirements']/template_reference[@value='requirements\\required_not']")
-        rule = deepcopy(rules[0][1])
-        rule.set("List.ItemID", identity.attrib["List.ItemID"])
-        rules.append((blocker, rule))
     assert len({rule.attrib["List.ItemID"] for _, rule in rules}) == len(rules)
     for blocker, rule in rules:
         building = ("Capital Town Center" if blocker=="pt_capital" else

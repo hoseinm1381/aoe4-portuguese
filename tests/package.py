@@ -76,12 +76,26 @@ for stem,model in [('frontier_rider_2','tier2_cavalry_horseman_nrm'),('knight_of
         assert contains(members[key],model),key
 for age in (1,2):
     assert contains(members[f'attrib/ebps/portuguese/pt_ordenanca_{age}.rgd'],f'tier{age}_spearman_sco')
-for suffix in ('','_tier_1','_tier_2','_tier_3'):
-    fort=members[f'attrib/ebps/portuguese/pt_feitoria{suffix}.rgd']
-    for tag in ('building_wonder_age1','ott_landmark_a_01','ott_lan_a_01','ott_const_land_a_01'):
-        assert contains(fort,tag),(suffix,tag)
-    assert not contains(fort,'tier1_town_center_control_fre')
-    assert not contains(fort,'building_rogue_vassal_settlement_west')
+assert not any('/pt_feitoria_tier_' in k or '/pt_aveiro_tier_' in k or '/pt_allow_base_' in k for k in members)
+for stem in ('feitoria','aveiro'):
+    fort=members[f'attrib/ebps/portuguese/pt_{stem}.rgd']
+    for tag in ('garrison_keep','pt_wpn_range_town_center_arrows_garrison_non_capital_additional_tc',
+                'pt_feitoria_influence','pt_capital','pt_feitoria','pt_aveiro'):
+        assert contains(fort,tag),(stem,tag)
+fort=members['attrib/ebps/portuguese/pt_feitoria.rgd']
+for tag in ('building_wonder_age1','ott_landmark_a_01','ott_lan_a_01','ott_const_land_a_01',
+            'pt_cap_reached','pt_royal_charters','feudal_age','castle_age','imperial_age'):
+    assert contains(fort,tag),tag
+assert not contains(fort,'tier1_town_center_control_fre')
+assert not contains(fort,'building_rogue_vassal_settlement_west')
+for i,kind in enumerate(('arrowslits','springald','cannon'),1):
+    assert contains(members[f'attrib/upgrade/portuguese/pt_fort_arrow_{i}.rgd'],'upgrade_outpost_'+kind)
+for age in range(1,5):
+    assert contains(members['attrib/ebps/portuguese/pt_aveiro.rgd'],f'pt_reward_ordenanca_{age}')
+    for prefix in ('pt_', 'pt_reward_'):
+        assert contains(members[f'attrib/ebps/portuguese/{prefix}ordenanca_{age}.rgd'],'wpn_melee_manatarms_lochaber_axe_sco')
+assert contains(members['attrib/ebps/portuguese/pt_dock.rgd'],'pt_fishing_boats')
+assert contains(members['attrib/upgrade/portuguese/pt_nau_broadsides.rgd'],'building_naval_upgrade')
 assert contains(members['attrib/upgrade/portuguese/pt_light_cavalry_charter.rgd'],'tech_upgrade_cavalry_chivalry_fre')
 print('Verified',len(members),'archive files including all scripts, compiled instance paths, icons, mode and locales')
 print('SHA256',hashlib.sha256(data).hexdigest())

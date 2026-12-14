@@ -14,7 +14,7 @@ U={
 'war_nau':('War Nau','Gunpowder Warship',r'Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings')}
 B={
 'feitoria':('Feitoria','Economic Building',r'Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age.'),
-'aveiro':('Aveiro Saltworks','Feudal Age Landmark',r'Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.'),
+'aveiro':('Aveiro Saltworks','Feudal Age Landmark',r'Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and automatically queues one free Ordenança on completion. The unit trains in 3 seconds.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.'),
 'guimaraes':('Guimarães Armory','Feudal Age Landmark','Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.'),
 'alcobaca':('Alcobaça Monastery','Castle Age Landmark','Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.'),
 'palmela':('Palmela Castle','Castle Age Landmark','Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds.'),
@@ -30,6 +30,7 @@ T={
 'montante':('Montante','barracks',3,150,0,350,'Equip Men-at-Arms with greatswords that deal +3 melee damage and strike nearby enemies for reduced damage.'),
 'royal_charters':('Royal Charters','feitoria',3,0,200,500,'Increases the Feitoria build limit by 2.'),
 'nau_broadsides':('Nau Broadsides','dock',4,150,0,350,'Gunpowder warships attack 15% faster and gain 20% Health.')}
+FISHING_BOATS=('Portuguese Fishing Boats','Passive Ability','Fishing Boats gain +3 tiles of sight and move 25% faster (1.875 tiles per second).')
 A={
 'feitoria_influence':('Feitoria Influence',0,r'Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack.'),
 'vow_of_the_order':('Vow of the Order',45,'For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor.'),

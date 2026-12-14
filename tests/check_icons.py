@@ -134,7 +134,7 @@ def check_image(image, icon):
                     check(False, f'{icon}: unexpected frame state at {point}')
                     return
     if unit:
-        age = int(icon[-1])
+        age = 0 if slug == 'war_nau_3' else int(icon[-1])
         bars = [image.getpixel((50 + 12 * k, 8))[0] > 180 for k in range(4)]
         check(bars == [k < age for k in range(4)], f'{icon}: incorrect gold bars {bars}')
 

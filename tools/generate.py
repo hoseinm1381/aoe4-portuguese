@@ -1,6 +1,7 @@
 """Generate the editor inputs locally. Do not commit exported ReferenceAttributes."""
 from buildings import *
-from defenses import add_fort_tiers
+from defenses import fort_upgrades
+from dock import dock
 import texts
 import hashlib,json
 def bind():
@@ -31,14 +32,23 @@ def bind():
                 stem='pt_'+path.split('\\')[-1]
                 single(clone('ebps',path,stem))
                 MAP[path]=ref('ebps',stem)
+    dock()
     remap()
-    add_fort_tiers(native)
     catalog()
     texts.write()
 def export():
     dest=ASSETS/'attrib/instances'
     ids=ROOT/'tools/ids.json'
     known=json.loads(ids.read_text()) if ids.exists() else {}
+    # Retired generated tier copies must not survive incremental editor builds.
+    for base in ('pt_feitoria','pt_aveiro'):
+        for i in range(1,4):
+            key=ref('ebps',f'{base}_tier_{i}')
+            old=dest/(key+'.xml')
+            if old.is_file():
+                assert old.resolve().parent==(dest/'ebps'/'portuguese').resolve()
+                assert ET.parse(old).find("uniqueid[@name='pbgid']").get('value')==str(known[key])
+                old.unlink()
     for (cat,stem),r in sorted(created.items()):
         key=ref(cat,stem)
         if key not in known:known[key]=max(known.values(),default=1073741824)+1
@@ -61,12 +71,16 @@ def export():
 if __name__=='__main__':
     roster()
     technologies()
+    fort_upgrades(native)
     ability_data()
     set_units()
     from appearance import appearance
     appearance()
     units.montante(native)
     buildings()
+    building_identity()
+    from capacity import capacity
+    capacity()
     montante_tiers()
     from palmela import palmela_choices
     palmela_choices()

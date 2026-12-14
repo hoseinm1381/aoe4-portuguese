@@ -45,7 +45,7 @@ local function add(name, x)
     return e
 end
 local function setup()
-    p = {player = owner, entities = {}, econ = {cargo = {}, loads = {}}}
+    p = {player = owner, entities = {}, econ = {cargo = {}, loads = {}, observations = {}, combined = {}}}
     entities = {}
     local site = add("feitoria", 0)
     local salt = add("aveiro", 50)

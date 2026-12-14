@@ -53,8 +53,42 @@ def requirement(upgrade,present=True,display=True,index=0,entity=False):
     field(r,'is_present',str(present))
     field(r,'reason','usage_and_display' if display else 'usage')
     return r
+def building_identity():
+    # Apply after the landmark and Town Center UI transplants, before tier copies.
+    for key in ('guimaraes','capital'):
+        field(ext(created['ebps','pt_'+key],'ui_ext'),'district_info','')
+    for key,group in [('guimaraes','barracks'),('sintra','university'),('feitoria','pt_feitoria')]:
+        field(ext(created['ebps','pt_'+key],'ui_ext'),'selection_group',group)
+    fort=created['ebps','pt_feitoria']
+    # The Malian pit mine uses a visible economic structure marker.
+    field(ext(fort,'ui_ext'),'minimap_icon',r'minimap\structure')
+    labels=ext(fort,'type_ext').find("list[@name='unit_type_list']")
+    # Keep resource_drop_off, land_food_deposit, town_bell_target and defensive labels.
+    tc={'hq','town_center','town_center_non_capital','town_center_or_landmark','scar_town_center'}
+    labels[:]=[node for node in labels if node.get('value') not in tc]
+    labels.set('overrideParent','True')
+
+def upgrade_identity(root,name,age=None):
+    # Use native classification (Chivalry, Wheelbarrow, Archer) independently
+    # of the requirements that enforce age and previous-tier availability.
+    types=root.find("group/list[@name='upgrade_type']")
+    types.set('overrideParent','True')
+    if age is None:
+        types[:]=[]
+        return
+    if name in T:
+        kind='economic' if name in ('feitoria_trade_routes','royal_charters') else 'military'
+        tags=[kind+'_upgrade','scar_'+kind+'_upgrade','scar_nontiered_upgrade']
+    else:
+        tags=['military_upgrade','scar_unit_upgrade','scar_tiered_upgrade']
+    tags.append('scar_'+AGES[age].split('\\')[-1]+'_upgrade')
+    # Preserve the donor's item IDs within the replaced enum list.
+    types[:]=types[:len(tags)]
+    for node,value in zip(types,tags,strict=True):node.set('value',value)
+
 def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,previous=None):
     root=single(clone('upgrade','upgrade_unit_archer_3','pt_'+name))
+    upgrade_identity(root,name,age)
     bag=root.find('group')
     for resource,amount in zip(('food','wood','gold'),cost):field(bag.find("group[@name='time_cost']"),resource,amount)
     field(bag,'time_seconds',seconds)
@@ -81,6 +115,7 @@ def technologies():
     for name in ['ordenanca_ready','cap_reached']:
         donor='upgrade_outpost_arrowslits' if name=='ordenanca_ready' else 'upgrade_unit_archer_3'
         root=single(clone('upgrade',donor,'pt_'+name))
+        upgrade_identity(root,name)
         for tag in ['food','wood','stone','gold','time_seconds']:field(root,tag,0)
         field(root,'ActionTree_OpeningBranch','')
         root.find(".//list[@name='requirements']")[:]=[]

@@ -64,6 +64,12 @@ def _reward_queue(castle):
             field(entry, 'can_be_cancelled', 'False')
             table.append(entry)
     assert len({x.get('List.ItemID') for x in table}) == 14
+    # Aveiro shares only the free guard entries. Its paid commands stay intact.
+    aveiro = ext(building('aveiro'), 'spawner_ext').find("list[@name='spawn_items']")
+    for row in table:
+        if row.get('comment').startswith('pt_reward_ordenanca_'):
+            aveiro.append(deepcopy(row))
+    assert len({x.get('List.ItemID') for x in aveiro}) == len(aveiro)
 
 
 def palmela_choices():

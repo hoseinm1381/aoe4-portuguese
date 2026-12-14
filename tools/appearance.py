@@ -35,6 +35,24 @@ def _layout(path):
         yield part.get("value"), tuple(m.get("value") for m in markers)
 
 
+def ordenanca():
+    # The Scots' long-handled axe uses the same right palm socket. Retain the
+    # heavy spearman rig and all three simulation wrappers, including brace.
+    axe = native.resolve("attachments", "wpn_melee_manatarms_lochaber_axe_sco")
+    for age in LOOKS["ordenanca"]:
+        stem = f"pt_ordenanca_{age}"
+        combat = native.ext(native.created["ebps", stem], "combat_ext")
+        expected = {native.ref("weapon", stem + suffix) for suffix in ("", "_brace", "_charge")}
+        for wrapper in combat.findall(".//template_reference[@name='non_entity_weapon_wrapper']"):
+            path = wrapper.find("instance_reference[@name='non_entity_weapon_wrapper_pbg']").get("value")
+            if path not in expected:
+                continue  # Keep the torch.
+            assert wrapper.find("string[@name='marker_name_parent']").get("value") == "MetaRig_RArmPalmSocket"
+            _set(wrapper, "animator_attachments", axe, "instance_reference")
+            expected.remove(path)
+        assert not expected, (stem, expected)
+
+
 def monteiro():
     # Keep the javelin simulation data and swap only the projectile's art.
     # No donor damage, attack class, targeting or attack timers are imported.
@@ -88,6 +106,7 @@ def feitoria(root):
 
 
 def appearance():
+    ordenanca()
     monteiro()
     for unit, looks in LOOKS.items():
         for age, name in looks.items():
@@ -103,8 +122,7 @@ def appearance():
                 slot = rows[age - start].find('instance_reference[@name="attachments"]')
                 previous = list(_layout(slot.get("value")))
                 if unit == "ordenanca":
-                    # Strip only the Templar back shield. The spear and brace use
-                    # the original hand sockets on the shared infantry skeleton.
+                    # Strip only the Templar back shield from the body layout.
                     assert previous[1][1] == ("MetaRig_RibCage",)
                     previous = previous[:1]
                 assert previous == list(_layout(path)), (unit, age, path)

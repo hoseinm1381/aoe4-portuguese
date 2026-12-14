@@ -49,6 +49,18 @@ local function receiver(p, worker, target)
     return found
 end
 
+-- Merge observations per worker and receiver before comparing with site
+-- totals. Different workers may expose different native counters.
+function PT_ObserveDelivery(state, site, worker, channel, amount)
+    local group = state.observations[site]
+    if not group then group = {}; state.observations[site] = group end
+    local record = group[worker] or {counter = 0, cargo = 0}
+    local before = math.max(record.counter, record.cargo)
+    record[channel] = record[channel] + amount
+    group[worker] = record
+    state.combined[site] = (state.combined[site] or 0) + (math.max(record.counter, record.cargo) - before)
+end
+
 local function sample(p, e)
     local state, id = p.econ, Entity_GetID(e)
     if not Entity_IsValid(id) or not Entity_IsAlive(e) or not Entity_IsSpawned(e)
@@ -74,6 +86,7 @@ local function sample(p, e)
         local dest = receiver(p, e, destination(e) or prev.target)
         if dest then
             state.loads[dest] = (state.loads[dest] or 0) + prev.amount
+            PT_ObserveDelivery(state, dest, id, "cargo", prev.amount)
             if not state.loggedUnload then
                 print("PORTUGUESE_UNLOAD worker=" .. id .. " site=" .. dest .. " amount=" .. prev.amount)
                 state.loggedUnload = true

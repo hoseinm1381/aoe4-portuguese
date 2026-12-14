@@ -54,6 +54,10 @@ p.palmela.value=1200
 for i,slug in ipairs({"frontier_rider","monteiro","ordenanca","knight_of_christ","espingardeiro"}) do
     PT_PalmelaAbility(castle,"pt:pt_reconquista_"..slug)
     assert(p.palmela.index==i and p.palmela.value==1200)
+    if i > 1 then
+        assert((displayed.title:find("Population limit",1,true) ~= nil) == (i <= 3),
+            "incorrect full-population warning immediately after selecting "..slug)
+    end
 end
 PT_PalmelaAbility(castle,"pt:pt_reconquista_ordenanca")
 PT_PalmelaTick(p,3)
@@ -105,4 +109,32 @@ function Squad_ConvertBlueprint(s,bp) s.bp=bp end
 rider.health=.8
 PT_NormalizeReward(p,rider,"frontier_rider")
 assert(rider.bp=="pt:pt_frontier_rider_4" and squad.bp==rider.bp and rider.health==.8)
-print("Portuguese Palmela localization passed")
+
+-- The queue wrapper still has zero cost when a reward dies before PT_Refresh.
+function Scar_AddInit() end
+function BP_GetName(bp) return bp end
+function Entity_GetBlueprint(e) return e.bp end
+dofile("mod/Portuguese/assets/scar/pt/start.scar")
+castle.bp="pt:pt_palmela"
+ST_ENTITY, R_ENEMY=1,2
+function scartype() return ST_ENTITY end
+function Core_GetPlayersTableEntry() return true end
+function Player_ObserveRelationship() return R_ENEMY end
+function Entity_IsBuilding() return false end
+function Entity_IsOfType() return false end
+local prices={
+    frontier_rider={food=50,wood=50}, monteiro={food=30,gold=60},
+    ordenanca={}, knight_of_christ={food=80,gold=110}, espingardeiro={food=90,gold=110}
+}
+function BP_GetEntityBPCost(bp)
+    return prices[bp:match("^pt:pt_(.+)_3$")] or {}
+end
+for slug,value in pairs({frontier_rider=100,monteiro=90,ordenanca=120,knight_of_christ=190,espingardeiro=200}) do
+    for _,prefix in ipairs({"pt_reward_","pt_"}) do
+        local victim={bp="pt:"..prefix..slug.."_3"}
+        local before=p.palmela.value
+        PortugueseMode_PalmelaKilled({killer=rider,victimOwner={},victim=victim})
+        assert(p.palmela.value==before+value,"wrong credit for "..victim.bp)
+    end
+end
+print("Portuguese Palmela localization, queue and kill credit passed")

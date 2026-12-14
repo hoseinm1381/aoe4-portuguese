@@ -3,7 +3,7 @@ import("modifiers.scar")
 
 local TILE = 4
 local COST = 12
-local arrowSlots = {"hardpoint_09", "hardpoint_10", "hardpoint_11"}
+local arrowSlots = {"hardpoint_01", "hardpoint_02", "hardpoint_03"}
 
 local function owner(player)
     for _, p in ipairs(PT_Match.players) do
@@ -68,13 +68,15 @@ end
 function PT_EconTrainingComplete(context)
     local state = owner(context.player)
     if not state or not isGuard(context.pbg) then return end
+    local producer = context.producer or context.executer or context.building
+    local source = producer and scartype(producer) == ST_ENTITY and Entity_GetID(producer)
     local best, rank
     for _, id in ipairs(state.producers) do
         local book = state.books[id]
         if book and book.reserved > 0 and Entity_IsValid(id) then
             local e = Entity_FromID(id)
             if Entity_IsAlive(e) and Entity_GetPlayerOwner(e) == context.player then
-                local score = #orders(e) < book.reserved and 1 or 0
+                local score = source == id and 2 or (#orders(e) < book.reserved and 1 or 0)
                 if not best or score > rank or (score == rank and book.started < best.started) then
                     best, rank = book, score
                 end
@@ -115,39 +117,74 @@ local function reconcile(p, e, book, now)
     toggleGate(p, e, book.base >= COST)
 end
 
-local function apply(e, property, usage, amount, hardpoint)
+-- Match a cancellation at the time it happens. Waiting for the economy
+-- tick can make a later completion look like it came from the cancelled site.
+function PT_EconCancelled(context)
+    if not context or not context.player or (context.pbg and not isGuard(context.pbg)) then return end
+    local state = owner(context.player)
+    if not state then return end
+    for _, id in ipairs(state.producers) do
+        local book = state.books[id]
+        if book and book.reserved > 0 and Entity_IsValid(id) then
+            local e = Entity_FromID(id)
+            if Entity_IsAlive(e) and Entity_GetPlayerOwner(e) == context.player then
+                local remaining = #orders(e)
+                if remaining < book.reserved then
+                    raiseBase(book, (book.reserved - remaining) * COST)
+                    book.reserved = remaining
+                    if remaining == 0 then book.started = nil end
+                end
+            end
+        end
+    end
+end
+
+local function apply(e, property, usage, amount, hardpoint, duration)
     local mod = Modifier_Create(hardpoint and MAT_Weapon or MAT_Entity,
         property, usage, false, amount, hardpoint or "")
-    return Modifier_ApplyToEntity(mod, e, 0)
+    return Modifier_ApplyToEntity(mod, e, duration or 0)
 end
 
 local function clearBook(id, book)
-    if book.bell and Entity_IsValid(id) then Modifier_Remove(book.bell) end
+    if book.bell and Entity_IsValid(id) and World_GetGameTime() < book.bellUntil then
+        Modifier_Remove(book.bell)
+    end
     book.bell, book.bellGarrison = nil, nil
 end
 
 local function defenses(e, book)
-    -- Japanese TC upgrade slots start empty. Only create earned arrows, without
-    -- running Japan's bundled age, influence and rocket upgrade actions.
-    if book.tier > 0 and book.applied ~= book.tier then
-        local key = PT_GUID .. PT_Name(e) .. "_tier_" .. book.tier
+    -- The upgrade runs on the original producer. Never replace a queue,
+    -- cancel a research item or take a snapshot of garrisoned units.
+    for level = (book.applied or 0) + 1, book.tier do
+        local upgrade = BP_GetUpgradeBlueprint(PT_GUID .. "pt_fort_arrow_" .. level)
+        if not Entity_HasUpgrade(e, upgrade) then Entity_CompleteUpgrade(e, upgrade) end
+        if not Entity_HasUpgrade(e, upgrade) then break end
+        book.applied = level
         clearBook(Entity_GetID(e), book)
-        local hp = Entity_GetHealthPercentage(e)
-        Entity_ConvertBlueprint(e, BP_GetEntityBlueprint(key))
-        if Entity_GetHealthPercentage(e) ~= hp then Entity_SetHealth(e, hp) end
-        if Entity_GetBlueprint(e) == BP_GetEntityBlueprint(key) then book.applied = book.tier end
-        print("PORTUGUESE_DEFENSE id=" .. Entity_GetID(e) .. " tier=" .. book.tier ..
-            " bp=" .. BP_GetName(Entity_GetBlueprint(e)))
+        print("PORTUGUESE_DEFENSE id=" .. Entity_GetID(e) .. " tier=" .. level .. " native=true")
     end
-    if PT_Active(e, "bell_of_the_feitoria") then
+    if book.applied and book.checked ~= book.applied and type(Entity_IsHardpointActive) == "function" then
+        local active = 0
+        for index = 0, 2 do
+            if Entity_IsHardpointActive(e, index) then active = active + 1 end
+        end
+        if active == book.applied or book.pendingCheck == book.applied then
+            print("PORTUGUESE_SLOTS id=" .. Entity_GetID(e) .. " earned=" .. book.applied .. " active=" .. active)
+            book.checked = book.applied
+        end
+        book.pendingCheck = book.applied
+    end
+    local duration = PT_Remaining(e, "bell_of_the_feitoria")
+    if duration > 0 then
         local garrison = math.min(8, Entity_GetFilledHoldSquadSlots(e))
-        if book.bell and book.bellGarrison == garrison then return end
+        if book.bell and book.bellGarrison == garrison and World_GetGameTime() < book.bellUntil then return end
         clearBook(Entity_GetID(e), book)
-        local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30)}
-        for i = 1, garrison + book.tier do
-            local slot = i <= garrison and string.format("hardpoint_%02d", i) or arrowSlots[i - garrison]
-            handles[#handles+1] = apply(e, "range_weapon_modifier", MUT_Multiplication, 1.30, slot)
-            handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot)
+        book.bellUntil = World_GetGameTime() + duration
+        local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30, nil, duration)}
+        for i = 1, garrison + (book.applied or 0) do
+            local slot = i <= garrison and string.format("hardpoint_%02d", i + 7) or arrowSlots[i - garrison]
+            handles[#handles+1] = apply(e, "range_weapon_modifier", MUT_Multiplication, 1.30, slot, duration)
+            handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot, duration)
         end
         book.bell, book.bellGarrison = handles, garrison
     elseif book.bell then
@@ -166,10 +203,10 @@ end
 
 -- The worker, the receiving building and the drop-off event can report the
 -- same delivery on different ticks. Count only new cumulative progress.
-local function deposit(book, total, workers, events, loads)
+local function deposit(book, total, workers, events, loads, combined)
     book.building = book.building + math.max(0, total - book.total)
     book.total = total
-    local confirmed = math.max(book.building, workers or 0, events or 0, loads or 0)
+    local confirmed = math.max(book.building, workers or 0, events or 0, loads or 0, combined or 0)
     local delta = confirmed - book.credited
     if delta <= 0 then return end
     book.credited = confirmed
@@ -218,6 +255,7 @@ local function workers(p)
                 local dest = siteID(target)
                 if dest and Entity_GetPlayerOwner(target) == p.player then
                     state.workers[dest] = (state.workers[dest] or 0) + delta
+                    PT_ObserveDelivery(state, dest, id, "counter", delta)
                 end
             end
         end
@@ -295,9 +333,9 @@ local function scan(p)
             end
             seen[id] = true
             if operational(e) then
-                if aveiro and not state.freeGuard then state.freeGuard = PT_Spawn(p, "ordenanca", e) end
+                if aveiro and not state.freeGuard then state.freeGuard = PT_QueueReward(p, e, "ordenanca") end
                 state.producers[#state.producers+1] = id
-                deposit(book, total, state.workers[id], state.events[id], state.loads[id])
+                deposit(book, total, state.workers[id], state.events[id], state.loads[id], state.combined[id])
                 sites[#sites+1] = {e = e, book = book, pos = Entity_GetPosition(e),
                                   halfWidth = PT_Catalog.fortHalfWidth[name]}
             else
@@ -317,7 +355,7 @@ local function scan(p)
             -- A destroyed landmark can return under the same ID after repair.
             if not Entity_IsValid(id) then
                 state.books[id], state.workers[id], state.events[id] = nil, nil, nil
-                state.loads[id] = nil
+                state.loads[id], state.combined[id], state.observations[id] = nil, nil, nil
             end
         end
     end
@@ -441,7 +479,7 @@ local function show(p, sites)
             hudOwner = p.player
             local title = PT_Name(site.e) == "pt_aveiro" and "9811" or "9809"
             local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. title)) .. string.format("   +%.9g / %.9g per min", site.book.rate, site.book.limit)
-            local info = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9810")) .. "   " .. site.book.tier .. "/3"
+            local info = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9810")) .. "   " .. (site.book.applied or 0) .. "/3"
             if site.book.bell then
                 info = info .. "     Bell  " .. math.ceil(PT_Remaining(site.e, "bell_of_the_feitoria")) .. "s"
             end
@@ -470,7 +508,7 @@ end
 function PT_EconInit(p)
     if p.econ then return end
     p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0,
-        carriers = {}, workers = {}, events = {}, cargo = {}, loads = {}, relicStatus = {}}
+        carriers = {}, workers = {}, events = {}, cargo = {}, loads = {}, combined = {}, observations = {}, relicStatus = {}}
     if not PT_Match.econEvents then
         -- Listed in Essence_Constants.api, but absent from some match runtimes.
         -- Worker and building totals are polled independently of this event.
@@ -481,6 +519,10 @@ function PT_EconInit(p)
         Rule_AddGlobalEvent(PT_EconResearchStart, GE_UpgradeStart)
         Rule_AddGlobalEvent(PT_EconResearchComplete, GE_UpgradeComplete)
         Rule_AddGlobalEvent(PT_EconTrainingComplete, GE_BuildItemComplete)
+        if type(GE_BuildItemCancelled) == "number" then
+            Rule_AddGlobalEvent(PT_EconCancelled, GE_BuildItemCancelled)
+            PT_Match.cancelListening = true
+        end
         PT_Match.econEvents = true
     end
 end
@@ -531,6 +573,10 @@ function PT_EconCleanup(p)
         Rule_RemoveGlobalEvent(PT_EconResearchStart)
         Rule_RemoveGlobalEvent(PT_EconResearchComplete)
         Rule_RemoveGlobalEvent(PT_EconTrainingComplete)
+        if PT_Match.cancelListening then
+            Rule_RemoveGlobalEvent(PT_EconCancelled)
+            PT_Match.cancelListening = nil
+        end
         PT_Match.econEvents = nil
     end
 end

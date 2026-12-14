@@ -39,7 +39,11 @@ local function activate(e, ability)
         local id, now = Entity_GetID(e), World_GetGameTime()
         if state.active[id] and state.active[id].expires > now then return end
         state.active[id] = {skill = skill, expires = now + durations[skill]}
-        if skill == "bell_of_the_feitoria" then PT_BellStarted(e) end
+        if skill == "bell_of_the_feitoria" then
+            PT_BellStarted(e)
+        else
+            PT_CombatActivated(e, skill)
+        end
         local viewer = Game_GetLocalPlayer()
         if viewer and (viewer == Entity_GetPlayerOwner(e) or Player_CanSeeEntity(viewer, e)) then
             UI_CreateEntityKickerMessage(e, "$" .. PT_GUID .. notices[skill], "icons/influence_buff", "", 1.5, 0, 8)
@@ -86,7 +90,8 @@ local function discovery(p, handles)
     -- Four world units per tile.
     unit(p, handles, "scout", "sight_radius_modifier", MUT_Addition, 12)
     unit(p, handles, "fishing_boat", "sight_radius_modifier", MUT_Addition, 12)
-    unit(p, handles, "fishing_boat", "speed_maximum_modifier", MUT_Multiplication, 1.30)
+    -- Native default_speed 6 / 4 = 1.5 tiles/s. Atlantic Mariners gives 1.875.
+    unit(p, handles, "fishing_boat", "speed_maximum_modifier", MUT_Multiplication, 1.25)
 end
 
 local function charter(p, handles)

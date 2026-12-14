@@ -74,6 +74,10 @@ local function castle(p)
     end
 end
 
+local function atLimit(p)
+    return Player_GetCurrentPopulation(p.player, CT_Personnel) >= Player_GetCurrentPopulationCap(p.player, CT_Personnel)
+end
+
 function PT_PalmelaAbility(e, bp)
     local p = findOwner(Entity_GetPlayerOwner(e))
     if not p or PT_Name(e) ~= "pt_palmela" then return end
@@ -85,7 +89,7 @@ function PT_PalmelaAbility(e, bp)
             if state.index ~= index then
                 state.index = index
                 print("PORTUGUESE_RECONQUISTA reward=" .. reward.name .. " value=" .. state.value)
-                show(p, e, false)
+                show(p, e, state.value >= reward.cost and atLimit(p))
             end
             return
         end
@@ -108,7 +112,11 @@ function PortugueseMode_PalmelaKilled(context)
         or Player_ObserveRelationship(owner, context.victimOwner) ~= R_ENEMY then return end
     if not Entity_IsValid(Entity_GetID(victim)) or Entity_IsBuilding(victim)
         or Entity_IsOfType(victim, "animal") then return end
-    local cost = BP_GetEntityBPCost(Entity_GetBlueprint(victim))
+    local bp = Entity_GetBlueprint(victim)
+    if string.match(BP_GetName(bp), "pt_reward_[%w_]+$") then
+        bp = BP_GetEntityBlueprint(PT_GUID .. PT_Name(victim))
+    end
+    local cost = BP_GetEntityBPCost(bp)
     if not cost then return end
     local value = (cost.food or 0) + (cost.wood or 0) + (cost.gold or 0) + (cost.stone or 0)
     if string.match(PT_Name(victim), "^pt_ordenanca_[1-4]$") then value = 120 end
@@ -148,7 +156,8 @@ function PT_NormalizeReward(p, e, name)
     if Entity_GetHealthPercentage(e) ~= health then Entity_SetHealth(e, health) end
 end
 
-local function enqueue(p, e, name)
+function PT_QueueReward(p, e, name)
+    if atLimit(p) then return false end
     if type(Entity_QueueProductionItemByPBG) ~= "function" or not Entity_HasProductionQueue(e) then return false end
     if type(Entity_IsProductionQueueAvailable) == "function" and not Entity_IsProductionQueueAvailable(e) then return false end
     -- Only one reward at a time. Emplacement research uses the same queue.
@@ -177,8 +186,8 @@ function PT_PalmelaTick(p, now)
     local blocked = false
     if e and state.value >= reward.cost then
         -- Each of the five eligible units takes one personnel slot.
-        blocked = Player_GetCurrentPopulation(p.player, CT_Personnel) >= Player_GetCurrentPopulationCap(p.player, CT_Personnel)
-        if not blocked and enqueue(p, e, reward.name) then
+        blocked = atLimit(p)
+        if not blocked and PT_QueueReward(p, e, reward.name) then
             state.value = state.value - reward.cost
         end
     end

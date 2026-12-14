@@ -1,8 +1,17 @@
 # Portuguese for Age of Empires IV
 
-**0.8.7 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.0 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.0 changes
+
+- Feitoria and Aveiro keep their original building throughout the match. At 50, 100 and 150 base income, a local upgrade activates another arrow while training and research continue. Like the Japanese Town Center, each site has dormant slots. The three common Outpost upgrade branches enable ordinary arrows in the first three slots. Keep garrison logic uses slots 8–15. Check `PORTUGUESE_SLOTS` in a new match for the earned and active counts.
+- Native placement requirements count unfinished Feitorias. Delivery checks reconcile each worker's unload and deposit counters separately. Cancellation events reconcile guard orders before another site completes training when the engine provides the event.
+- Aveiro queues a free Ordenança for three seconds and uses its rally point. Paid guards still cost 12 income per minute and train in 15 seconds. Regular and reward guards carry the Scottish Lochaber axe. Brace is unchanged.
+- Fishing Boats move at 1.875 tiles per second (+25%) and have +3 sight. The Dock explains both bonuses. Nau Broadsides uses row 3, column 4 of naval research. War Nau has no age bars.
+- Sintra uses the university preview with the foundation ghost enabled. Selection groups, district hints, the Feitoria minimap marker and research classification now match Portuguese roles.
+- Native timers govern Bell, Vow and Anchored Broadside. Reward units use their normal combat identity and kill value from their first tick. Switching Palmela rewards updates the population warning immediately.
 
 ## 0.8.7 changes
 

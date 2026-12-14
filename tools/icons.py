@@ -91,7 +91,8 @@ def build(category, slug, ages=(None,)):
         canvas = artwork.copy()
         suffix = ""
         if age is not None:
-            draw_age(canvas, age)
+            if slug != "war-nau":
+                draw_age(canvas, age)
             suffix = f"_{age}"
         path = folder / f"pt_{slug.replace('-', '_')}{suffix}.png"
         canvas.save(path)

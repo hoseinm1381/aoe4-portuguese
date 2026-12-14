@@ -7,6 +7,7 @@ PT_GUID, ST_ENTITY, PITEM_Spawn = "pt:", "entity", "spawn"
 GE_UpgradeStart, GE_UpgradeComplete, GE_BuildItemComplete = 1,2,3
 -- Reproduce the retail environment that stopped 0.8.2 during PT_EconInit.
 GE_ResourceDroppedOff = nil
+GE_BuildItemCancelled = 5
 RT_Gold, RT_Food, RT_Wood = "gold","food","wood"
 MUT_Addition, MUT_Multiplication, MUT_Enable = "add","mul","enable"
 MAT_Entity, MAT_Weapon = "entity","weapon"
@@ -14,18 +15,21 @@ function import() end
 function PT_Name(e) return e.name end
 function Entity_GetBlueprint(e) return e.bp or PT_GUID..e.name end
 function BP_GetEntityBlueprint(key) return key end
-function Entity_ConvertBlueprint(e,bp)
-    assert(bp:match("^pt:"..e.name.."_tier_[123]$"))
-    e.bp=bp
-    e.conversions=(e.conversions or 0)+1
-end
+function Entity_ConvertBlueprint() error("never replace a fort") end
+function BP_GetUpgradeBlueprint(key) return key end
+function Entity_IsHardpointActive(e,i) return e["pt:pt_fort_arrow_"..(i+1)]==true end
 function Entity_GetStateModelEntityTarget(e,key)
     assert(key=="last_resource_dropoff_target")
     return e.target
 end
 function PT_Has(_,key) return upgrades[key] == true end
 function PT_Upgrade(_,key) return key end
-function PT_Spawn(_,key) assert(key=="ordenanca"); spawned=spawned+1; return true end
+function PT_QueueReward(_,e,key)
+    assert(key=="ordenanca" and e.name=="pt_aveiro")
+    spawned=spawned+1
+    e.queue[#e.queue+1]="pt:pt_reward_ordenanca_2"
+    return true
+end
 function PT_Active(e,key) assert(key=="bell_of_the_feitoria"); return e.bell end
 function PT_Remaining(e,key) return e.bell and 10 or 0 end
 function Entity_GetFilledHoldSquadSlots(e) return e.housed or 0 end
@@ -92,7 +96,8 @@ function UI_Remove() assert(ui);ui=nil end
 function Modifier_Create(_,prop,usage,_,amount,slot)
     return {prop=prop..(slot or ""),usage=usage,amount=amount}
 end
-function Modifier_ApplyToEntity(mod,e)
+function Modifier_ApplyToEntity(mod,e,duration)
+    if duration and duration > 0 then mod.expires=time+duration end
     assert(not e.fx[mod.prop], "stacked "..mod.prop)
     mod.target=e
     e.fx[mod.prop]=mod
@@ -113,8 +118,17 @@ local function add(name,x)
     return e
 end
 local function tick(n)
-    for i=1,n or 1 do time=time+1;PT_EconTick(p,time) end
+    for i=1,n or 1 do
+        time=time+1
+        for _,e in pairs(entities) do
+            for key,fx in pairs(e.fx) do
+                if fx.expires and time >= fx.expires then e.fx[key]=nil end
+            end
+        end
+        PT_EconTick(p,time)
+    end
 end
+dofile("mod/Portuguese/assets/scar/pt/deliveries.scar")
 local testGuid = PT_GUID
 dofile("mod/Portuguese/assets/scar/pt/catalog.scar")
 PT_GUID = testGuid
@@ -166,7 +180,9 @@ for tier,total in ipairs({600,1600,2600}) do
     site.total_resources_deposited=700+total
     tick()
     assert(book.tier==tier and book.base==tier*50)
-    assert(site.bp=="pt:pt_feitoria_tier_"..tier and site.conversions==tier)
+    assert(book.applied==tier and Entity_IsHardpointActive(site,tier-1))
+    assert(not Entity_IsHardpointActive(site,tier))
+    assert(#site.queue==1 and site.queue[1]=="tech")
 end
 site.queue={guard}
 tick()
@@ -178,12 +194,12 @@ assert(book.base==138 and book.tier==3)
 site.total_resources_deposited=6600
 site.bell=true
 tick(2)
-assert(book.base==150 and site.fx.damage_weapon_modifierhardpoint_11.amount==1.5)
+assert(book.base==150 and site.fx.damage_weapon_modifierhardpoint_03.amount==1.5)
 assert(ui.defenses:find("Bell  10s",1,true))
 site.housed=2
 tick()
-assert(site.fx.range_weapon_modifierhardpoint_01.amount==1.3 and site.fx.damage_weapon_modifierhardpoint_02.amount==1.5)
-assert(not site.fx.damage_weapon_modifierhardpoint_03 and site.fx.sight_radius_modifier.amount==1.3)
+assert(site.fx.range_weapon_modifierhardpoint_08.amount==1.3 and site.fx.damage_weapon_modifierhardpoint_09.amount==1.5)
+assert(not site.fx.damage_weapon_modifierhardpoint_10 and site.fx.sight_radius_modifier.amount==1.3)
 site.bell=false
 site.selected=false
 local salt=add("aveiro",25)
@@ -205,11 +221,13 @@ p.age=2
 upgrades.aljubarrota_marksmen,upgrades.feitoria_trade_routes=true,true
 tick(3)
 assert(not ui and not site.fx.sight_radius_modifier and spawned==1 and not upgrades.cap_reached)
+assert(salt.queue[1]=="pt:pt_reward_ordenanca_2" and p.econ.books[salt.id].reserved==0)
+salt.queue={}
 assert(p.econ.books[salt.id].rate==40 and trader.fx.speed_maximum_modifier.amount==1.10)
 assert(mill.fx.health_maximum_modifier.amount==1.4)
 for _,e in ipairs(civilians) do assert(e.fx.health_maximum_modifier.amount==1.4,e.name) end
 for _,e in ipairs(excluded) do assert(not e.fx.health_maximum_modifier,e.name) end
-assert(not site.fx.damage_weapon_modifierhardpoint_02)
+assert(not site.fx.damage_weapon_modifierhardpoint_09)
 assert(farm.fx.health_maximum_modifier.amount==1.4 and not next(farFarm.fx))
 salt.selected=true
 tick()
@@ -223,9 +241,10 @@ assert(math.abs(1.5/bowTime-1.15)<0.00001 and math.abs(2/crossbowTime-1.15)<0.00
 site.queue={guard}
 salt.queue={guard}
 tick()
+site.queue={}
+PT_EconCancelled({player=owner,pbg=guard})
 salt.queue={}
 PT_EconTrainingComplete({player=owner,pbg=guard})
-site.queue={} -- simultaneous cancellation at another site must refund that site
 tick()
 assert(p.econ.books[salt.id].base==28 and book.base==150)
 salt.queue={guard}
@@ -236,7 +255,7 @@ assert(p.econ.books[salt.id].base==38 and p.econ.books[salt.id].tier==0)
 salt.queue={}
 tick()
 assert(p.econ.books[salt.id].base==50 and p.econ.books[salt.id].tier==1)
-assert(salt.bp=="pt:pt_aveiro_tier_1" and site.conversions==3)
+assert(Entity_IsHardpointActive(salt,0) and book.applied==3)
 guardUnit.x,archer.x,mill.x=70,70,70
 tick()
 assert(not next(guardUnit.fx) and not next(archer.fx) and not next(mill.fx))
@@ -318,10 +337,13 @@ assert(delivered.base==20.5)
 dest.total_resources_deposited=10
 tick()
 assert(delivered.base==20.5)
+dest.queue={guard,"tech"}
+dest.housed=3
+tick()
 worker.total_resources_deposited=8000
 tick()
-assert(delivered.base==150 and delivered.credited==4000 and dest.bp=="pt:pt_feitoria_tier_3")
-assert(dest.conversions==1)
+assert(delivered.base==150 and delivered.credited==4000 and delivered.applied==3)
+assert(dest.housed==3 and #dest.queue==2 and dest.queue[1]==guard and dest.queue[2]=="tech")
 -- Feed an unloading worker into the production economy, with both native
 -- cumulative counters frozen and no GE_ResourceDroppedOff.
 dofile("mod/Portuguese/assets/scar/pt/deliveries.scar")
@@ -341,6 +363,13 @@ assert(p.econ.books[port.id].base==20.5)
 port.total_resources_deposited=10
 tick()
 assert(p.econ.books[port.id].base==20.5)
+local alternate=add("villager",309)
+alternate.target,alternate.total_resources_deposited=port,10
+tick()
+assert(p.econ.books[port.id].base==21)
+worker.target,worker.total_resources_deposited=port,8010
+tick()
+assert(p.econ.books[port.id].base==21) -- delayed report by original worker
 PT_EconCleanup(p)
 assert(not next(registered) and not next(trader.fx))
 
@@ -354,22 +383,24 @@ local carrier=add("villager",250)
 carrier.target,carrier.total_resources_deposited=second,600
 PT_EconDroppedOff({entity=carrier,target=second,amount=600})
 tick()
-assert(p.econ.books[second.id].base==50 and second.bp=="pt:pt_feitoria_tier_1")
+assert(p.econ.books[second.id].base==50 and Entity_IsHardpointActive(second,0))
 dofile("mod/Portuguese/assets/scar/pt/effects.scar")
 p.effects={active={}}
 local notices=0
 function BP_GetAbilityBlueprint(key) return key end
 function UI_CreateEntityKickerMessage() notices=notices+1 end
 local action={ability="pt:pt_bell_of_the_feitoria",executer=second}
+time=time+0.125
 second.housed=1
 PT_BuildingAbility(action,{id=second.id})
 PortugueseMode_AbilityExecuted(action)
 assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
 assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
-assert(second.fx.range_weapon_modifierhardpoint_09.amount==1.3)
-assert(not second.fx.damage_weapon_modifierhardpoint_10)
+assert(second.fx.range_weapon_modifierhardpoint_08.amount==1.3)
+assert(not second.fx.damage_weapon_modifierhardpoint_02)
+assert(second.fx.range_weapon_modifierhardpoint_08.expires==time+10)
 tick(10)
-assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_09)
+assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_08)
 PT_EconCleanup(p)
 assert(not next(registered) and not PT_Match.dropListening)
 print("Portuguese economy simulation passed")

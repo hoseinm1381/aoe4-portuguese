@@ -117,3 +117,63 @@ hit("missing attacker", {victim=victim}, 0)
 hit("empty squad", {attacker={kind=ST_SQUAD}, victim=victim}, 0)
 hit("non-knight", {attacker=worker, victim=victim}, 0)
 print("Portuguese Knight of Christ combat healing passed")
+
+-- Dispatch real ability events between ticks and inspect the native timers.
+function Scar_AddInit() end
+function Entity_GetBlueprint(e) return PT_GUID..e.name end
+dofile("mod/Portuguese/assets/scar/pt/start.scar")
+dofile("mod/Portuguese/assets/scar/pt/effects.scar")
+attacker.name="pt_reward_knight_of_christ_3"
+local p=PT_Match.players[1]
+local nau=spawn(owner,"pt_war_nau_3",{ship=true},0,0)
+p.entities={attacker,nau}
+p.effects={active={}}
+p.combat=nil
+PT_CombatInit(p)
+function BP_GetName(bp) return bp end
+function World_OwnsSquad() return false end
+function PT_Has() return false end
+MAT_Entity,MAT_Weapon,MUT_Addition,MUT_Multiplication=1,2,3,4
+local applied={}
+function Modifier_Create(kind,property,usage,_,value,point)
+    return {kind=kind,property=property,usage=usage,value=value,point=point}
+end
+function Modifier_ApplyToEntity(m,e,duration)
+    m.unit,m.duration=e,duration
+    applied[#applied+1]=m
+    return m
+end
+function Modifier_Remove() error("native timer already expired") end
+now,indicators=20.125,{}
+local vow={executer=attacker.squad,ability="pt:pt_vow_of_the_order"}
+PortugueseMode_AbilityExecuted(vow)
+assert(#applied==2 and PT_Remaining(attacker,"vow_of_the_order")==8)
+for i,damage in ipairs({"melee","ranged"}) do
+    local m=applied[i]
+    assert(m.unit==attacker and m.duration==8 and m.kind==MAT_Entity)
+    assert(m.property=="armor_scalar_for_"..damage.."_damage" and m.usage==MUT_Addition and m.value==1)
+end
+PortugueseMode_AbilityExecuted(vow)
+PortugueseMode_AbilityExecuted({executer=nau,ability="pt:pt_anchored_broadside"})
+assert(#applied==9 and PT_Remaining(nau,"anchored_broadside")==15)
+for i=3,9 do
+    local m=applied[i]
+    assert(m.unit==nau and m.duration==15 and m.usage==MUT_Multiplication)
+    if i==3 then
+        assert(m.kind==MAT_Entity and m.property=="speed_maximum_modifier" and m.value==0.7)
+    else
+        assert(m.kind==MAT_Weapon and m.property=="range_weapon_modifier" and m.value==1.25)
+        assert(m.point=="hardpoint_0"..(i-3))
+    end
+end
+hit("live Vow before first combat tick",{attacker=attacker,victim=victim},2)
+PT_CombatTick(p,now)
+assert(#applied==9)
+now=28.125
+assert(not PT_Active(attacker,"vow_of_the_order") and PT_Active(nau,"anchored_broadside"))
+PT_CombatTick(p,now)
+assert(not p.combat.vow[attacker.id] and p.combat.anchor[nau.id])
+now=35.125
+PT_CombatTick(p,now)
+assert(not p.combat.anchor[nau.id] and #applied==9)
+print("Portuguese Vow and Anchored Broadside timers passed")

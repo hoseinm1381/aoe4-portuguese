@@ -59,6 +59,7 @@ local function heal(p, knight)
 end
 
 local function clear(record)
+    if record.expires and record.expires <= World_GetGameTime() then return end
     if Entity_IsValid(record.id) then
         for _, handle in ipairs(record.handles) do Modifier_Remove(handle) end
     end
@@ -67,7 +68,7 @@ end
 local function apply(record, e, property, usage, value, point, duration)
     local m = Modifier_Create(point and MAT_Weapon or MAT_Entity, property,
         usage, false, value, point or "")
-    local handle = Modifier_ApplyToEntity(m, e, duration or 0)
+    local handle = Modifier_ApplyToEntity(m, e, duration or record.duration or 0)
     if handle ~= nil then record.handles[#record.handles + 1] = handle end
 end
 
@@ -120,8 +121,17 @@ local function refreshBuff(p, e, key, enabled)
     local id = Entity_GetID(e)
     local records = p.combat[key]
     local old = records[id]
+    if old and old.expires and old.expires <= World_GetGameTime() then
+        records[id], old = nil, nil
+    end
     if enabled and not old then
         local record = {id = id, handles = {}}
+        if key ~= "broadsides" then
+            local skill = key == "vow" and "vow_of_the_order" or "anchored_broadside"
+            record.duration = PT_Remaining(e, skill)
+            if record.duration <= 0 then return end
+            record.expires = World_GetGameTime() + record.duration
+        end
         records[id] = record
         if key == "vow" then
             apply(record, e, "armor_scalar_for_melee_damage", MUT_Addition, 1)
@@ -140,6 +150,16 @@ local function refreshBuff(p, e, key, enabled)
     elseif not enabled and old then
         clear(old)
         records[id] = nil
+    end
+end
+
+-- Cast and expiration follow the simulation clock, even between economy ticks.
+function PT_CombatActivated(e, skill)
+    for _, p in ipairs(PT_Match.players) do
+        if p.player == Entity_GetPlayerOwner(e) and p.combat then
+            refreshBuff(p, e, skill == "vow_of_the_order" and "vow" or "anchor", true)
+            return
+        end
     end
 end
 

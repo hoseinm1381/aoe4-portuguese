@@ -163,63 +163,110 @@ def requirement_message(rule):
     assert label.get('mod')==GUID and label.get('value')!='0'
     return messages[label.get('value')]
 forts=('pt_feitoria','pt_aveiro')
-expected_blockers={'pt_capital',*forts}|{f'{stem}_tier_{i}' for stem in forts for i in (1,2,3)}
-for stem in forts:
-    for tier in range(4):
-        name=f'{stem}_tier_{tier}' if tier else stem
-        b=deepcopy(local[ref('ebps',name)])
-        assert value(ext(b,'hold_ext'),'num_slots')==8,name
-        if stem=='pt_feitoria':
-            actor=ext(b,'entity_blueprint_ext').find("instance_reference[@name='animator_attachments']")
-            assert canonical(actor.get('value'))=='building_wonder_age1',name
-            assert value(ext(b,'entity_blueprint_ext'),'animator_scale')==100,name
-            footprint=ext(b,'site_ext').find("group[@name='footprint_scale']")
-            tc=ext(load('ebps','building_town_center'),'site_ext').find("group[@name='footprint_scale']")
-            assert [value(footprint,k) for k in ('x','y')]==[value(tc,k) for k in ('x','y')]==[8,8],name
-            stamp=ext(b,'building_presentation_ext').find("file[@name='construction_stamp']")
-            assert canonical(stamp.get('value'))=='ott_const_land_a_01',name
-            groups=ext(b,'tier_ext')
-            assert [canonical(v.get('value')) for v in groups.findall(".//instance_reference[@name='attachments']")]==[
-                'ott_landmark_a_01','ott_lan_a_01'],name
-            assert not any(n.get('value') for n in groups.iter('state_tree_node')),name
-            markers=ext(b,'combat_ext').findall(".//list[@name='firing_offset_markers']")
-            assert len(markers)==11 and all(len(r)==0 and r.get('overrideParent')=='True' for r in markers),name
-            cap=ext(b,'requirement_ext').find("list[@name='requirement_table']")[0]
-            assert cap.find("instance_reference[@name='upgrade_name']").get('value')==ref('upgrade','pt_cap_reached'),name
-            assert cap.find("enum[@name='reason']").get('value')=='usage',name
-            assert cap.find("bool[@name='is_present']").get('value')=='False',name
-            assert 'Feitoria build limit' in requirement_message(cap),name
-        slots=ext(b,'combat_ext').find("list[@name='hardpoints']")
-        assert len(slots)==11 and slots.get('overrideParent')=='True',name
-        for i,slot in enumerate(slots,1):
-            actor=slot.find(".//instance_reference[@name='ebp']")
-            suffix='_garrison_non_capital_additional_tc' if i<=8 else ''
-            assert actor.get('value')==ref('ebps','pt_wpn_range_town_center_arrows'+suffix),(name,i)
-            init=slot.find("bool[@name='initialize_weapons_on_creation']")
-            assert init.get('value')==str(8<i<=8+tier),(name,i)
-            init.set('value','False')
-        checks=ext(b,'construction_ext').find("group[@name='placement_requirements']/list[@name='requirements']")
-        assert len(checks)==len(expected_blockers) and checks.get('overrideParent')=='True',name
-        blockers=set()
-        for rule in checks:
-            assert rule.get('List.ItemID') and rule.get('value')==r'requirements\required_not',name
-            assert value(rule,'outer_radius')==32 and value(rule,'inner_radius')==0,name
-            assert rule.find(".//enum[@name='ownership_type']").get('value')=='self',name
-            blocker=canonical(rule.find(".//instance_reference[@name='is_entity_pbg']").get('value'))
-            label={'pt_capital':'Capital Town Center','pt_aveiro':'Aveiro Saltworks','pt_feitoria':'Feitoria'}[blocker.split('_tier_')[0]]
-            message=requirement_message(rule)
-            assert '8 tiles' in message and label in message,(name,blocker,message)
-            blockers.add(blocker)
-        assert blockers==expected_blockers,(name,blockers)
-        # Apart from ID, generated description and unlocked arrows, the
-        # landmark, queue, garrison, costs and all other fields must match.
-        b.attrib.pop('description')
-        b.remove(b.find("uniqueid[@name='pbgid']"))
-        if not tier:
-            original=ET.tostring(b)
-        else:
-            assert ET.tostring(b)==original,name
-print('Verified all eight Feitoria and Aveiro blueprints, arrow tiers and placement blockers.')
+expected_blockers={'pt_capital',*forts}
+assert not any(canonical(path).startswith(('pt_feitoria_tier_', 'pt_aveiro_tier_', 'pt_allow_base_')) for path in local)
+for name in forts:
+    b=local[ref('ebps',name)]
+    assert value(ext(b,'hold_ext'),'num_slots')==8,name
+    if name=='pt_feitoria':
+        actor=ext(b,'entity_blueprint_ext').find("instance_reference[@name='animator_attachments']")
+        assert canonical(actor.get('value'))=='building_wonder_age1',name
+        assert value(ext(b,'entity_blueprint_ext'),'animator_scale')==100,name
+        footprint=ext(b,'site_ext').find("group[@name='footprint_scale']")
+        tc=ext(load('ebps','building_town_center'),'site_ext').find("group[@name='footprint_scale']")
+        assert [value(footprint,k) for k in ('x','y')]==[value(tc,k) for k in ('x','y')]==[8,8],name
+        stamp=ext(b,'building_presentation_ext').find("file[@name='construction_stamp']")
+        assert canonical(stamp.get('value'))=='ott_const_land_a_01',name
+        groups=ext(b,'tier_ext')
+        assert [canonical(v.get('value')) for v in groups.findall(".//instance_reference[@name='attachments']")]==[
+            'ott_landmark_a_01','ott_lan_a_01'],name
+        assert not any(n.get('value') for n in groups.iter('state_tree_node')),name
+        markers=ext(b,'combat_ext').findall(".//list[@name='firing_offset_markers']")
+        assert len(markers)==15 and all(len(r)==0 and r.get('overrideParent')=='True' for r in markers),name
+        cap=ext(b,'requirement_ext').find("list[@name='requirement_table']")[0]
+        assert cap.find("instance_reference[@name='upgrade_name']").get('value')==ref('upgrade','pt_cap_reached'),name
+        assert cap.find("enum[@name='reason']").get('value')=='usage',name
+        assert cap.find("bool[@name='is_present']").get('value')=='False',name
+        assert 'Feitoria build limit' in requirement_message(cap),name
+    slots=ext(b,'combat_ext').find("list[@name='hardpoints']")
+    assert len(slots)==15 and slots.get('overrideParent')=='True',name
+    for i,slot in enumerate(slots,1):
+        actor=slot.find(".//instance_reference[@name='ebp']")
+        suffix='_garrison_non_capital_additional_tc' if i>=8 else ''
+        expected='' if 4<=i<=7 else ref('ebps','pt_wpn_range_town_center_arrows'+suffix)
+        assert actor.get('value')==expected,(name,i)
+        assert slot.find("bool[@name='initialize_weapons_on_creation']").get('value')=='False',(name,i)
+    assert ext(b,'hold_ext').find("template_reference[@name='on_loaded_squad_action_tree']/state_tree_node").get('value')==r'building_hold_events\garrison_keep'
+    checks=ext(b,'construction_ext').find("group[@name='placement_requirements']/list[@name='requirements']")
+    assert len(checks)==len(expected_blockers) and checks.get('overrideParent')=='True',name
+    blockers=set()
+    for rule in checks:
+        assert rule.get('List.ItemID') and rule.get('value')==r'requirements\required_not',name
+        assert value(rule,'outer_radius')==32 and value(rule,'inner_radius')==0,name
+        assert rule.find(".//enum[@name='ownership_type']").get('value')=='self',name
+        blocker=canonical(rule.find(".//instance_reference[@name='is_entity_pbg']").get('value'))
+        label={'pt_capital':'Capital Town Center','pt_aveiro':'Aveiro Saltworks','pt_feitoria':'Feitoria'}[blocker]
+        message=requirement_message(rule)
+        assert '8 tiles' in message and label in message,(name,blocker,message)
+        blockers.add(blocker)
+    assert blockers==expected_blockers,(name,blockers)
+
+from progression import AGES
+from texts import T
+fort=local[ref('ebps','pt_feitoria')]
+cap_rules=ext(fort,'requirement_ext').find("list[@name='requirement_table']")
+charters=ref('upgrade','pt_royal_charters')
+gates=((AGES[2],),(AGES[3],),(AGES[4],charters),(charters,),(AGES[4],),())
+assert len(cap_rules)==7
+for count,(rule,expected) in enumerate(zip(cap_rules[1:],gates,strict=True),1):
+    assert rule.get('value')==r'requirements\required_not'
+    assert requirement_message(rule)==requirement_message(cap_rules[0])
+    both,=rule.find("list[@name='requirement_table']")
+    assert both.get('value')==r'requirements\required_all_in_list'
+    structure,*absent=both.find("list[@name='requirements']")
+    for item in (rule,both,structure,*absent):
+        assert item.find("enum[@name='reason']").get('value')=='usage'
+    assert structure.get('value')==r'requirements\required_structure'
+    assert structure.find("instance_reference[@name='structure_name']").get('value')==ref('ebps','pt_feitoria')
+    assert value(structure,'required_structure_count')==count
+    for key in ('check_team','require_construction_complete','include_child_pbgs','include_parent_pbgs'):
+        assert structure.find(f".//bool[@name='{key}']").get('value')=='False'
+    for item,path in zip(absent,expected,strict=True):
+        assert item.get('value')==r'requirements\required_player_upgrade'
+        assert item.find("bool[@name='is_present']").get('value')=='False'
+        assert item.find("instance_reference[@name='upgrade_name']").get('value')==path
+for i,kind in enumerate(('arrowslits','springald','cannon'),1):
+    bag=local[ref('upgrade',f'pt_fort_arrow_{i}')].find('group')
+    assert bag.find("enum[@name='owner_type']").get('value')=='self'
+    assert all(value(bag.find("group[@name='time_cost']"),key)==0 for key in ('food','wood','gold','stone','time_seconds'))
+    assert bag.find("group[@name='state_tree_references']/template_reference[@name='on_action_tree']/state_tree_node").get('value')==r'upgrade_outpost\upgrade_outpost_'+kind
+print('Verified two forts, 15 dormant slots each, three arrow upgrades, three placement blockers and six native limits.')
+for stem,group in [('guimaraes','barracks'),('sintra','university'),('feitoria','pt_feitoria')]:
+    ui=ext(local[ref('ebps','pt_'+stem)],'ui_ext')
+    assert ui.find("string[@name='selection_group']").get('value')==group
+    if stem=='sintra':
+        for flag in ('ghost_enable','use_construction_range_on_selection'):
+            assert ui.find(f"*[@name='{flag}']").get('value')==ext(load('ebps','building_wonder_age3'),'ui_ext').find(f"*[@name='{flag}']").get('value')
+for stem in ('guimaraes','capital'):
+    assert ext(local[ref('ebps','pt_'+stem)],'ui_ext').find("*[@name='district_info']").get('value')==''
+assert ext(fort,'ui_ext').find("*[@name='minimap_icon']").get('value')==r'minimap\structure'
+labels={v.get('value') for v in ext(fort,'type_ext').find("list[@name='unit_type_list']")}
+assert {'resource_drop_off','town_bell_target','defensive_structure'}<=labels
+assert not labels.intersection({'town_center','scar_town_center','hq','town_center_non_capital','town_center_or_landmark'})
+def check_tags(name,age,tags):
+    bag=local[ref('upgrade','pt_'+name)].find('group')
+    if age:
+        tags.add('scar_'+canonical(AGES[age])+'_upgrade')
+        assert AGES[age] in {v.get('value') for v in bag.find("list[@name='requirements']").iter('instance_reference')}
+    assert {v.get('value') for v in bag.find("list[@name='upgrade_type']")}==tags,name
+for name,(_,_,age,*_) in T.items():
+    kind='economic' if name in ('royal_charters','feitoria_trade_routes') else 'military'
+    check_tags(name,age,{kind+'_upgrade','scar_'+kind+'_upgrade','scar_nontiered_upgrade'})
+for path in local:
+    if path.startswith(ref('upgrade','pt_upgrade_')):
+        check_tags(canonical(path)[3:],int(path[-1]),{'military_upgrade','scar_unit_upgrade','scar_tiered_upgrade'})
+for name in ('ordenanca_ready','cap_reached'):
+    check_tags(name,None,set())
 from progression import GRID,TRAIN,TECH
 def check_key(row):
     coords=row.find("group[@name='ui_position']")
@@ -233,6 +280,16 @@ elite=local[ref('upgrade','pt_upgrade_organ_gun_4')].find('group')
 assert grid_position(elite)==(2,2)
 assert elite.find("instance_reference[@name='ui_menu']").get('value')==resolve('menu','building_siege_upgrade')
 check_key(elite)
+naval=local[ref('upgrade','pt_nau_broadsides')].find('group')
+assert grid_position(naval)==(3,4)
+assert naval.find("instance_reference[@name='ui_menu']").get('value')==resolve('menu','building_naval_upgrade')
+assert canonical(naval.find("instance_reference[@name='hotkey_binding']").get('value'))=='tech_upgrade_chain_shot'
+check_key(naval)
+passive=local[ref('abilities','pt_fishing_boats')].find('group')
+assert passive.find("enum[@name='activation']").get('value')=='always_on'
+assert not len(passive.find("list[@name='requirements']"))
+assert all(not node.get('value') for node in passive.findall(".//*[@name='entity_tree']"))
+assert ref('abilities','pt_fishing_boats') in [n.get('value') for n in ext(local[ref('ebps','pt_dock')],'ability_ext').iter('instance_reference')]
 for producer in ('workshop','foundry'):
     shop=local[ref('ebps','pt_'+producer)]
     rows={canonical(x.find("instance_reference[@name='squad']").get('value')):x for x in ext(shop,'spawner_ext').find("list[@name='spawn_items']")}
@@ -291,6 +348,15 @@ for item in entries:
     assert tuple(value(cost,k) for k in ('food','wood','gold','stone','time_seconds'))==(0,0,0,0,3),key
 assert not expected
 print('Verified 14 free, hidden Palmela queue items with 3-second training.')
+aveiro=ext(local[ref('ebps','pt_aveiro')],'spawner_ext').find("list[@name='spawn_items']")
+guards=[row for row in aveiro if canonical(row.find("instance_reference[@name='squad']").get('value')).startswith('pt_reward_')]
+assert len(guards)==4
+assert {row.find("instance_reference[@name='squad']").get('value') for row in guards}=={
+    ref('sbps',f'pt_reward_ordenanca_{age}') for age in range(1,5)}
+for row in guards:
+    assert grid_position(row)==(-1,-1)
+    assert row.find("bool[@name='can_be_cancelled']").get('value')=='False'
+    assert not row.find("instance_reference[@name='hotkey_binding']").get('value')
 mapped=set()
 for path,root in local.items():
     for item in root.findall(".//group[@name='spawn_item']"):
@@ -332,7 +398,7 @@ for stem in sorted(districts):
     assert ext(b,'district_bonuses_ext') is None,stem
     if stem in sources:
         assert any(i.get('value')==ref('abilities','pt_feitoria_influence') for i in ext(b,'ability_ext').iter('instance_reference')),stem
-print('Verified grid hotkeys, ability positions, group cast flags, 8 influence sources and 14 receivers.')
+print('Verified grid hotkeys, ability positions, group cast flags, 2 influence sources and 14 receivers.')
 for name in ('mill','mining_camp','lumber_camp'):
     assert ext(local[ref('ebps','pt_'+name)],'cost_ext') is None
 montante=local[ref('upgrade','pt_montante')]
@@ -393,9 +459,12 @@ for age in (3,4):
 print('Montante native paired tiers, shared training slots, passive and cleave profiles verified')
 looks=['tier1_spearman_sco','tier2_spearman_sco','earlsguard_3_lan','earlsguard_4_lan']
 for age in range(1,5):
-    for prefix in ('pt_', 'pt_reward_') if age>=3 else ('pt_',):
+    for prefix in ('pt_', 'pt_reward_'):
         body=local[ref('ebps',f'{prefix}ordenanca_{age}')]
         tiers=ext(body,'tier_ext').findall(".//instance_reference[@name='attachments']")
+        wrappers=ext(body,'combat_ext').findall(".//template_reference[@name='non_entity_weapon_wrapper']")
+        axe=resolve('attachments','wpn_melee_manatarms_lochaber_axe_sco')
+        assert sum(w.find("instance_reference[@name='animator_attachments']").get('value')==axe for w in wrappers)==3
         assert [canonical(t.get('value')) for t in tiers]==looks[age-1:],(age,prefix)
 charter=local[ref('upgrade','pt_light_cavalry_charter')]
 slots=charter.findall(".//group[@name='ui_position']")

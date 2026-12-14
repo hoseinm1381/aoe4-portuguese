@@ -170,10 +170,20 @@ def castle_roles():
         # Inherit the normal landmark completion tree in place of the other
         # building's French bonus callback. Only Palmela has a range preview.
         remove(target,'construction_ext')
+        construction=transplant(target,ext(parent,'construction_ext'))
         if target is palmela:
-            construction=transplant(target,ext(parent,'construction_ext'))
             for tag in ('ui_range','query_weapon_for_range_ui'):
                 field(construction,tag,ext(tower,'construction_ext').find(f"*[@name='{tag}']").get('value'))
+        else:
+            # Sintra has no weapons. Use the school's preview settings so the
+            # foundation never requests the Red Palace keep's firing range.
+            panel=transplant(target,ext(school,'ui_ext'))
+            # Keep the parent's ghost and non-defensive preview flags explicit.
+            # building_identity fills in the landmark's university group later.
+            for name in ('ghost_enable','use_construction_range_on_selection','selection_group'):
+                setting=deepcopy(ext(parent,'ui_ext').find(f"*[@name='{name}']"))
+                setting.set('overrideParent','True')
+                panel.append(setting)
     palmela_defenses(palmela)
     for target,age,types in ((palmela,2,('castle','has_default_building_weapons','town_bell_target','defensive_structure')),
                              (sintra,3,('research_building',))):

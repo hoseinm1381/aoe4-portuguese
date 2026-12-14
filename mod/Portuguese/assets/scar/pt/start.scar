@@ -26,7 +26,8 @@ end
 -- Keep production, population limits and Bell tied to one building identity.
 function PT_Name(entity)
     local name = stem(Entity_GetBlueprint(entity))
-    return string.match(name,"^(pt_feitoria)_tier_[123]$") or string.match(name,"^(pt_aveiro)_tier_[123]$") or name
+    -- Command cost wrappers must never mask the unit during its first simulation tick.
+    return (string.gsub(name, "^pt_reward_", "pt_"))
 end
 
 function PT_Upgrade(p, name)
@@ -61,36 +62,12 @@ function PT_Refresh(p)
     end
     table.sort(entities, function(a, b) return Entity_GetID(a) < Entity_GetID(b) end)
     p.entities = entities
-    if p.palmela and p.palmela.castle then
+    if p.palmela and (p.palmela.castle or (p.econ and p.econ.freeGuard)) then
         for _, e in ipairs(entities) do
-            local reward = string.match(PT_Name(e), "^pt_reward_(.+)_[1-4]$")
+            local reward = string.match(stem(Entity_GetBlueprint(e)), "^pt_reward_(.+)_[1-4]$")
             if reward then PT_NormalizeReward(p, e, reward) end
         end
     end
-end
-
-local tiers = {frontier_rider = 2, monteiro = 2, knight_of_christ = 3, espingardeiro = 3}
-
-function PT_Spawn(p, name, building)
-    local tier = name == "ordenanca" and p.age or tiers[name]
-    if not tier or tier > p.age or not alive(building) or World_OwnsEntity(building)
-        or Entity_GetPlayerOwner(building) ~= p.player or Entity_IsUnderConstruction(building) then
-        return false
-    end
-    local key = PT_GUID .. "pt_" .. name .. "_" .. string.format("%d", tier)
-    if not SBP_Exists(key) then return false end
-    local center = Entity_GetPosition(building)
-    local pos = World_Pos(center.x, center.y, center.z + 10)
-    -- A live land unit provides the passability class for the spawn.
-    for _, probe in ipairs(p.entities) do
-        if alive(probe) and PT_Name(probe) == "pt_villager" and not Entity_IsInHold(probe) then
-            pos = World_GetSpawnablePosition(pos, probe)
-            break
-        end
-    end
-    if not pos then return false end
-    local squad = Squad_CreateAndSpawnToward(BP_GetSquadBlueprint(key), p.player, 0, pos, center)
-    return squad ~= nil and squad ~= 0
 end
 
 local replacements = {unit_villager_1_eng = "pt_villager", unit_scout_1_eng = "pt_scout"}
