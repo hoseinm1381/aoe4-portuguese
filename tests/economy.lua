@@ -92,6 +92,19 @@ PT_EconTick(p,time)
 local book=p.econ.books[site.id]
 assert(book.base==20 and ui.rate:find("20.00",1,true))
 assert(resources.gold==10 and resources.food==5 and resources.wood==5)
+-- Enemy readers need both live selection and vision, with no simulation writes.
+local observer, visible = {}, false
+function Game_GetLocalPlayer() return observer end
+function Player_CanSeeEntity(viewer, e) return viewer==observer and e==site and visible end
+tick()
+assert(not ui)
+visible=true
+tick()
+assert(ui and ui.rate:find("20.000",1,true))
+visible=false
+tick()
+assert(not ui)
+function Game_GetLocalPlayer() return owner end
 assert(site.fx.enable_weapon_modifierhardpoint_09 and site.ordenanca_ready)
 local guard="pt:pt_ordenanca_1"
 site.queue={guard,"tech",guard,guard}

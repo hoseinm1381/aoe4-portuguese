@@ -175,6 +175,18 @@ def roles():
                             table.append(deepcopy(e))
 def buildings():
     for key in [*BUILDINGS,'feitoria']:clean(building(key))
+    for key in ('mill','mining_camp','lumber_camp'):
+        # Restore the common 50 Wood cost and the French Dark Age attachment.
+        remove(building(key),'cost_ext')
+        for node in building(key).iter('instance_reference'):
+            value=node.get('value','')
+            if node.get('name')=='attachments' and value.endswith('_eng'):
+                node.set('value',resolve('attachments',value.split('\\')[-1][:-4]+'_fre'))
+    # French university omits Biology in favour of Royal Bloodlines.
+    transplant(building('university'),ext(load('ebps','building_tech_university'),'upgrade_ext'))
+    for e in ext(building('aveiro'),'type_ext').iter('list'):
+        for v in list(e):
+            if v.get('value') in ('market_fre_discount','market_keybinding','trade_post'):e.remove(v)
     for cat,name in list(created):
         if cat=='sbps' or (cat=='ebps' and name[3:] not in BUILDINGS):single(created[cat,name])
         for table in created[cat,name].iter('list'):

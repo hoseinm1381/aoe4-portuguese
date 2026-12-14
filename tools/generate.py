@@ -3,6 +3,17 @@ from buildings import *
 import texts
 import hashlib,json
 def bind():
+    # The shared core warship silently inherits English mount EBPs. Keep the
+    # native hardpoint identities, but source both sides from common actors.
+    hull=single(clone('ebps','unit_naval_combat_warship_4','pt_warship_base'))
+    for node in ext(hull,'combat_ext').iter('instance_reference'):
+        value=node.get('value','')
+        if node.get('name')=='ebp' and '\\english\\' in value:
+            side=value.split('_cannon_')[-1].removesuffix('_eng')
+            node.set('value',resolve('ebps','wpn_range_naval_waship_cannon_'+side))
+    for ship in ('pt_war_nau_3','pt_naval_combat_warship_4'):
+        parent=created['ebps',ship].find("instance_reference[@name='parent_pbg']")
+        parent.attrib.update(value=ref('ebps','pt_warship_base'),mod=GUID)
     for key in B:
         part=ext(building(key),'ui_ext')
         for k,value in zip(('screen_name','extra_text','help_text'),B[key]):
@@ -15,7 +26,7 @@ def bind():
     for root in list(created.values()):
         for n in root.iter('instance_reference'):
             path=n.get('value','')
-            if path.startswith('ebps\\races\\') and path.split('\\')[-1].startswith('wpn_') and n.get('name')!='parent_pbg':
+            if path.startswith('ebps\\') and path.split('\\')[-1].startswith(('wpn_','unit_siege_cart','projectile_')) and n.get('name')!='parent_pbg':
                 stem='pt_'+path.split('\\')[-1]
                 single(clone('ebps',path,stem))
                 MAP[path]=ref('ebps',stem)

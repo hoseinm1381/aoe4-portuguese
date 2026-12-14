@@ -1,9 +1,9 @@
-﻿<?xml version="1.0" encoding="utf-8"?><DataWarehouse>
+<?xml version="1.0" encoding="utf-8"?><DataWarehouse>
 	<!--WinCondition/-->
-	<DataObject Name="" Type="WinCondition" Id="4806157473610643839">
+	<DataObject Name="portuguese" Type="WinCondition" Id="4806157473610643839">
 		<DataProperty Name="m_maxTeams" Type="Int32" Value="-1" />
 		<DataProperty Name="m_gameModeType" Type="String" Value="" />
-		<DataProperty Name="m_scarWinConditionFile" Type="String" Value="winconditions\\portuguese" />
+		<DataProperty Name="m_scarWinConditionFile" Type="String" Value="winconditions\portuguese" />
 		<DataProperty Name="m_playerUpgrades" Type="Object" />
 		<DataProperty Name="m_feIcon" Type="String" Value="" />
 		<DataProperty Name="m_scarMissionFile" Type="String" Value="" />
@@ -12,11 +12,11 @@
 			<DataValue Name="util::ReflectLocString">5487835948926116441</DataValue>
 			<!--WinCondition/util::ReflectLocString/-->
 			<DataObject Name="" Type="util::ReflectLocString" Id="5487835948926116441" OwnerId="4806157473610643839">
-				<DataProperty Name="m_modPart2" Type="UInt32" Value="0" />
-				<DataProperty Name="m_modPart3" Type="UInt32" Value="0" />
-				<DataProperty Name="m_modPart0" Type="UInt32" Value="0" />
-				<DataProperty Name="m_modPart1" Type="UInt32" Value="0" />
-				<DataProperty Name="m_locStringKey" Type="Int32" Value="0" />
+				<DataProperty Name="m_modPart2" Type="UInt32" Value="874999722" />
+				<DataProperty Name="m_modPart3" Type="UInt32" Value="400888765" />
+				<DataProperty Name="m_modPart0" Type="UInt32" Value="755529361" />
+				<DataProperty Name="m_modPart1" Type="UInt32" Value="1158133422" />
+				<DataProperty Name="m_locStringKey" Type="Int32" Value="2" />
 			</DataObject>
 		</DataProperty>
 		<DataProperty Name="m_startingBuildingReplacements" Type="Object" />
