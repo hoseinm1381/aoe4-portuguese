@@ -5,7 +5,8 @@ local p = {player=owner, id=1, age=1, entities={}}
 PT_Match = {players={p}}
 PT_GUID, ST_ENTITY, PITEM_Spawn = "pt:", "entity", "spawn"
 GE_UpgradeStart, GE_UpgradeComplete, GE_BuildItemComplete = 1,2,3
-GE_ResourceDroppedOff = 4
+-- Reproduce the retail environment that stopped 0.8.2 during PT_EconInit.
+GE_ResourceDroppedOff = nil
 RT_Gold, RT_Food, RT_Wood = "gold","food","wood"
 MUT_Addition, MUT_Multiplication, MUT_Enable = "add","mul","enable"
 MAT_Entity, MAT_Weapon = "entity","weapon"
@@ -57,7 +58,11 @@ function Player_AddResource(who,key,amount) assert(who==owner);resources[key]=re
 function scartype(e) return type(e)=="table" and e.id and ST_ENTITY or nil end
 function BP_IsUpgradeOfType(bp) return bp=="age" end
 function BP_GetName(bp) return bp end
-function Rule_AddGlobalEvent(fn,event) assert(not registered[fn]);registered[fn]=event end
+function Rule_AddGlobalEvent(fn,event)
+    assert(type(event)=="number" and event>=0 and event%1==0, "EventRule_AddEvent requires an unsigned integer")
+    assert(not registered[fn])
+    registered[fn]=event
+end
 function Rule_RemoveGlobalEvent(fn) assert(registered[fn]);registered[fn]=nil end
 function Game_GetLocalPlayer() return owner end
 function Misc_IsEntitySelected(e) return e.selected end
@@ -101,6 +106,10 @@ end
 dofile("mod/Portuguese/assets/scar/pt/economy.scar")
 PT_EconInit(p)
 PT_EconInit(p)
+assert(not registered[PT_EconDroppedOff] and not PT_Match.dropListening)
+assert(registered[PT_EconResearchStart]==GE_UpgradeStart)
+assert(registered[PT_EconResearchComplete]==GE_UpgradeComplete)
+assert(registered[PT_EconTrainingComplete]==GE_BuildItemComplete)
 local site=add("feitoria")
 site.total_resources_deposited=700
 site.progress=0.2
@@ -254,8 +263,7 @@ assert(delivered.base==20 and delivered.remainder==9)
 worker.total_resources_deposited=4010
 tick()
 assert(delivered.base==20.5)
--- Delayed event and building reports must not duplicate those ten.
-PT_EconDroppedOff({entity=worker,target=dest,amount=10})
+-- Delayed building reports must not duplicate those ten, even without events.
 dest.total_resources_deposited=10
 tick()
 assert(delivered.base==20.5)
@@ -263,11 +271,20 @@ worker.total_resources_deposited=8000
 tick()
 assert(delivered.base==150 and delivered.credited==4000 and dest.bp=="pt:pt_feitoria_tier_3")
 assert(dest.conversions==1)
-local second=add("feitoria",250)
-PT_EconDroppedOff({entity=worker,target=second,amount=600})
-tick()
-assert(p.econ.books[second.id].base==50 and second.bp=="pt:pt_feitoria_tier_1")
-assert(dest.conversions==1)
 PT_EconCleanup(p)
 assert(not next(registered) and not next(trader.fx))
+
+-- Also exercise a runtime that exports the optional event.
+GE_ResourceDroppedOff=4
+p.entities={}
+PT_EconInit(p)
+assert(registered[PT_EconDroppedOff]==4 and PT_Match.dropListening)
+local second=add("feitoria",250)
+local carrier=add("villager",250)
+carrier.target,carrier.total_resources_deposited=second,600
+PT_EconDroppedOff({entity=carrier,target=second,amount=600})
+tick()
+assert(p.econ.books[second.id].base==50 and second.bp=="pt:pt_feitoria_tier_1")
+PT_EconCleanup(p)
+assert(not next(registered) and not PT_Match.dropListening)
 print("Portuguese economy simulation passed")

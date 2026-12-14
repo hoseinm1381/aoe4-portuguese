@@ -1,8 +1,13 @@
 # Portuguese for Age of Empires IV
 
-**0.8.2 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match.
+**0.8.3 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.8.3 changes
+
+- Fix the startup error in `PT_EconInit` when the runtime omits `GE_ResourceDroppedOff`. Register the optional handler only for a numeric event ID and remove it only after successful registration. Worker and building counters remain active in both cases.
+- The offline economy test now rejects missing event IDs and covers startup, delivery tracking and teardown with and without the optional event. Verify actual worker deliveries in a fresh match.
 
 ## 0.8.2 changes
 

@@ -421,7 +421,12 @@ function PT_EconInit(p)
     p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0,
         carriers = {}, workers = {}, events = {}}
     if not PT_Match.econEvents then
-        Rule_AddGlobalEvent(PT_EconDroppedOff, GE_ResourceDroppedOff)
+        -- Listed in Essence_Constants.api, but absent from some match runtimes.
+        -- Worker and building totals are polled independently of this event.
+        if type(GE_ResourceDroppedOff) == "number" then
+            Rule_AddGlobalEvent(PT_EconDroppedOff, GE_ResourceDroppedOff)
+            PT_Match.dropListening = true
+        end
         Rule_AddGlobalEvent(PT_EconResearchStart, GE_UpgradeStart)
         Rule_AddGlobalEvent(PT_EconResearchComplete, GE_UpgradeComplete)
         Rule_AddGlobalEvent(PT_EconTrainingComplete, GE_BuildItemComplete)
@@ -468,7 +473,10 @@ function PT_EconCleanup(p)
         if other.econ then return end
     end
     if PT_Match.econEvents then
-        Rule_RemoveGlobalEvent(PT_EconDroppedOff)
+        if PT_Match.dropListening then
+            Rule_RemoveGlobalEvent(PT_EconDroppedOff)
+            PT_Match.dropListening = nil
+        end
         Rule_RemoveGlobalEvent(PT_EconResearchStart)
         Rule_RemoveGlobalEvent(PT_EconResearchComplete)
         Rule_RemoveGlobalEvent(PT_EconTrainingComplete)
