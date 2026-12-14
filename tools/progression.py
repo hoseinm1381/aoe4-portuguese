@@ -1,0 +1,130 @@
+"""Age requirements, per-unit tiers, technologies and command cards."""
+from roster import *
+from texts import *
+
+AGES={2:r'upgrade\dev\ages\feudal_age',3:r'upgrade\dev\ages\castle_age',4:r'upgrade\dev\ages\imperial_age'}
+PRODUCERS=dict(ordenanca='feitoria',monteiro='barracks',frontier_rider='range',
+               knight_of_christ='stable',espingardeiro='range',organ_gun='workshop',war_nau='dock')
+SLOTS=dict(ordenanca=1,monteiro=3,frontier_rider=4,knight_of_christ=2,espingardeiro=3,organ_gun=5,war_nau=4)
+EXTRA={x:[] for x in BUILDINGS|{'feitoria':None}}
+def field(element,key,value):
+    for node in element.iter():
+        if node.get('name')==key and 'value' in node.attrib:
+            node.attrib.update(value=str(value),overrideParent='True')
+def position(element,row,col):
+    field(element,'ui_position_row',row)
+    field(element,'ui_position_column',col)
+def single(root):
+    for variant in root.findall('variant'):root.remove(variant)
+    return root
+def requirement(upgrade,present=True,display=True,index=0,entity=False):
+    if entity:
+        r=load('abilities','flame_douse_hre').find(".//template_reference[@value='requirements\\required_entity_upgrade']")
+    else:
+        r=ext(load('sbps','unit_spearman_1'),'squad_requirement_ext').find('list')[index]
+    field(r,'upgrade_name',upgrade)
+    field(r,'is_present',str(present))
+    field(r,'reason','usage_and_display' if display else 'usage')
+    return r
+def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,previous=None):
+    root=single(clone('upgrade','upgrade_unit_archer_3','pt_'+name))
+    bag=root.find('group')
+    for resource,amount in zip(('food','wood','gold'),cost):field(bag.find("group[@name='time_cost']"),resource,amount)
+    field(bag,'time_seconds',seconds)
+    field(bag,'hotkey_binding','')
+    field(bag,'hotkey_name','')
+    position(bag,row,col)
+    ui(bag,(title,kind,description),icon)
+    req=bag.find("list[@name='requirements']")
+    req[:]=[requirement(AGES[age],display=False),requirement(ref('upgrade','pt_'+name),False,index=1)]
+    if previous:req.append(requirement(previous,index=2))
+    if name in T:field(bag,'ActionTree_OpeningBranch','')
+    EXTRA[producer].append(name)
+def technologies():
+    for key,(title,producer,age,f,w,g,desc) in T.items():
+        slot={'aljubarrota_marksmen':1,'ordenanca_drill':2,'feitoria_trade_routes':3,'royal_charters':4,
+              'montante':4,'light_cavalry_charter':4,'nau_broadsides':5}[key]
+        research(key,age,(f,w,g),60,title,'Unique Technology',desc,'technology\\pt_'+key,producer,3,slot)
+    for name in ['ordenanca_ready','cap_reached']:
+        donor='upgrade_outpost_arrowslits' if name=='ordenanca_ready' else 'upgrade_unit_archer_3'
+        root=single(clone('upgrade',donor,'pt_'+name))
+        for tag in ['food','wood','stone','gold','time_seconds']:field(root,tag,0)
+        field(root,'ActionTree_OpeningBranch','')
+        root.find(".//list[@name='requirements']")[:]=[]
+    for key,(_,cost,speed,first,stats) in units.ROSTER.items():
+        if first==1:continue
+        for i in range(first+1,first+len(stats)):
+            base=125 if i==3 else 350 if i==first+1 else 700
+            fg=50 if i==3 else 150 if i==first+1 else 300
+            title=('Veteran ' if i==3 else 'Elite ')+U[key][0]
+            research('upgrade_'+key+'_'+str(i),i,(0,fg,base) if key=='organ_gun' else (fg,0,base),
+                30 if i==first+1 else 60,title,'Unit Upgrade','Upgrade all '+U[key][0]+' units to '+title+'.',
+                'unit\\pt_'+key+'_'+str(i),PRODUCERS[key],2,SLOTS[key],
+                ref('upgrade','pt_upgrade_'+key+'_'+str(i-1)) if i>first+1 else None)
+
+def ability_data():
+    for key,(title,cd,desc) in A.items():
+        root=single(clone('abilities','regicide_king_sprint' if cd else 'mass_heal_passive_abb_ha_01','pt_'+key))
+        bag=root.find('group')
+        field(bag,'entity_tree','')
+        field(bag,'recharge_time',cd)
+        field(bag,'hotkey_binding','')
+        field(bag,'hotkey_name','')
+        field(bag,'ui_ability_can_display','True')
+        for table in bag.findall("list[@name='requirements']"):table[:]=[]
+        position(bag,2 if cd else 3,5)
+        ui(bag,(title,'Active Ability' if cd else 'Passive Ability',desc),'ability\\pt_'+key if cd else None)
+def abilities(root,keys,building=False):
+    part=units._ext(native,root,'ability' if building else 'squad_ability')
+    table=part.find("list[@name='abilities']")
+    if table is None:table=ET.SubElement(part,'list',name='abilities')
+    if building:
+        table.set('overrideParent','True')
+        table[:]=[v for v in ext(load('ebps','building_town_center'),'ability_ext').find('list') if v.get('value','').endswith(('core_building_scuttle','hold_return_to_work','town_center_town_bell'))]
+    donor=[v for s in ('unit_knight_3_hre','unit_spearman_2_mal','unit_naval_combat_warship_4') for v in ext(load('sbps',s),'squad_ability_ext').find('list')]
+    for key in keys:
+        new=deepcopy(next(el for el in donor if not any(a.get('List.ItemID')==el.get('List.ItemID') for a in table)))
+        new.set('value',ref('abilities','pt_'+key))
+        new.set('List.ListAction','Append')
+        table.append(new)
+def tier(key,i):
+    return AGES[i] if key=='ordenanca' else ref('upgrade',f'pt_upgrade_{key}_{i}')
+def set_units():
+    for key,(_,_,_,first,stats) in units.ROSTER.items():
+        last=first+len(stats)-1
+        for i in range(first,last+1):
+            stem=f'pt_{key}_{i}'
+            s=created['sbps',stem]
+            e=created['ebps',stem]
+            part=replace_ext(s,ext(load('sbps','unit_archer_2'),'squad_ui_ext'))
+            title,kind,desc=U[key]
+            if i>first and key!='ordenanca':title=('Veteran ' if i==3 else 'Elite ')+title
+            ui(part,(title,kind,desc),'unit\\'+stem)
+            field(part,'selection_group','pt_'+key)
+            field(part,'hotkey_name','')
+            req=replace_ext(s,ext(load('sbps','unit_archer_2'),'squad_requirement_ext')).find('list')
+            req[:]=[]
+            if i>1:req.append(requirement(AGES[i] if i==first else tier(key,i),display=i!=first))
+            if i<last:req.append(requirement(tier(key,i+1),False,index=1))
+            if key=='ordenanca':req.append(requirement(ref('upgrade','pt_ordenanca_ready'),entity=True,display=False))
+            if key=='knight_of_christ':abilities(s,['vow_of_the_order','healing_strike'])
+            if key=='war_nau':abilities(s,['anchored_broadside'])
+            part=ext(e,'tier_ext')
+            if part is None:continue
+            group=part.find('.//list[@name="tier_group"]')
+            if group is None or not len(group):continue
+            base=deepcopy(group[0])
+            group[:]=[base]
+            template=ext(load('ebps','unit_spearman_1_fre'),'tier_ext').find('.//list[@name="tier_group"]')
+            for j in range(i+1,last+1):
+                t=deepcopy(template[j-1])
+                nxt=f'pt_{key}_{j}'
+                target=ext(created['ebps',nxt],'tier_ext')
+                attachment=target.find('.//instance_reference[@name="attachments"]') if target is not None else None
+                field(t,'attachments',attachment.get('value') if attachment is not None else '')
+                field(t,'statetree_tier_requirements_pbg',tier(key,j))
+                for cat,typ in [('ebps','entity'),('sbps','squad')]:
+                    field(t,'statetree_tier_pgb_upgrade_target_'+typ,ref(cat,nxt))
+                group.append(t)
+
+
