@@ -62,7 +62,7 @@ local function expect(site, amount, label)
     assert(actual == amount, label .. " expected " .. amount .. ", got " .. actual)
 end
 
-for _,case in ipairs({{false,14,10},{false,14.1,0},{true,12,10},{true,12.1,0}}) do
+for _,case in ipairs({{false,12,10},{false,12.1,0},{true,12,10},{true,12.1,0}}) do
     local worker,site,salt = setup()
     local dest = case[1] and salt or site
     worker.target, worker.x = dest, dest.x + case[2]

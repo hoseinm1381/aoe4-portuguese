@@ -193,8 +193,7 @@ local crossbow=add("crossbowman_3",12)
 local trader=add("trade_ship",100)
 local mill=add("mill",12)
 local farm=add("farm",-16)
-local farFarm=add("farm",-18.1)
-local edgeFarm=add("farm",-18)
+local farFarm=add("farm",-16.1)
 local civilians, excluded = {}, {}
 for _,name in ipairs({"capital","town_center","house","dock","monastery","university","alcobaca","sintra","batalha","market","lumber_camp","mining_camp"}) do
     if name~="sintra" and name~="alcobaca" then civilians[#civilians+1]=add(name,12) end
@@ -212,7 +211,6 @@ for _,e in ipairs(civilians) do assert(e.fx.health_maximum_modifier.amount==1.4,
 for _,e in ipairs(excluded) do assert(not e.fx.health_maximum_modifier,e.name) end
 assert(not site.fx.damage_weapon_modifierhardpoint_02)
 assert(farm.fx.health_maximum_modifier.amount==1.4 and not next(farFarm.fx))
-assert(edgeFarm.fx.health_maximum_modifier.amount==1.4)
 salt.selected=true
 tick()
 assert(ui.rate=="Aveiro Saltworks   +40 / 150 per min" and ui.gold=="+20")

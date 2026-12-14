@@ -63,28 +63,24 @@ def monteiro():
 
 
 def feitoria(root):
-    """Scale the single-player trading courtyard and the placement grid together."""
-    donor = native.load("ebps", "building_rogue_vassal_settlement")
-    box = native.ext(donor, "site_ext").find("group[@name='footprint_scale']")
-    half = 5 * 2  # Five tiles at four world units per tile.
-    assert [float(i.get("value")) for i in box] == [8, 8]
+    """Borrow the Han trade courtyard visuals, keeping TC-sized Portuguese gameplay."""
+    donor = native.load("ebps", "building_landmark_age1_han_caravanserai_ott")
+    parent = native.load("ebps", donor.find("instance_reference[@name='parent_pbg']").get("value"))
+    tc = native.load("ebps", "building_town_center")
+    box = native.ext(tc, "site_ext").find("group[@name='footprint_scale']")
+    art = native.ext(parent, "entity_blueprint_ext")
     actor = _ext(native, root, "entity_blueprint")
-    _set(actor, "animator_attachments", native.resolve("attachments", "building_unit_infantry"), "instance_reference")
-    _set(actor, "animator_scale", int(100 * half / float(box[0].get("value"))))
+    for key in ("animator_attachments", "animator_scale"):
+        source = art.find(f"*[@name='{key}']")
+        _set(actor, key, source.get("value"), source.tag)
     site = _ext(native, root, "site")
-    for axis in ("x", "y"):
-        _set(site, "footprint_scale/" + axis, half)
-    stamp = native.ext(native.load("ebps", "building_defense_keep"), "building_presentation_ext").find("file[@name='construction_stamp']")
+    site.append(native.deepcopy(box))
+    stamp = native.ext(donor, "building_presentation_ext").find("file[@name='construction_stamp']")
     _set(_ext(native, root, "building_presentation"), "construction_stamp", stamp.get("value"), "file")
-    # Keep one local row. The settlement's partial tier list inherits Byzantine
-    # list IDs that are not valid under the TC. Copy only its art and animation.
+    # Replace the TC mesh, bell and outskirts together. No landmark logic.
     groups = native.ext(root, "tier_ext").find("list[@name='tier_group_list']")
-    del groups[1:]
-    del groups[0][1:]
-    visual = native.ext(donor, "tier_ext").find(".//group[@name='tier']")
-    for key in ("attachments", "tier_attachment_action"):
-        node = visual.find(f"*[@name='{key}']")
-        _set(groups[0][0], key, node.get("value"), node.tag)
+    groups[:] = native.deepcopy(list(native.ext(donor, "tier_ext").find("list[@name='tier_group_list']")))
+    groups.set("overrideParent", "True")
     # This rig has no TC firing sockets. Keep the existing fallback offsets.
     for row in native.ext(root, "combat_ext").findall(".//list[@name='firing_offset_markers']"):
         row[:] = []

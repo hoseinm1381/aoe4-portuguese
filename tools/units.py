@@ -209,10 +209,9 @@ def _weapons(api, ebp, stem, slug, damage, special):
             if suffix != "_building":
                 _bonuses(api, bag, ranged=special)
             _set(bag, "range/max", 4.5 * 4)
-            # Fire aim is already zero. Keep the Genitour clip's 0.625s
-            # impact marker and move 0.25s of wind-up to recovery.
-            _set(bag, "fire/wind_up", 0.375)
-            _recovery(bag, "reload", 1.25)  # 1.625s including the tick
+            # Keep the Genitour's native release frame on every throw.
+            # 0.625 wind-up + 0 wind-down + 0.875 reload + 0.125 engine tick.
+            _recovery(bag, "reload", 1.0)
         elif slug == "knight_of_christ" and not suffix:
             _recovery(bag, "cooldown", 1.125)  # + 0.5s wind-up
         elif slug == "espingardeiro":

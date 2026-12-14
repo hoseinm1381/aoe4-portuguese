@@ -90,7 +90,7 @@ for name,(_,cost,_,first,tiers) in ROSTER.items():
             expected=(50,0,125,30) if i==3 else (300,0,700,60) if first==2 else (0,150,350,30) if name=='organ_gun' else (150,0,350,30)
             assert actual==expected,(name,actual)
 timings = dict(ordenanca=('cooldown',.75), monteiro=('cooldown',.25),
-               frontier_rider=('reload',1.125), knight_of_christ=('cooldown',1),
+               frontier_rider=('reload',.875), knight_of_christ=('cooldown',1),
                espingardeiro=('reload',1.375), war_nau=('reload',3.625),
                organ_gun=('reload',3.875))
 tested=0
@@ -107,7 +107,13 @@ for name,(kind,seconds) in timings.items():
             expected=3.625 if name=='organ_gun' and age==4 else seconds
             assert value(timer,'min')==value(timer,'max')==expected,key
             if name=='frontier_rider':
-                assert value(bag.find("group[@name='fire']"),'wind_up')==.375,key
+                fire={}
+                parent=local[key].find("instance_reference[@name='parent_pbg']").get('value')
+                for source in (local[key],*lineage('weapon',parent)):
+                    for field in source.findall("group/group[@name='fire']/float"):
+                        fire.setdefault(field.get('name'),float(field.get('value')))
+                assert fire['wind_up']==fire['animation_impact_frame_time']==.625,key
+                assert fire['wind_down']==0 and fire['wind_up']+expected+.125==1.625,key
             tested+=1
 assert tested==23
 print('Verified recovery timing on 17 unit tiers and six alternate attacks.')
@@ -165,15 +171,16 @@ for stem in forts:
         assert value(ext(b,'hold_ext'),'num_slots')==8,name
         if stem=='pt_feitoria':
             actor=ext(b,'entity_blueprint_ext').find("instance_reference[@name='animator_attachments']")
-            assert canonical(actor.get('value'))=='building_unit_infantry',name
-            assert value(ext(b,'entity_blueprint_ext'),'animator_scale')==125,name
+            assert canonical(actor.get('value'))=='building_wonder_age1',name
+            assert value(ext(b,'entity_blueprint_ext'),'animator_scale')==100,name
             footprint=ext(b,'site_ext').find("group[@name='footprint_scale']")
-            assert [value(footprint,k) for k in ('x','y')]==[10,10],name
+            tc=ext(load('ebps','building_town_center'),'site_ext').find("group[@name='footprint_scale']")
+            assert [value(footprint,k) for k in ('x','y')]==[value(tc,k) for k in ('x','y')]==[8,8],name
             stamp=ext(b,'building_presentation_ext').find("file[@name='construction_stamp']")
-            assert canonical(stamp.get('value'))=='west_keep',name
+            assert canonical(stamp.get('value'))=='ott_const_land_a_01',name
             groups=ext(b,'tier_ext')
             assert [canonical(v.get('value')) for v in groups.findall(".//instance_reference[@name='attachments']")]==[
-                'building_rogue_vassal_settlement_west'],name
+                'ott_landmark_a_01','ott_lan_a_01'],name
             assert not any(n.get('value') for n in groups.iter('state_tree_node')),name
             markers=ext(b,'combat_ext').findall(".//list[@name='firing_offset_markers']")
             assert len(markers)==11 and all(len(r)==0 and r.get('overrideParent')=='True' for r in markers),name

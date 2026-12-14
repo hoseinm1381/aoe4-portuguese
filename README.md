@@ -1,8 +1,13 @@
 # Portuguese for Age of Empires IV
 
-**0.8.6 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.8.7 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.8.7 changes
+
+- Feitoria uses the Ottoman Han Caravanserai courtyard and scaffolding at native scale. All four defensive stages match the Town Center's 4×4 footprint. The building retains its own economy, eight garrison slots and placement rules.
+- Frontier Rider uses the Genitour's 0.625 s release timing in all three ages. The first projectile leaves 0.25 s later than in 0.8.6. A shorter reload keeps the interval between consecutive throws at 1.625 s including the simulation tick. Verify visual alignment in a fresh match.
 
 ## 0.8.6 changes
 

@@ -78,9 +78,10 @@ for age in (1,2):
     assert contains(members[f'attrib/ebps/portuguese/pt_ordenanca_{age}.rgd'],f'tier{age}_spearman_sco')
 for suffix in ('','_tier_1','_tier_2','_tier_3'):
     fort=members[f'attrib/ebps/portuguese/pt_feitoria{suffix}.rgd']
-    for tag in ('building_unit_infantry','building_rogue_vassal_settlement_west','west_keep'):
+    for tag in ('building_wonder_age1','ott_landmark_a_01','ott_lan_a_01','ott_const_land_a_01'):
         assert contains(fort,tag),(suffix,tag)
     assert not contains(fort,'tier1_town_center_control_fre')
+    assert not contains(fort,'building_rogue_vassal_settlement_west')
 assert contains(members['attrib/upgrade/portuguese/pt_light_cavalry_charter.rgd'],'tech_upgrade_cavalry_chivalry_fre')
 print('Verified',len(members),'archive files including all scripts, compiled instance paths, icons, mode and locales')
 print('SHA256',hashlib.sha256(data).hexdigest())
