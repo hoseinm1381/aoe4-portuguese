@@ -5,11 +5,23 @@ local p = {player=owner, id=1, age=1, entities={}}
 PT_Match = {players={p}}
 PT_GUID, ST_ENTITY, PITEM_Spawn = "pt:", "entity", "spawn"
 GE_UpgradeStart, GE_UpgradeComplete, GE_BuildItemComplete = 1,2,3
+GE_ResourceDroppedOff = 4
 RT_Gold, RT_Food, RT_Wood = "gold","food","wood"
 MUT_Addition, MUT_Multiplication, MUT_Enable = "add","mul","enable"
 MAT_Entity, MAT_Weapon = "entity","weapon"
 function import() end
 function PT_Name(e) return e.name end
+function Entity_GetBlueprint(e) return e.bp or PT_GUID..e.name end
+function BP_GetEntityBlueprint(key) return key end
+function Entity_ConvertBlueprint(e,bp)
+    assert(bp:match("^pt:"..e.name.."_tier_[123]$"))
+    e.bp=bp
+    e.conversions=(e.conversions or 0)+1
+end
+function Entity_GetStateModelEntityTarget(e,key)
+    assert(key=="last_resource_dropoff_target")
+    return e.target
+end
 function PT_Has(_,key) return upgrades[key] == true end
 function PT_Upgrade(_,key) return key end
 function PT_Spawn(_,key) assert(key=="ordenanca"); spawned=spawned+1; return true end
@@ -19,6 +31,8 @@ function Entity_FromID(id) return entities[id] end
 function Entity_IsValid(id) return entities[id]~=nil end
 function Entity_IsAlive(e) return e.health>0 end
 function Entity_GetHealth(e) return e.health end
+function Entity_GetHealthPercentage(e) return e.health end
+function Entity_SetHealth(e,hp) e.health=hp end
 function Entity_GetBuildingProgress(e) return e.progress end
 function Entity_IsUnderConstruction(e) return e.progress<1 end
 function Entity_GetPosition(e) return e end
@@ -40,7 +54,7 @@ function Player_CompleteUpgrade(_,key) upgrades[key]=true end
 function Player_RemoveUpgrade(_,key) upgrades[key]=false end
 function Player_GetUpgradeTimeCost(bp) return bp=="instant" and 0 or 30 end
 function Player_AddResource(who,key,amount) assert(who==owner);resources[key]=resources[key]+amount end
-function scartype() return ST_ENTITY end
+function scartype(e) return type(e)=="table" and e.id and ST_ENTITY or nil end
 function BP_IsUpgradeOfType(bp) return bp=="age" end
 function BP_GetName(bp) return bp end
 function Rule_AddGlobalEvent(fn,event) assert(not registered[fn]);registered[fn]=event end
@@ -52,7 +66,7 @@ local localized = {__concat=function() error("attempt to concatenate a utf8_mt v
 function Loc_GetString(s) return setmetatable({key=s}, localized) end
 function Loc_ToAnsi(s)
     assert(getmetatable(s)==localized)
-    return assert(({["pt:9809"]="Feitoria",["pt:9810"]="Arrows"})[s.key:sub(2)])
+    return assert(({["pt:9809"]="Feitoria",["pt:9810"]="Arrows",["pt:9811"]="Aveiro Saltworks"})[s.key:sub(2)])
 end
 function UI_CreateDataContext(data) return data end
 function UI_AddChild(_,_,_,config) assert(not ui);ui=config.DataContext end
@@ -96,7 +110,8 @@ site.progress,site.selected=1,true
 tick(60)
 PT_EconTick(p,time)
 local book=p.econ.books[site.id]
-assert(book.base==20 and ui.rate:find("20.00",1,true))
+assert(book.base==20 and ui.rate=="Feitoria   +20 / 150 per min")
+assert(ui.food=="+5" and ui.wood=="+5" and ui.gold=="+10")
 assert(ui.rate:find("Feitoria",1,true) and ui.defenses:find("Arrows",1,true))
 assert(resources.gold==10 and resources.food==5 and resources.wood==5)
 -- Enemy readers need both live selection and vision, with no simulation writes.
@@ -107,12 +122,12 @@ tick()
 assert(not ui)
 visible=true
 tick()
-assert(ui and ui.rate:find("20.000",1,true))
+assert(ui and ui.rate=="Feitoria   +20 / 150 per min")
 visible=false
 tick()
 assert(not ui)
 function Game_GetLocalPlayer() return owner end
-assert(site.fx.enable_weapon_modifierhardpoint_09 and site.ordenanca_ready)
+assert(not site.bp and site.ordenanca_ready)
 local guard="pt:pt_ordenanca_1"
 site.queue={guard,"tech",guard,guard}
 tick()
@@ -127,7 +142,7 @@ for tier,total in ipairs({600,1600,2600}) do
     site.total_resources_deposited=700+total
     tick()
     assert(book.tier==tier and book.base==tier*50)
-    assert(not site.fx["enable_weapon_modifier"..string.format("hardpoint_%02d",tier+8)])
+    assert(site.bp=="pt:pt_feitoria_tier_"..tier and site.conversions==tier)
 end
 site.queue={guard}
 tick()
@@ -148,12 +163,19 @@ local archer=add("archer_3",12)
 local crossbow=add("crossbowman_3",12)
 local trader=add("trade_ship",100)
 local mill=add("mill",12)
+local farm=add("farm",-16)
+local farFarm=add("farm",-20)
 p.age=2
 upgrades.aljubarrota_marksmen,upgrades.feitoria_trade_routes=true,true
 tick(3)
 assert(not ui and not site.fx.sight_radius_modifier and spawned==1 and not upgrades.cap_reached)
 assert(p.econ.books[salt.id].rate==40 and trader.fx.speed_maximum_modifier.amount==1.10)
 assert(mill.fx.health_maximum_modifier.amount==1.4)
+assert(farm.fx.health_maximum_modifier.amount==1.4 and not next(farFarm.fx))
+salt.selected=true
+tick()
+assert(ui.rate=="Aveiro Saltworks   +40 / 150 per min" and ui.gold=="+20")
+salt.selected=false
 assert(guardUnit.fx.damage_weapon_modifierhardpoint_01.amount==4)
 assert(archer.fx.armor_scalar_for_ranged_damage.amount==2)
 local bowTime=0.75+0.75*archer.fx.reload_weapon_modifierhardpoint_01.amount
@@ -175,6 +197,7 @@ assert(p.econ.books[salt.id].base==38 and p.econ.books[salt.id].tier==0)
 salt.queue={}
 tick()
 assert(p.econ.books[salt.id].base==50 and p.econ.books[salt.id].tier==1)
+assert(salt.bp=="pt:pt_aveiro_tier_1" and site.conversions==3)
 guardUnit.x,archer.x,mill.x=70,70,70
 tick()
 assert(not next(guardUnit.fx) and not next(archer.fx) and not next(mill.fx))
@@ -195,17 +218,56 @@ abbey.Relic_Count=0
 salt.progress=0.5
 tick()
 assert(book.rate==151.5 and trader.fx.speed_maximum_modifier.amount==1.05)
+site.selected=true
+tick()
+assert(ui.rate=="Feitoria   +151.5 / 151.5 per min")
+site.selected=false
 salt.progress=1
 tick()
 assert(spawned==1)
 p.age=3
-add("feitoria",100)
+local fractional=add("feitoria",100)
 add("feitoria",150)
 tick()
+fractional.selected=true
+fractional.total_resources_deposited=10
+tick()
+assert(ui.rate=="Feitoria   +20.705 / 151.5 per min")
 assert(upgrades.cap_reached)
 upgrades.royal_charters=true
 tick()
 assert(not upgrades.cap_reached)
+-- The reported case: a static building counter with real worker deliveries.
+local mine=add("mining_camp",190)
+local worker=add("villager",190)
+local dest=add("feitoria",210)
+worker.target,worker.total_resources_deposited=mine,4000
+tick()
+local delivered=p.econ.books[dest.id]
+assert(delivered.base==20 and not dest.bp)
+worker.target=dest
+tick()
+assert(delivered.base==20)
+worker.total_resources_deposited=4009
+tick()
+assert(delivered.base==20 and delivered.remainder==9)
+worker.total_resources_deposited=4010
+tick()
+assert(delivered.base==20.5)
+-- Delayed event and building reports must not duplicate those ten.
+PT_EconDroppedOff({entity=worker,target=dest,amount=10})
+dest.total_resources_deposited=10
+tick()
+assert(delivered.base==20.5)
+worker.total_resources_deposited=8000
+tick()
+assert(delivered.base==150 and delivered.credited==4000 and dest.bp=="pt:pt_feitoria_tier_3")
+assert(dest.conversions==1)
+local second=add("feitoria",250)
+PT_EconDroppedOff({entity=worker,target=second,amount=600})
+tick()
+assert(p.econ.books[second.id].base==50 and second.bp=="pt:pt_feitoria_tier_1")
+assert(dest.conversions==1)
 PT_EconCleanup(p)
 assert(not next(registered) and not next(trader.fx))
 print("Portuguese economy simulation passed")

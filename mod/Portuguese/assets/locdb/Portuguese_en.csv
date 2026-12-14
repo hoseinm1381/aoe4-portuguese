@@ -2,82 +2,84 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 1,,,,,,Portuguese
 2,,,,,,Choose English as a human player to command the Portuguese. Expand with Feitorias and deploy gunpowder units in the Castle Age.
 3,,,,,,Portuguese | Standard
-113,,,,,,Unique Technology
-114,,,,,,Archers and Crossbowmen within 6 tiles of a Feitoria gain 2 ranged armor and attack 15% faster.
-115,,,,,,Aljubarrota Marksmen
-116,,,,,,Horsemen cost 10 less Food and deal 1 additional damage.
-117,,,,,,Light Cavalry Charter
-118,,,,,,Reduces the attack interval of Ordenança from 1.875 to 1.25 seconds.
-119,,,,,,Ordenança Drill
-120,,,,,,Traders and Trade Ships move 5% faster for each completed Feitoria.
-121,,,,,,Feitoria Trade Routes
-122,,,,,,Men-at-Arms gain 3 damage and strike additional enemies in a small area.
-123,,,,,,Montante
-124,,,,,,Increases the Feitoria build limit by 2.
-125,,,,,,Royal Charters
-126,,,,,,Gunpowder warships attack 15% faster and gain 20% Health.
-127,,,,,,Nau Broadsides
-128,,,,,,Unit Upgrade
-129,,,,,,Upgrade all Frontier Rider units to Veteran Frontier Rider.
-130,,,,,,Veteran Frontier Rider
-131,,,,,,Upgrade all Frontier Rider units to Elite Frontier Rider.
-132,,,,,,Elite Frontier Rider
-133,,,,,,Upgrade all Monteiro units to Veteran Monteiro.
-134,,,,,,Veteran Monteiro
-135,,,,,,Upgrade all Monteiro units to Elite Monteiro.
-136,,,,,,Elite Monteiro
-137,,,,,,Upgrade all Knight of Christ units to Elite Knight of Christ.
-138,,,,,,Elite Knight of Christ
-139,,,,,,Upgrade all Espingardeiro units to Elite Espingardeiro.
-140,,,,,,Elite Espingardeiro
-141,,,,,,Upgrade all Organ Gun units to Elite Organ Gun.
-142,,,,,,Elite Organ Gun
-143,,,,,,Active Ability
-144,,,,,,"For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor."
-145,,,,,,Vow of the Order
-146,,,,,,Increases range by 25% and reduces movement speed by 30% for 15 seconds.
-147,,,,,,Anchored Broadside
-148,,,,,,"For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%."
-149,,,,,,Bell of the Feitoria
-150,,,,,,Passive Ability
-151,,,,,,"Each successful melee strike restores 1 Health to all friendly land units within 2 tiles, including workers and siege engines. Does not heal this Knight. Vow of the Order doubles the healing."
-152,,,,,,Healing Strike
-153,,,,,,Heavy Melee Infantry
-154,,,,,,Defends Feitorias. Costs 12 base income per minute from this building. Advances automatically each Age.\r\n+ Braces against cavalry\r\n+ Gains 4 damage and 1 melee and ranged armor within 6 tiles of a Feitoria
-155,,,,,,Light Ranged Cavalry
-156,,,,,,Mounted skirmisher armed with javelins.\r\n+ Strong against ranged units\r\n- Vulnerable to spearmen
-157,,,,,,Light Melee Infantry
-158,,,,,,Fast infantry that opens combat with a javelin. The throw slows its target by 15% for 3 seconds.\r\n+ Bonus javelin damage against cavalry\r\n- No armor
-159,,,,,,Heavy Melee Cavalry
-160,,,,,,Fast knight that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n- Countered by spearmen and crossbowmen
-161,,,,,,Light Ranged Gunpowder Infantry
-162,,,,,,Mobile gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n- No armor
-163,,,,,,Gunpowder Siege Engine
-164,,,,,,Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n- Short range
-165,,,,,,Organ Gun
-166,,,,,,Gunpowder Warship
-167,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings
-168,,,,,,War Nau
-169,,,,,,"Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income. Nearby economic buildings gain 40% Health."
-170,,,,,,Economic Building
-171,,,,,,Aveiro Saltworks
-172,,,,,,Feudal Age Landmark
-173,,,,,,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
-174,,,,,,Guimarães Armory
-175,,,,,,Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.
-176,,,,,,Alcobaça Monastery
-177,,,,,,Castle Age Landmark
-178,,,,,,Palmela Castle
-179,,,,,,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.
-180,,,,,,Portas da Cruz Foundry
-181,,,,,,Imperial Age Landmark
-182,,,,,,Sintra Palace
-183,,,,,,Build and defend this Wonder to win when Wonder Victory is enabled.
-184,,,,,,Batalha Monastery
-185,,,,,,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.
-186,,,,,,Acts as a small Keep. Earn 10% of the resource value of enemy units killed. Automatically trains the selected unique land unit when enough value is earned.
-187,,,,,,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
-188,,,,,,Wonder
+119,,,,,,Unique Technology
+120,,,,,,Archers and Crossbowmen within 6 tiles of a Feitoria gain 2 ranged armor and attack 15% faster.
+121,,,,,,Aljubarrota Marksmen
+122,,,,,,Horsemen cost 10 less Food and deal 1 additional damage.
+123,,,,,,Light Cavalry Charter
+124,,,,,,Reduces the attack interval of Ordenança from 1.875 to 1.25 seconds.
+125,,,,,,Ordenança Drill
+126,,,,,,Traders and Trade Ships move 5% faster for each completed Feitoria.
+127,,,,,,Feitoria Trade Routes
+128,,,,,,Men-at-Arms gain 3 damage and strike additional enemies in a small area.
+129,,,,,,Montante
+130,,,,,,Increases the Feitoria build limit by 2.
+131,,,,,,Royal Charters
+132,,,,,,Gunpowder warships attack 15% faster and gain 20% Health.
+133,,,,,,Nau Broadsides
+134,,,,,,Unit Upgrade
+135,,,,,,Upgrade all Frontier Rider units to Veteran Frontier Rider.
+136,,,,,,Veteran Frontier Rider
+137,,,,,,Upgrade all Frontier Rider units to Elite Frontier Rider.
+138,,,,,,Elite Frontier Rider
+139,,,,,,Upgrade all Monteiro units to Veteran Monteiro.
+140,,,,,,Veteran Monteiro
+141,,,,,,Upgrade all Monteiro units to Elite Monteiro.
+142,,,,,,Elite Monteiro
+143,,,,,,Upgrade all Knight of Christ units to Elite Knight of Christ.
+144,,,,,,Elite Knight of Christ
+145,,,,,,Upgrade all Espingardeiro units to Elite Espingardeiro.
+146,,,,,,Elite Espingardeiro
+147,,,,,,Upgrade all Organ Gun units to Elite Organ Gun.
+148,,,,,,Elite Organ Gun
+149,,,,,,Passive Ability
+150,,,,,,"Economic buildings within 2 tiles gain 40% Health.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack."
+151,,,,,,Feitoria Influence
+152,,,,,,Active Ability
+153,,,,,,"For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor."
+154,,,,,,Increases range by 25% and reduces movement speed by 30% for 15 seconds.
+155,,,,,,"For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%."
+156,,,,,,"Each successful melee strike restores 1 Health to all friendly land units within 2 tiles, including workers and siege engines. Does not heal this Knight. Vow of the Order doubles the healing."
+157,,,,,,Healing Strike
+158,,,,,,Heavy Melee Infantry
+159,,,,,,Defends Feitorias. Costs 12 base income per minute from this building. Advances automatically each Age.\r\n+ Braces against cavalry\r\n+ Gains 4 damage and 1 melee and ranged armor within 6 tiles of a Feitoria
+160,,,,,,Light Ranged Cavalry
+161,,,,,,Mounted skirmisher armed with javelins.\r\n+ Strong against ranged units\r\n- Vulnerable to spearmen
+162,,,,,,Light Melee Infantry
+163,,,,,,Fast infantry that opens combat with a javelin. The throw slows its target by 15% for 3 seconds.\r\n+ Bonus javelin damage against cavalry\r\n- No armor
+164,,,,,,Heavy Melee Cavalry
+165,,,,,,Fast knight that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n- Countered by spearmen and crossbowmen
+166,,,,,,Light Ranged Gunpowder Infantry
+167,,,,,,Mobile gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n- No armor
+168,,,,,,Gunpowder Siege Engine
+169,,,,,,Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n- Short range
+170,,,,,,Organ Gun
+171,,,,,,Gunpowder Warship
+172,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings
+173,,,,,,War Nau
+174,,,,,,"Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters."
+175,,,,,,Must be at least 8 tiles from your Capital Town Center.
+176,,,,,,Must be at least 8 tiles from your Feitoria.
+177,,,,,,Must be at least 8 tiles from your Aveiro Saltworks.
+178,,,,,,"Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Economic buildings within 2 tiles gain 40% Health.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age."
+179,,,,,,Economic Building
+180,,,,,,Feudal Age Landmark
+181,,,,,,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
+182,,,,,,Guimarães Armory
+183,,,,,,Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.
+184,,,,,,Alcobaça Monastery
+185,,,,,,Castle Age Landmark
+186,,,,,,Palmela Castle
+187,,,,,,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.
+188,,,,,,Portas da Cruz Foundry
+189,,,,,,Imperial Age Landmark
+190,,,,,,Sintra Palace
+191,,,,,,Build and defend this Wonder to win when Wonder Victory is enabled.
+192,,,,,,Batalha Monastery
+193,,,,,,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.
+194,,,,,,Acts as a small Keep. Earn 10% of the resource value of enemy units killed. Automatically trains the selected unique land unit when enough value is earned.
+195,,,,,,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
+196,,,,,,Wonder
 9801,,,,,,Reconquista
 9802,,,,,,Frontier Rider
 9803,,,,,,Monteiro
@@ -88,3 +90,9 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 9808,,,,,,Population limit
 9809,,,,,,Feitoria
 9810,,,,,,Arrows
+9811,,,,,,Aveiro Saltworks
+9812,,,,,,+1
+9813,,,,,,+2
+9814,,,,,,Vow of the Order
+9815,,,,,,Anchored Broadside
+9816,,,,,,Bell of the Feitoria

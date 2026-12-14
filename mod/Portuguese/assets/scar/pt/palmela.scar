@@ -13,20 +13,19 @@ local eventName = "PortugueseMode_PalmelaChoice"
 local widget = "PortuguesePalmelaHUD"
 local panel
 local xaml = [[
-<Button xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,126,16,0"
-        Style="{StaticResource PrimaryRaisedTextButton}" Focusable="False"
-        Command="{Binding [choose]}" ToolTip="{Binding [tip]}">
-    <StackPanel MinWidth="187" Margin="6,2">
-        <TextBlock FontSize="13" Foreground="#FAE5BA" HorizontalAlignment="Center"
+        Background="#EF102436" BorderBrush="#B19B6D" BorderThickness="1" Padding="9,6">
+    <StackPanel MinWidth="187">
+        <TextBlock FontSize="14" Foreground="#FAE5BA" HorizontalAlignment="Center"
                    Text="{Binding [title]}"/>
-        <TextBlock FontSize="15" FontWeight="Bold" HorizontalAlignment="Center"
-                   Text="{Binding [unit]}"/>
-        <Border Height="3" Background="#4C4A44" Margin="0,4,0,1">
+        <Border Height="3" Background="#4C4A44" Margin="0,4,0,5" Width="187">
             <Border Background="#ECC771" HorizontalAlignment="Left" Width="{Binding [width]}"/>
         </Border>
+        <Button Style="{StaticResource PrimaryRaisedTextButton}" Focusable="False"
+                Command="{Binding [choose]}" ToolTip="{Binding [tip]}" Content="{Binding [unit]}"/>
     </StackPanel>
-</Button>]]
+</Border>]]
 
 local function loc(id)
     return Loc_GetString("$" .. PT_GUID .. tostring(id))

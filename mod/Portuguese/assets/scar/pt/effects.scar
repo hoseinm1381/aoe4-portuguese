@@ -3,6 +3,7 @@ import("pt/combat.scar")
 
 -- Native actions decide whether an activation succeeds and own the cooldown.
 local durations = {bell_of_the_feitoria = 10, vow_of_the_order = 8, anchored_broadside = 15}
+local notices = {vow_of_the_order = "9814", anchored_broadside = "9815", bell_of_the_feitoria = "9816"}
 
 local function owner(e)
     if not e or e == 0 or not Entity_IsValid(Entity_GetID(e)) or not Entity_IsAlive(e)
@@ -29,6 +30,10 @@ function PortugueseMode_AbilityExecuted(context)
         or (skill == "vow_of_the_order" and (name == "pt_knight_of_christ_3" or name == "pt_knight_of_christ_4"))
         or (skill == "anchored_broadside" and name == "pt_war_nau_3") then
         state.active[Entity_GetID(e)] = {skill = skill, expires = World_GetGameTime() + durations[skill]}
+        local viewer = Game_GetLocalPlayer()
+        if viewer and (viewer == Entity_GetPlayerOwner(e) or Player_CanSeeEntity(viewer, e)) then
+            UI_CreateEntityKickerMessage(e, "$" .. PT_GUID .. notices[skill], "icons/influence_buff", "", 1.5, 0, 8)
+        end
     end
 end
 

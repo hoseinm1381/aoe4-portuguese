@@ -122,29 +122,28 @@ local function apply(e, property, usage, amount, hardpoint)
 end
 
 local function clearBook(id, book)
-    if Entity_IsValid(id) then
-        for i = 1, 3 do
-            if book.locks[i] then Modifier_Remove(book.locks[i]) end
-        end
-        if book.bell then Modifier_Remove(book.bell) end
-    end
-    book.locks, book.bell = {}, nil
+    if book.bell and Entity_IsValid(id) then Modifier_Remove(book.bell) end
+    book.bell = nil
 end
 
 local function defenses(e, book)
-    -- The first eight hardpoints belong exclusively to the native garrison.
-    for tier, slot in ipairs(arrowSlots) do
-        if tier > book.tier and not book.locks[tier] then
-            book.locks[tier] = apply(e, "enable_weapon_modifier", MUT_Enable, -1, slot)
-        elseif tier <= book.tier and book.locks[tier] then
-            Modifier_Remove(book.locks[tier])
-            book.locks[tier] = nil
-        end
+    -- Japanese TC upgrade slots start empty. Only create earned arrows, without
+    -- running Japan's bundled age, influence and rocket upgrade actions.
+    if book.tier > 0 and book.applied ~= book.tier then
+        local key = PT_GUID .. PT_Name(e) .. "_tier_" .. book.tier
+        clearBook(Entity_GetID(e), book)
+        local hp = Entity_GetHealthPercentage(e)
+        Entity_ConvertBlueprint(e, BP_GetEntityBlueprint(key))
+        if Entity_GetHealthPercentage(e) ~= hp then Entity_SetHealth(e, hp) end
+        if Entity_GetBlueprint(e) == BP_GetEntityBlueprint(key) then book.applied = book.tier end
+        print("PORTUGUESE_DEFENSE id=" .. Entity_GetID(e) .. " tier=" .. book.tier ..
+            " bp=" .. BP_GetName(Entity_GetBlueprint(e)))
     end
     if PT_Active(e, "bell_of_the_feitoria") then
         if book.bell then return end
         local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30)}
-        for _, slot in ipairs(arrowSlots) do
+        for tier = 1, book.tier do
+            local slot = arrowSlots[tier]
             handles[#handles+1] = apply(e, "range_weapon_modifier", MUT_Multiplication, 1.30, slot)
             handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot)
         end
@@ -155,10 +154,19 @@ local function defenses(e, book)
     end
 end
 
-local function deposit(book, total)
-    local delta = total - book.total
+-- The worker, the receiving building and the drop-off event can report the
+-- same delivery on different ticks. Count only new cumulative progress.
+local function deposit(book, total, workers, events)
+    book.building = book.building + math.max(0, total - book.total)
     book.total = total
+    local confirmed = math.max(book.building, workers or 0, events or 0)
+    local delta = confirmed - book.credited
     if delta <= 0 then return end
+    book.credited = confirmed
+    if not book.logged then
+        print("PORTUGUESE_DELIVERY building=" .. book.building .. " workers=" .. (workers or 0) .. " events=" .. (events or 0))
+        book.logged = true
+    end
     local amount = delta + book.remainder
     local bundles = math.floor(amount / 10)
     book.remainder = amount - bundles * 10
@@ -170,10 +178,68 @@ local function operational(e)
         and Entity_GetBuildingProgress(e) >= 1
 end
 
+local function siteID(e)
+    if not e or e == 0 or scartype(e) ~= ST_ENTITY then return end
+    local id = Entity_GetID(e)
+    if not Entity_IsValid(id) then return end
+    local name = PT_Name(e)
+    if (name == "pt_feitoria" or name == "pt_aveiro") and operational(e) then return id end
+end
+
+-- Never infer deliveries from player balances, distance or gathering speed.
+-- Snapshot all workers even before the first Feitoria exists, so deliveries
+-- made to the capital or a mining camp cannot later be credited to a site.
+local function workers(p)
+    local state, current = p.econ, {}
+    for _, e in ipairs(p.entities) do
+        local name = PT_Name(e)
+        if name == "pt_villager" or name == "pt_fishing_boat" then
+            local id = Entity_GetID(e)
+            local total = Entity_GetStateModelFloat(e, "total_resources_deposited")
+            local delta = total - (state.carriers[id] or 0)
+            current[id] = total
+            if delta > 0 then
+                local target = Entity_GetStateModelEntityTarget(e, "last_resource_dropoff_target")
+                local dest = siteID(target)
+                if dest and Entity_GetPlayerOwner(target) == p.player then
+                    state.workers[dest] = (state.workers[dest] or 0) + delta
+                end
+            end
+        end
+    end
+    state.carriers = current
+end
+
+function PT_EconDroppedOff(context)
+    if type(context) ~= "table" then return end
+    -- Log the native event shape once per match. Only explicit quantities
+    -- and an actual receiving entity are valid for this stream.
+    if not PT_Match.dropFields then
+        local keys = {}
+        for k, v in pairs(context) do keys[#keys + 1] = tostring(k) .. "=" .. type(v) end
+        table.sort(keys)
+        print("PORTUGUESE_DROP_FIELDS " .. table.concat(keys, " "))
+        PT_Match.dropFields = true
+    end
+    local amount = context.amount or context.resourceAmount or context.resource_amount
+    if type(amount) ~= "number" or amount <= 0 then return end
+    for _, e in pairs(context) do
+        if type(e) == "userdata" or type(e) == "table" then
+            local id = siteID(e)
+            if id then
+                local state = owner(Entity_GetPlayerOwner(e))
+                if state then state.events[id] = (state.events[id] or 0) + amount end
+                return
+            end
+        end
+    end
+end
+
 local function scan(p)
     local state, sites, seen = p.econ, {}, {}
     local built, relics = 0, 0
     state.producers = {}
+    workers(p)
     for _, e in ipairs(p.entities) do
         local name, id = PT_Name(e), Entity_GetID(e)
         if name == "pt_feitoria" or name == "pt_aveiro" then
@@ -183,14 +249,14 @@ local function scan(p)
             local total = Entity_GetStateModelFloat(e, "total_resources_deposited")
             if not book then
                 book = {base = aveiro and 40 or 20, total = total, tier = 0,
-                    remainder = 0, reserved = 0, locks = {}}
+                    remainder = 0, reserved = 0, building = 0, credited = 0}
                 state.books[id] = book
             end
             seen[id] = true
             if operational(e) then
                 if aveiro and not state.freeGuard then state.freeGuard = PT_Spawn(p, "ordenanca", e) end
                 state.producers[#state.producers+1] = id
-                deposit(book, total)
+                deposit(book, total, state.workers[id], state.events[id])
                 sites[#sites+1] = {e = e, book = book, pos = Entity_GetPosition(e)}
             else
                 book.total = total
@@ -205,7 +271,9 @@ local function scan(p)
         if not seen[id] then
             clearBook(id, book)
             -- A destroyed landmark can return under the same ID after repair.
-            if not Entity_IsValid(id) then state.books[id] = nil end
+            if not Entity_IsValid(id) then
+                state.books[id], state.workers[id], state.events[id] = nil, nil, nil
+            end
         end
     end
     local cap = p.age + (PT_Has(p, "royal_charters") and 2 or 0)
@@ -255,6 +323,9 @@ local function setAura(e, kind, trade)
     end
 end
 
+-- Farms have the farm_field type rather than economy_building.
+local economic = {pt_farm=true, pt_mill=true, pt_lumber_camp=true, pt_mining_camp=true, pt_market=true}
+
 local function auras(p, sites)
     local marks = #sites > 0 and PT_Has(p, "aljubarrota_marksmen")
     local trade = PT_Has(p, "feitoria_trade_routes") and #sites or 0
@@ -268,8 +339,7 @@ local function auras(p, sites)
             if nearby(sites, e, 6, false) then kind = "guard" end
         elseif marks and (string.match(name, "^pt_archer_") or string.match(name, "^pt_crossbowman_")) then
             if nearby(sites, e, 6, false) then kind = "marks" end
-        elseif #sites > 0 and name ~= "pt_feitoria" and name ~= "pt_aveiro"
-            and Entity_IsOfType(e, "economy_building") and operational(e)
+        elseif #sites > 0 and economic[name] and operational(e)
             and nearby(sites, e, 2, true) then
             kind = "health"
         end
@@ -298,6 +368,14 @@ local panel = [[
         Background="#EF102436" BorderBrush="#B19B6D" BorderThickness="1" Padding="12,6">
     <StackPanel>
         <TextBlock Foreground="#FFE0A1" FontSize="16" Text="{Binding [rate]}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,3,0,3">
+            <Image Width="20" Height="20" Source="/WPFGUI;component/icons/resources/resource_food_icon.png"/>
+            <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,13,0" Text="{Binding [food]}"/>
+            <Image Width="20" Height="20" Source="/WPFGUI;component/icons/resources/resource_wood_icon.png"/>
+            <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,13,0" Text="{Binding [wood]}"/>
+            <Image Width="20" Height="20" Source="/WPFGUI;component/icons/resources/resource_gold_icon.png"/>
+            <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,0,0" Text="{Binding [gold]}"/>
+        </StackPanel>
         <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding [defenses]}"/>
     </StackPanel>
 </Border>]]
@@ -313,15 +391,20 @@ local function show(p, sites)
     for _, site in ipairs(sites) do
         if Misc_IsEntitySelected(site.e) and (p.player == viewer or Player_CanSeeEntity(viewer, site.e)) then
             hudOwner = p.player
-            local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9809")) .. string.format("   +%.3f / %.3f per min", site.book.rate, site.book.limit)
+            local title = PT_Name(site.e) == "pt_aveiro" and "9811" or "9809"
+            local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. title)) .. string.format("   +%.9g / %.9g per min", site.book.rate, site.book.limit)
             local info = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9810")) .. "   " .. site.book.tier .. "/3"
-            if not hud then
-                hud = {rate = rate, defenses = info}
-                UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
-                    {IsHitTestVisible = false, Xaml = panel, DataContext = UI_CreateDataContext(hud)})
-            elseif hud.rate ~= rate or hud.defenses ~= info then
-                hud.rate, hud.defenses = rate, info
-                UI_SetDataContext(hudName, hud)
+            if not hud or hud.rate ~= rate or hud.defenses ~= info then
+                local first = not hud
+                local quarter = string.format("+%.4g", site.book.rate / 4)
+                hud = {rate=rate, defenses=info, food=quarter, wood=quarter,
+                       gold=string.format("+%.4g", site.book.rate / 2)}
+                if first then
+                    UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
+                        {IsHitTestVisible = false, Xaml = panel, DataContext = UI_CreateDataContext(hud)})
+                else
+                    UI_SetDataContext(hudName, hud)
+                end
             end
             return
         end
@@ -335,8 +418,10 @@ end
 
 function PT_EconInit(p)
     if p.econ then return end
-    p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0}
+    p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0,
+        carriers = {}, workers = {}, events = {}}
     if not PT_Match.econEvents then
+        Rule_AddGlobalEvent(PT_EconDroppedOff, GE_ResourceDroppedOff)
         Rule_AddGlobalEvent(PT_EconResearchStart, GE_UpgradeStart)
         Rule_AddGlobalEvent(PT_EconResearchComplete, GE_UpgradeComplete)
         Rule_AddGlobalEvent(PT_EconTrainingComplete, GE_BuildItemComplete)
@@ -383,6 +468,7 @@ function PT_EconCleanup(p)
         if other.econ then return end
     end
     if PT_Match.econEvents then
+        Rule_RemoveGlobalEvent(PT_EconDroppedOff)
         Rule_RemoveGlobalEvent(PT_EconResearchStart)
         Rule_RemoveGlobalEvent(PT_EconResearchComplete)
         Rule_RemoveGlobalEvent(PT_EconTrainingComplete)

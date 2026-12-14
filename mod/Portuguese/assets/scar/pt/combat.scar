@@ -12,28 +12,49 @@ local function mobile(e)
         and Entity_GetSquad(e) ~= nil and Entity_GetSquad(e) ~= 0
 end
 
+-- Only the local viewer sees kickers. HP and target eligibility are synchronized.
+local lastHeal = {}
+function PT_HealIndicator(unit, amount)
+    local viewer = Game_GetLocalPlayer()
+    if not viewer or (viewer ~= Entity_GetPlayerOwner(unit) and not Player_CanSeeEntity(viewer, unit)) then return end
+    local id, now = Entity_GetID(unit), World_GetGameTime()
+    if lastHeal[id] and now >= lastHeal[id] and now - lastHeal[id] < 0.65 then return end
+    lastHeal[id] = now
+    UI_CreateEntityKickerMessage(unit, "$" .. PT_GUID .. (amount > 1 and "9813" or "9812"),
+        "icons/races/common/abilities/heal", "", 1, 0, 8)
+end
+
 local function heal(p, knight)
     local amount = PT_Active(knight, "vow_of_the_order") and 2 or 1
-    local pos = Entity_GetPosition(knight)
-    -- Query each allied army separately so neutral players never receive HP.
+    local pos, source = Entity_GetPosition(knight), Entity_GetID(knight)
+    local healed = 0
     for _, info in ipairs(PLAYERS) do
-        if info.id == p.player or Player_GetRelationship(p.player, info.id) == R_ALLY then
-            local group = EGroup_CreateUnique()
-            World_GetEntitiesNearPoint(info.id, group, pos, 8, OT_Player)
+        if info.id == p.player or Player_ObserveRelationship(p.player, info.id) == R_ALLY then
+            local group = Player_GetAllEntities(info.id)
             for i = 1, EGroup_Count(group) do
                 local unit = EGroup_GetEntityAt(group, i)
-                if valid(unit) and Entity_GetID(unit) ~= Entity_GetID(knight) and mobile(unit)
+                if valid(unit) and Entity_GetID(unit) ~= source and mobile(unit)
                     and (Entity_IsOfType(unit, "military") or Entity_IsOfType(unit, "worker")
-                        or Entity_IsOfType(unit, "siege"))
+                        or Entity_IsOfType(unit, "siege") or Entity_IsOfType(unit, "knight"))
                     and not Entity_IsOfType(unit, "ship") and not Entity_IsOfType(unit, "naval_unit") then
+                    local target = Entity_GetPosition(unit)
+                    local dx, dz = target.x - pos.x, target.z - pos.z
                     local hp, cap = Entity_GetHealth(unit), Entity_GetHealthMax(unit)
-                    if hp > 0 and hp < cap then
-                        Entity_SetHealth(unit, math.min(1, (hp + amount) / cap))
+                    if dx * dx + dz * dz <= 64 and hp > 0 and hp < cap then
+                        Entity_SetHealth(unit, math.min(cap, hp + amount) / cap)
+                        local gained = Entity_GetHealth(unit) - hp
+                        if gained > 0 then
+                            healed = healed + 1
+                            PT_HealIndicator(unit, math.min(amount, math.ceil(gained - 0.001)))
+                        end
                     end
                 end
             end
-            EGroup_Destroy(group)
         end
+    end
+    if not p.healHit or (healed > 0 and not p.healTarget) then
+        print("PORTUGUESE_HEAL knight=" .. source .. " healed=" .. healed .. " amount=" .. amount)
+        p.healHit, p.healTarget = true, healed > 0
     end
 end
 
@@ -64,15 +85,18 @@ end
 function PT_CombatDamage(context)
     if not context or context.isRepairing or not PT_Match or PT_Match.ended then return end
     local attacker, victim = context.attacker, context.victim
+    if not attacker or not victim then return end
+    if scartype(attacker) == ST_SQUAD then attacker = Squad_GetFirstEntity(attacker) end
+    if not attacker or scartype(attacker) ~= ST_ENTITY or scartype(victim) ~= ST_ENTITY then return end
     if attacker == victim or not valid(attacker) or not valid(victim)
         or World_OwnsEntity(attacker) or World_OwnsEntity(victim)
         or not Entity_IsAlive(attacker) or Entity_IsBuilding(victim) then return end
-    local owner = Entity_GetPlayerOwner(attacker)
+    local owner = context.attackerOwner or Entity_GetPlayerOwner(attacker)
     local p
     for _, player in ipairs(PT_Match.players) do
         if player.player == owner and player.combat then p = player; break end
     end
-    if not p or Player_GetRelationship(owner, Entity_GetPlayerOwner(victim)) ~= R_ENEMY then return end
+    if not p or Player_ObserveRelationship(owner, context.victimOwner or Entity_GetPlayerOwner(victim)) ~= R_ENEMY then return end
     local name = PT_Name(attacker)
     if name == "pt_knight_of_christ_3" or name == "pt_knight_of_christ_4" then
         -- Excluding buildings above prevents the torch from triggering healing.
@@ -120,6 +144,7 @@ local function refreshBuff(p, e, key, enabled)
 end
 
 function PT_CombatRestore()
+    lastHeal = {}
     PT_Match.combatSlows = PT_Match.combatSlows or {}
     if not Rule_Exists(PT_CombatDamage) then
         Rule_AddGlobalEvent(PT_CombatDamage, GE_DamageReceived)
@@ -128,7 +153,11 @@ end
 
 function PT_CombatInit(p)
     p.combat = p.combat or {vow = {}, anchor = {}, broadsides = {}}
-    PT_CombatRestore()
+    if not PT_Match.combatSlows then
+        PT_Match.combatSlows = {}
+        lastHeal = {}
+        Rule_AddGlobalEvent(PT_CombatDamage, GE_DamageReceived)
+    end
 end
 
 function PT_CombatTick(p, now)
@@ -187,5 +216,7 @@ function PT_CombatCleanup(p)
     for _, other in ipairs(PT_Match.players) do
         if other.combat then return end
     end
-    if Rule_Exists(PT_CombatDamage) then Rule_RemoveGlobalEvent(PT_CombatDamage) end
+    Rule_RemoveGlobalEvent(PT_CombatDamage)
+    PT_Match.combatSlows = nil
+    lastHeal = {}
 end

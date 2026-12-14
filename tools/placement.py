@@ -1,6 +1,10 @@
 """Native build-preview blockers shared by the Feitoria and Aveiro."""
 from copy import deepcopy
 from xml.etree import ElementTree as ET
+from defenses import TIERS
+from texts import loc
+
+MIN_TILES = 8
 
 
 def _rules(api):
@@ -13,15 +17,31 @@ def _rules(api):
     circle = source("building_town_center_byz_ha_mac")
     area = circle.find(".//template_reference[@name='area_option']")
     assert area.get("value").endswith(r"\circle_area_option")
-    area.find("float[@name='outer_radius']").set("value", "24")
+    area.find("float[@name='outer_radius']").set("value", str(MIN_TILES * 4))
     match = circle.find(".//template_reference[@value='requirements\\required_is_entity_pbg']")
     match.set("name", "requirement")
-    for blocker, donor in (
+    rules = [(blocker, source(donor)) for blocker, donor in (
         ("pt_capital", "building_cistern_byz"),
         ("pt_feitoria", "building_landmark_age2_cistern_byz"),
         ("pt_aveiro", "building_landmark_age2_cistern_byz_ha_mac"),
-    ):
-        rule = source(donor)
+    )]
+    # Reuse six native required_not identities, keeping only the cistern
+    # predicate. Each tier is a separate exact PBG for placement purposes.
+    donors = ("age1_academy", "age1_gatehouse", "age2_clocktower",
+              "age2_palace", "age3_great_wall", "age3_spirit_way")
+    for blocker, donor in zip(TIERS, donors, strict=True):
+        landmark = api.load("ebps", f"building_landmark_{donor}_control_chi")
+        identity = landmark.find(".//list[@name='requirements']/template_reference[@value='requirements\\required_not']")
+        rule = deepcopy(rules[0][1])
+        rule.set("List.ItemID", identity.attrib["List.ItemID"])
+        rules.append((blocker, rule))
+    assert len({rule.attrib["List.ItemID"] for _, rule in rules}) == len(rules)
+    for blocker, rule in rules:
+        building = ("Capital Town Center" if blocker=="pt_capital" else
+                    "Aveiro Saltworks" if blocker.startswith("pt_aveiro") else "Feitoria")
+        rule.find("locstring[@name='ui_name']").attrib.update(
+            value=loc(f"Must be at least {MIN_TILES} tiles from your {building}."),
+            mod=api.GUID, overrideParent="True")
         check = source("building_cistern_byz").find("list")[0]
         conditions = check.find(".//list[@name='requirements']")
         conditions[0] = deepcopy(match)

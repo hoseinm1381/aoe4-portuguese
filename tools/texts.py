@@ -3,6 +3,7 @@ import csv
 from native import *
 TEXT={1:'Portuguese',2:'Choose English as a human player to command the Portuguese. Expand with Feitorias and deploy gunpowder units in the Castle Age.',3:'Portuguese | Standard'}
 for i,s in enumerate(['Reconquista','Frontier Rider','Monteiro','Ordenança','Knight of Christ','Espingardeiro','Click to change the reward. Earn one point per 10 resources of enemy units killed.','Population limit','Feitoria','Arrows'],9801): TEXT[i]=s
+TEXT.update({9811:'Aveiro Saltworks',9812:'+1',9813:'+2',9814:'Vow of the Order',9815:'Anchored Broadside',9816:'Bell of the Feitoria'})
 U={
 'ordenanca':('Ordenança','Heavy Melee Infantry',r'Defends Feitorias. Costs 12 base income per minute from this building. Advances automatically each Age.\r\n+ Braces against cavalry\r\n+ Gains 4 damage and 1 melee and ranged armor within 6 tiles of a Feitoria'),
 'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry that opens combat with a javelin. The throw slows its target by 15% for 3 seconds.\r\n+ Bonus javelin damage against cavalry\r\n- No armor'),
@@ -12,8 +13,8 @@ U={
 'organ_gun':('Organ Gun','Gunpowder Siege Engine',r'Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n- Short range'),
 'war_nau':('War Nau','Gunpowder Warship',r'Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings')}
 B={
-'feitoria':('Feitoria','Economic Building','Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income. Nearby economic buildings gain 40% Health.'),
-'aveiro':('Aveiro Saltworks','Feudal Age Landmark','Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.'),
+'feitoria':('Feitoria','Economic Building',r'Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Economic buildings within 2 tiles gain 40% Health.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age.'),
+'aveiro':('Aveiro Saltworks','Feudal Age Landmark',r'Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.'),
 'guimaraes':('Guimarães Armory','Feudal Age Landmark','Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.'),
 'alcobaca':('Alcobaça Monastery','Castle Age Landmark','Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.'),
 'palmela':('Palmela Castle','Castle Age Landmark','Acts as a small Keep. Earn 10% of the resource value of enemy units killed. Automatically trains the selected unique land unit when enough value is earned.'),
@@ -30,6 +31,7 @@ T={
 'royal_charters':('Royal Charters','feitoria',3,0,200,500,'Increases the Feitoria build limit by 2.'),
 'nau_broadsides':('Nau Broadsides','dock',4,150,0,350,'Gunpowder warships attack 15% faster and gain 20% Health.')}
 A={
+'feitoria_influence':('Feitoria Influence',0,r'Economic buildings within 2 tiles gain 40% Health.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack.'),
 'vow_of_the_order':('Vow of the Order',45,'For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor.'),
 'anchored_broadside':('Anchored Broadside',90,'Increases range by 25% and reduces movement speed by 30% for 15 seconds.'),
 'bell_of_the_feitoria':('Bell of the Feitoria',60,'For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%.'),

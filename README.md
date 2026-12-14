@@ -1,8 +1,16 @@
 # Portuguese for Age of Empires IV
 
-**0.8.1 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match. In-game testing is pending.
+**0.8.2 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.8.2 changes
+
+- Feitoria and Aveiro use an eight-tile placement restriction, two-tile economic influence and six-tile military range. The income panel shows Food, Wood and Gold per minute.
+- Track the worker's cumulative deliveries and last destination alongside the building counter and native drop-off event. Compare cumulative observations at each site to avoid crediting the same reported resources twice. The exact native event fields still require a live check.
+- Use separate building profiles for zero through three permanent arrows. Verify that upgrading a busy site preserves its queue and garrison.
+- Restore Palmela and Sintra landmark presentation and show the Reconquista selection as a standard text button.
+- Assign grid bindings and multi-cast options. Place Vow and Healing Strike side by side. Healing Strike checks entity IDs, heals nearby injured allies and displays a short healing indicator. Ability activations use a temporary native notification.
 
 ## 0.8.1 changes
 

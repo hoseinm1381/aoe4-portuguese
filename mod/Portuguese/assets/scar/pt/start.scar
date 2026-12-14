@@ -23,8 +23,10 @@ local function stem(bp)
     return string.match(BP_GetName(bp), "[^:]+$")
 end
 
+-- Keep production, population limits and Bell tied to one building identity.
 function PT_Name(entity)
-    return stem(Entity_GetBlueprint(entity))
+    local name = stem(Entity_GetBlueprint(entity))
+    return name:match("^(pt_feitoria)_tier_[123]$") or name:match("^(pt_aveiro)_tier_[123]$") or name
 end
 
 function PT_Upgrade(p, name)

@@ -1,5 +1,6 @@
 """Generate the editor inputs locally. Do not commit exported ReferenceAttributes."""
 from buildings import *
+from defenses import add_fort_tiers
 import texts
 import hashlib,json
 def bind():
@@ -31,6 +32,7 @@ def bind():
                 single(clone('ebps',path,stem))
                 MAP[path]=ref('ebps',stem)
     remap()
+    add_fort_tiers(native)
     catalog()
     texts.write()
 def export():
@@ -63,6 +65,8 @@ if __name__=='__main__':
     set_units()
     units.montante(native)
     buildings()
+    from influence import influence
+    influence(native)
     bind()
     export()
 

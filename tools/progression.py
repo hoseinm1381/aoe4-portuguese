@@ -11,9 +11,33 @@ def field(element,key,value):
     for node in element.iter():
         if node.get('name')==key and 'value' in node.attrib:
             node.attrib.update(value=str(value),overrideParent='True')
+# Use registered vanilla bindings whose default combos match the PC grid.
+GRID=('QWERT','ASDFG','ZXCVB')
+TRAIN=dict(ordenanca='train_spearman',monteiro='train_landsknecht',
+    frontier_rider='produce_horsearcher',knight_of_christ='produce_knight',
+    espingardeiro='produce_handcannoneer',organ_gun='produce_ram_jin',war_nau='produce_galleass')
+TECH=dict(monteiro='tech_upgrade_landsknecht',frontier_rider='tech_upgrade_horsearcher',
+    knight_of_christ='tech_upgrade_knight',espingardeiro='tech_upgrade_genitour_tem',
+    organ_gun='tech_upgrade_greased_axles_mon',war_nau='tech_upgrade_extra_hammocks_chi',
+    aljubarrota_marksmen='tech_phalanx',ordenanca_drill='tech_armor_clad',
+    feitoria_trade_routes='tech_steel_barding',royal_charters='tech_repeater_damage',
+    montante='tech_heavy_maces',light_cavalry_charter='tech_mangudai_triple_shot_mon_ha_gol',
+    nau_broadsides='tech_upgrade_greased_axles_improved_mon')
+def bind_grid(element,row,col,binding):
+    path=resolve('hotkeys',binding)
+    key=GRID[row-1][col-1]
+    assert load('hotkeys',path).find(".//*[@name='combo_primary']").get('value')==key,binding
+    field(element,'hotkey_binding',path)
+    field(element,'hotkey_name',key)
 def position(element,row,col):
     field(element,'ui_position_row',row)
     field(element,'ui_position_column',col)
+    squad=element.find("*[@name='squad']")
+    if squad is not None:
+        slug=squad.get('value').split('\\')[-1].removeprefix('pt_').rsplit('_',1)[0]
+        bind_grid(element,row,col,TRAIN[slug])
+    elif element.find("*[@name='ebp']") is not None:
+        bind_grid(element,row,col,'build_barbican_of_the_sun_chi')
 def single(root):
     for variant in root.findall('variant'):root.remove(variant)
     return root
@@ -31,9 +55,9 @@ def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,
     bag=root.find('group')
     for resource,amount in zip(('food','wood','gold'),cost):field(bag.find("group[@name='time_cost']"),resource,amount)
     field(bag,'time_seconds',seconds)
-    field(bag,'hotkey_binding','')
-    field(bag,'hotkey_name','')
     position(bag,row,col)
+    slug=name if name in T else name.removeprefix('upgrade_').rsplit('_',1)[0]
+    bind_grid(bag,row,col,TECH[slug])
     ui(bag,(title,kind,description),icon)
     req=bag.find("list[@name='requirements']")
     req[:]=[requirement(AGES[age],display=False),requirement(ref('upgrade','pt_'+name),False,index=1)]
@@ -64,7 +88,9 @@ def technologies():
 
 def ability_data():
     for key,(title,cd,desc) in A.items():
-        root=single(clone('abilities','regicide_king_sprint' if cd else 'mass_heal_passive_abb_ha_01','pt_'+key))
+        donor='regicide_king_sprint' if cd else 'mass_heal_passive_abb_ha_01'
+        if key=='feitoria_influence':donor='tower_outpost_alert_aura_nrm'
+        root=single(clone('abilities',donor,'pt_'+key))
         bag=root.find('group')
         field(bag,'entity_tree','')
         field(bag,'recharge_time',cd)
@@ -72,13 +98,36 @@ def ability_data():
         field(bag,'hotkey_name','')
         field(bag,'ui_ability_can_display','True')
         for table in bag.findall("list[@name='requirements']"):table[:]=[]
-        position(bag,2 if cd else 3,5)
+        if cd:
+            bell=key=='bell_of_the_feitoria'
+            col=2 if bell else 1
+            position(bag,1,col)
+            bind_grid(bag,1,col,'ability_fortify_ribauldequin_fre' if bell else 'ability_king_sprint')
+            field(bag,'ui_group_cast_type','multi')
+            field(bag,'ui_combine_type','union')
+        elif key=='feitoria_influence':
+            # SCAR owns the buff. Display its center-based six-tile radius only.
+            position(bag,1,3)
+            field(bag,'icon_name','influence_buff')
+            field(bag,'range',24)
+            field(bag,'use_simbox_to_simbox_range','False')
+            field(bag,'ui_range_reticule_shows_while_active','True')
+            field(bag,'ui_range_reticule_first_caster_only','False')
+        else:
+            position(bag,1,2)
+            field(bag,'range',8)
+            # Remove the donor's localized mass-heal formatter.
+            for formatter in bag.iter('template_reference'):
+                if formatter.get('name')=='help_text_formatter':
+                    formatter[:]=[]
+                    formatter.set('value','')
         ui(bag,(title,'Active Ability' if cd else 'Passive Ability',desc),'ability\\pt_'+key if cd else None)
 def abilities(root,keys,building=False):
     part=units._ext(native,root,'ability' if building else 'squad_ability')
     table=part.find("list[@name='abilities']")
     if table is None:table=ET.SubElement(part,'list',name='abilities')
     if building:
+        keys=[*keys,'feitoria_influence']
         table.set('overrideParent','True')
         table[:]=[v for v in ext(load('ebps','building_town_center'),'ability_ext').find('list') if v.get('value','').endswith(('core_building_scuttle','hold_return_to_work','town_center_town_bell'))]
     donor=[v for s in ('unit_knight_3_hre','unit_spearman_2_mal','unit_naval_combat_warship_4') for v in ext(load('sbps',s),'squad_ability_ext').find('list')]
@@ -101,7 +150,7 @@ def set_units():
             if i>first and key!='ordenanca':title=('Veteran ' if i==3 else 'Elite ')+title
             ui(part,(title,kind,desc),'unit\\'+stem)
             field(part,'selection_group','pt_'+key)
-            field(part,'hotkey_name','')
+            field(part,'hotkey_name','X' if key=='war_nau' else GRID[0][SLOTS[key]-1])
             req=replace_ext(s,ext(load('sbps','unit_archer_2'),'squad_requirement_ext')).find('list')
             req[:]=[]
             if i>1:req.append(requirement(AGES[i] if i==first else tier(key,i),display=i!=first))

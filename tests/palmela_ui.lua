@@ -21,7 +21,11 @@ function Game_GetLocalPlayer() return viewer end
 function UI_IsReplay() return false end
 function UI_CreateCommand(s) return s end
 function UI_CreateDataContext(c) return c end
-function UI_AddChild(_,_,_,options) displayed=options.DataContext end
+function UI_AddChild(_,_,_,options)
+    assert(options.Xaml:find('Content="{Binding [unit]}"',1,true))
+    assert(options.Xaml:find('Text="{Binding [title]}"',1,true))
+    displayed=options.DataContext
+end
 function UI_SetDataContext(_,c) displayed=c end
 function Player_GetCurrentPopulation() return 10 end
 function Player_GetCurrentPopulationCap() return 10 end

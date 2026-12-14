@@ -100,7 +100,11 @@ def fort(root,key):
         for k,v in dict(food=0,wood=250,stone=0,gold=50,time_seconds=60).items():field(cost,k,v)
         units._set(ext(root,'health_ext'),'hitpoints',1750)
         req=transplant(root,ext(base,'requirement_ext'))
-        req.find("list[@name='requirement_table']")[:]=[requirement(ref('upgrade','pt_cap_reached'),False,False)]
+        cap=requirement(ref('upgrade','pt_cap_reached'),False,False)
+        cap.find("locstring[@name='ui_name']").attrib.update(
+            value=loc('Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters.'),
+            mod=GUID,overrideParent='True')
+        req.find("list[@name='requirement_table']")[:]=[cap]
     abilities(root,['bell_of_the_feitoria'],True)
     defenses(native,root)
     from placement import placement
@@ -113,10 +117,24 @@ def castle_roles():
     for target,profile in ((palmela,tower),(sintra,school)):
         for kind in ['combat_ext','hold_ext','trigger_volume_ext','sight_ext','hit_object_ext',
                      'interactive_object_ext','spawner_ext','upgrade_ext','tier_ext',
-                     'building_presentation_ext','entity_blueprint_ext','audio_ext','site_ext']:
+                     'building_presentation_ext','audio_ext','site_ext']:
             remove(target,kind)
             source=ext(profile,kind)
             if source is not None and kind!='spawner_ext':transplant(target,source)
+        # The French visuals contain only overrides. Keep the complete native
+        # landmark animator and visibility flags when changing the donor's age.
+        parent=load('ebps',target.find("instance_reference[@name='parent_pbg']").get('value'))
+        actor=transplant(target,ext(parent,'entity_blueprint_ext'))
+        for override in ext(profile,'entity_blueprint_ext'):
+            field(actor,override.get('name'),override.get('value'))
+        ext(target,'tier_ext').find("list[@name='tier_group_list']").set('overrideParent','True')
+        # Inherit the normal landmark completion tree in place of the other
+        # building's French bonus callback. Only Palmela has a range preview.
+        remove(target,'construction_ext')
+        if target is palmela:
+            construction=transplant(target,ext(parent,'construction_ext'))
+            for tag in ('ui_range','query_weapon_for_range_ui'):
+                field(construction,tag,ext(tower,'construction_ext').find(f"*[@name='{tag}']").get('value'))
     for target,age,types in ((palmela,2,('castle','has_default_building_weapons','town_bell_target','defensive_structure')),
                              (sintra,3,('research_building',))):
         typ=transplant(target,ext(load('ebps',f'building_wonder_age{age}'),'type_ext'))
