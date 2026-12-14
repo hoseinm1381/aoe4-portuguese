@@ -1,0 +1,86 @@
+-- Keep official starting conditions, diplomacy, scoring and victory rules.
+import("cardinal.scar")
+import("gamemodes/standard_mode.scar")
+Core_RegisterModule("PortugueseMode")
+import("pt/catalog.scar")
+import("pt/start.scar")
+import("pt/economy.scar")
+import("pt/effects.scar")
+import("pt/palmela.scar")
+
+function PortugueseMode_OnInit()
+    PT_Match = { players = {}, started = false, ended = false }
+end
+
+local function release(p)
+    PT_PalmelaCleanup(p)
+    PT_EffectsCleanup(p)
+    PT_EconCleanup(p)
+    p.entities = {}
+end
+
+function PortugueseMode_Tick()
+    local now = World_GetGameTime()
+    for i = #PT_Match.players, 1, -1 do
+        local p = PT_Match.players[i]
+        if Player_IsAlive(p.player) and not PLAYERS[p.id].isEliminated then
+            PT_Refresh(p)
+            PT_EconTick(p, now)
+            PT_EffectsTick(p, now)
+            PT_PalmelaTick(p, now)
+        else
+            release(p)
+            table.remove(PT_Match.players, i)
+        end
+    end
+    if #PT_Match.players == 0 then Rule_Remove(PortugueseMode_Tick) end
+end
+
+local function resume()
+    if not PT_Match.ended and #PT_Match.players > 0 and not Rule_Exists(PortugueseMode_Tick) then
+        Rule_AddInterval(PortugueseMode_Tick, 1)
+    end
+end
+
+function PortugueseMode_Start()
+    if PT_Match.started or PT_Match.ended then return end
+    PT_Match.started = true
+    for _, info in ipairs(PLAYERS) do
+        if info.isHuman and Player_IsAlive(info.id) and Player_GetRaceName(info.id) == "english" then
+            local p = {player = info.id, id = info.index}
+            local ok, reason = PT_ConvertStart(p)
+            if ok then
+                PT_Refresh(p)
+                PT_Match.players[#PT_Match.players + 1] = p
+                PT_EconInit(p)
+                PT_EffectsInit(p)
+                PT_PalmelaInit(p)
+            else
+                print("PORTUGUESE_START_SKIPPED player=" .. p.id .. " reason=" .. tostring(reason))
+            end
+        end
+    end
+    resume()
+end
+
+function PortugueseMode_OnGameRestore()
+    if not PT_Match or PT_Match.ended then return end
+    if #PT_Match.players > 0 then
+        PT_EconRestore()
+        PT_EffectsRestore()
+        PT_PalmelaRestore()
+    end
+    resume()
+end
+
+function PortugueseMode_PreGameOver()
+    if not PT_Match or PT_Match.ended then return end
+    PT_Match.ended = true
+    if Rule_Exists(PortugueseMode_Tick) then Rule_Remove(PortugueseMode_Tick) end
+    for _, p in ipairs(PT_Match.players) do release(p) end
+    PT_Match.players = {}
+end
+
+function PortugueseMode_OnGameOver()
+    PortugueseMode_PreGameOver()
+end

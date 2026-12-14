@@ -1,0 +1,163 @@
+-- Preload every private actor on every client, including spectators.
+function PortugueseMode_Precache()
+    for _, stem in ipairs(PT_Catalog.entities) do
+        local key = PT_GUID .. stem
+        if EBP_Exists(key) then
+            Scar_PrecachePrematchResource(BP_GetEntityBlueprint(key))
+        else
+            print("PORTUGUESE_MISSING_ENTITY " .. key)
+        end
+    end
+    for _, stem in ipairs(PT_Catalog.squads) do
+        local key = PT_GUID .. stem
+        if SBP_Exists(key) then
+            Scar_PrecachePrematchResource(BP_GetSquadBlueprint(key))
+        else
+            print("PORTUGUESE_MISSING_SQUAD " .. key)
+        end
+    end
+end
+Scar_AddInit(PortugueseMode_Precache)
+
+local function stem(bp)
+    return string.match(BP_GetName(bp), "[^:]+$")
+end
+
+function PT_Name(entity)
+    return stem(Entity_GetBlueprint(entity))
+end
+
+function PT_Upgrade(p, name)
+    return BP_GetUpgradeBlueprint(PT_GUID .. "pt_" .. name)
+end
+
+function PT_Has(p, name)
+    local bp = PT_Upgrade(p, name)
+    return bp ~= nil and bp ~= 0 and Player_HasUpgrade(p.player, bp)
+end
+
+local function age(player)
+    if Player_HasUpgrade(player, BP_GetUpgradeBlueprint("imperial_age")) then return 4 end
+    if Player_HasUpgrade(player, BP_GetUpgradeBlueprint("castle_age")) then return 3 end
+    if Player_HasUpgrade(player, BP_GetUpgradeBlueprint("feudal_age")) then return 2 end
+    return 1
+end
+
+local function alive(e)
+    return e ~= nil and e ~= 0 and Entity_IsValid(Entity_GetID(e)) and Entity_IsAlive(e)
+end
+
+-- Player_GetAllEntities returns an engine-owned observer.
+-- Snapshot the members before any conversions or spawns change the groups.
+function PT_Refresh(p)
+    p.age = age(p.player)
+    local owned = Player_GetAllEntities(p.player)
+    local entities = {}
+    for i = 1, EGroup_Count(owned) do
+        local e = EGroup_GetEntityAt(owned, i)
+        if alive(e) then entities[#entities + 1] = e end
+    end
+    table.sort(entities, function(a, b) return Entity_GetID(a) < Entity_GetID(b) end)
+    p.entities = entities
+end
+
+local tiers = {frontier_rider = 2, monteiro = 2, knight_of_christ = 3, espingardeiro = 3}
+
+function PT_Spawn(p, name, building)
+    local tier = name == "ordenanca" and p.age or tiers[name]
+    if not tier or tier > p.age or not alive(building) or World_OwnsEntity(building)
+        or Entity_GetPlayerOwner(building) ~= p.player or Entity_IsUnderConstruction(building) then
+        return false
+    end
+    local key = PT_GUID .. "pt_" .. name .. "_" .. string.format("%d", tier)
+    if not SBP_Exists(key) then return false end
+    local center = Entity_GetPosition(building)
+    local pos = World_Pos(center.x, center.y, center.z + 10)
+    -- A live land unit provides the passability class for the spawn.
+    for _, probe in ipairs(p.entities) do
+        if alive(probe) and PT_Name(probe) == "pt_villager" and not Entity_IsInHold(probe) then
+            pos = World_GetSpawnablePosition(pos, probe)
+            break
+        end
+    end
+    if not pos then return false end
+    local squad = Squad_CreateAndSpawnToward(BP_GetSquadBlueprint(key), p.player, 0, pos, center)
+    return squad ~= nil and squad ~= 0
+end
+
+local replacements = {unit_villager_1_eng = "pt_villager", unit_scout_1_eng = "pt_scout"}
+
+local function planStart(p)
+    local plan = {}
+    PT_Refresh(p)
+    for _, e in ipairs(p.entities) do
+        if PT_Name(e) == "building_town_center_capital_eng" then
+            if #plan > 0 or Entity_IsUnderConstruction(e) or Entity_GetFilledHoldSquadSlots(e) ~= 0 then
+                return nil, "ambiguous or occupied capital"
+            end
+            plan[1] = {entity = e, name = "pt_capital"}
+        end
+    end
+    if #plan == 0 then return nil, "missing capital" end
+
+    local villagers, scouts = 0, 0
+    for _, e in ipairs(p.entities) do
+        local source = PT_Name(e)
+        local name = replacements[source]
+        if name then
+            local squad = Entity_GetSquad(e)
+            if not squad or squad == 0 or not Entity_IsSpawned(e) or Entity_IsInHold(e)
+                or stem(Squad_GetBlueprint(squad)) ~= source or Squad_GetFirstEntity(squad) ~= e then
+                return nil, "unexpected starting unit"
+            end
+            plan[#plan + 1] = {entity = e, squad = squad, name = name}
+            if name == "pt_villager" then villagers = villagers + 1 else scouts = scouts + 1 end
+        end
+    end
+    if villagers == 0 or scouts == 0 then return nil, "incomplete starting army" end
+
+    -- Resolve both sides of every change before touching the capital.
+    for _, item in ipairs(plan) do
+        local key = PT_GUID .. item.name
+        if not EBP_Exists(key) or (item.squad and not SBP_Exists(key)) then
+            return nil, "missing " .. key
+        end
+        item.before = Entity_GetBlueprint(item.entity)
+        item.after = BP_GetEntityBlueprint(key)
+        if item.squad then
+            item.oldSquad = Squad_GetBlueprint(item.squad)
+            item.newSquad = BP_GetSquadBlueprint(key)
+        end
+    end
+    return plan
+end
+
+local function convert(item, undo)
+    Entity_ConvertBlueprint(item.entity, undo and item.before or item.after)
+    if item.squad then
+        Squad_ConvertBlueprint(item.squad, undo and item.oldSquad or item.newSquad)
+    end
+    local expected = undo and stem(item.before) or item.name
+    return PT_Name(item.entity) == expected and
+        (not item.squad or stem(Squad_GetBlueprint(item.squad)) == expected)
+end
+
+function PT_ConvertStart(p)
+    if type(Entity_ConvertBlueprint) ~= "function" or type(Squad_ConvertBlueprint) ~= "function" then
+        return false, "conversion unavailable"
+    end
+    local plan, reason = planStart(p)
+    if not plan then return false, reason end
+    -- Keep entity IDs, starting resources, sheep and player positions intact.
+    for i, item in ipairs(plan) do
+        local ok, converted = pcall(convert, item, false)
+        if not ok or not converted then
+            for j = i, 1, -1 do
+                local restored, valid = pcall(convert, plan[j], true)
+                if not restored or not valid then print("PORTUGUESE_ROLLBACK_FAILED " .. plan[j].name) end
+            end
+            return false, "failed converting " .. item.name .. " " .. tostring(converted)
+        end
+    end
+    return true
+end
