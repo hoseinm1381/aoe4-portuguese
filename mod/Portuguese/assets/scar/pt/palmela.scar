@@ -1,0 +1,160 @@
+import("network.scar")
+
+-- Store raw kill value to preserve every remainder when the reward changes.
+local rewards = {
+    {name = "frontier_rider",   cost = 1000, label = 9802},
+    {name = "monteiro",         cost = 900,  label = 9803},
+    {name = "ordenanca",        cost = 1200, label = 9804},
+    {name = "knight_of_christ", cost = 1900, label = 9805},
+    {name = "espingardeiro",    cost = 2000, label = 9806},
+}
+
+local eventName = "PortugueseMode_PalmelaChoice"
+local widget = "PortuguesePalmelaHUD"
+local panel
+local xaml = [[
+<Button xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,126,16,0"
+        Style="{StaticResource PrimaryRaisedTextButton}" Focusable="False"
+        Command="{Binding [choose]}" ToolTip="{Binding [tip]}">
+    <StackPanel MinWidth="187" Margin="6,2">
+        <TextBlock FontSize="13" Foreground="#FAE5BA" HorizontalAlignment="Center"
+                   Text="{Binding [title]}"/>
+        <TextBlock FontSize="15" FontWeight="Bold" HorizontalAlignment="Center"
+                   Text="{Binding [unit]}"/>
+        <Border Height="3" Background="#4C4A44" Margin="0,4,0,1">
+            <Border Background="#ECC771" HorizontalAlignment="Left" Width="{Binding [width]}"/>
+        </Border>
+    </StackPanel>
+</Button>]]
+
+local function loc(id)
+    return Loc_GetString("$" .. PT_GUID .. tostring(id))
+end
+
+local function hide()
+    if panel then UI_Remove(widget) end
+    panel = nil
+end
+
+-- Presentation is local. Only the synchronized network callback changes choice.
+local function show(p, active, blocked)
+    if UI_IsReplay() or Game_GetLocalPlayer() ~= p.player then return end
+    if not active then hide() return end
+    local state = p.palmela
+    local unit = rewards[state.index]
+    local first = not panel
+    if first then
+        panel = {choose = UI_CreateCommand("PortugueseMode_PalmelaClick"), tip = loc(9807)}
+    end
+    local title = loc(9801) .. string.format("   %d / %d", math.floor(state.value / 10), unit.cost / 10)
+    local label = loc(unit.label) .. "  >"
+    if blocked then title = title .. "   " .. loc(9808) end
+    if panel.title == title and panel.unit == label then return end
+    panel.title, panel.unit = title, label
+    panel.width = math.min(187, 187 * state.value / unit.cost)
+    if first then
+        UI_AddChild("ScarNotReplay", "XamlPresenter", widget,
+            {IsHitTestVisible = true, Xaml = xaml, DataContext = UI_CreateDataContext(panel)})
+    else
+        UI_SetDataContext(widget, panel)
+    end
+end
+
+local function findOwner(player)
+    for _, p in ipairs(PT_Match.players) do
+        if p.player == player and p.palmela and Player_IsAlive(player) then return p end
+    end
+end
+
+local function castle(p)
+    local id = p.palmela.castle
+    if not id or not Entity_IsValid(id) then return end
+    local e = Entity_FromID(id)
+    if Entity_IsAlive(e) and not World_OwnsEntity(e) and Entity_GetPlayerOwner(e) == p.player
+        and PT_Name(e) == "pt_palmela" and Entity_GetHealth(e) > 0 and not Entity_IsUnderConstruction(e)
+        and Entity_GetBuildingProgress(e) >= 1 and Entity_GetStateModelBool(e, "landmark_active") then
+        return e
+    end
+end
+
+function PortugueseMode_PalmelaClick()
+    if panel then Network_CallEvent(eventName, "next") end
+end
+
+function PortugueseMode_PalmelaChoice(sender, message)
+    if message ~= "next" then return end
+    local p = findOwner(sender)
+    if p and castle(p) then p.palmela.index = p.palmela.index % #rewards + 1 end
+end
+
+-- As in CombatMode_OnEntityKilled, the killer can be an entity or a squad.
+function PortugueseMode_PalmelaKilled(context)
+    if not context or not context.killer or not context.victimOwner or not context.victim then return end
+    local killer, victim = context.killer, context.victim
+    local owner
+    if scartype(killer) == ST_ENTITY and not World_OwnsEntity(killer) then
+        owner = Entity_GetPlayerOwner(killer)
+    elseif scartype(killer) == ST_SQUAD and not World_OwnsSquad(killer) then
+        owner = Squad_GetPlayerOwner(killer)
+    end
+    if not owner then return end
+    local p = findOwner(owner)
+    if not p or not castle(p) or not Core_GetPlayersTableEntry(context.victimOwner)
+        or Player_ObserveRelationship(owner, context.victimOwner) ~= R_ENEMY then return end
+    if not Entity_IsValid(Entity_GetID(victim)) or Entity_IsBuilding(victim)
+        or Entity_IsOfType(victim, "animal") then return end
+    local cost = BP_GetEntityBPCost(Entity_GetBlueprint(victim))
+    if not cost then return end
+    local value = (cost.food or 0) + (cost.wood or 0) + (cost.gold or 0) + (cost.stone or 0)
+    if string.match(PT_Name(victim), "^pt_ordenanca_[1-4]$") then value = 120 end
+    if value > 0 then p.palmela.value = p.palmela.value + value end
+end
+
+function PT_PalmelaInit(p)
+    if p.palmela then return end
+    p.palmela = {index = 1, value = 0}
+    if not PT_Match.palmelaListening then
+        Network_RegisterEvent(eventName)
+        Rule_AddGlobalEvent(PortugueseMode_PalmelaKilled, GE_EntityKilled)
+        PT_Match.palmelaListening = true
+    end
+end
+
+function PT_PalmelaTick(p, now)
+    local state = p.palmela
+    if not state.castle or not Entity_IsValid(state.castle) then
+        for _, e in ipairs(p.entities) do
+            if PT_Name(e) == "pt_palmela" then state.castle = Entity_GetID(e) break end
+        end
+    end
+    local e = castle(p)
+    local reward = rewards[state.index]
+    local blocked = false
+    if e and state.value >= reward.cost then
+        -- Each of the five eligible units takes one personnel slot.
+        blocked = Player_GetCurrentPopulation(p.player, CT_Personnel) >= Player_GetCurrentPopulationCap(p.player, CT_Personnel)
+        if not blocked and PT_Spawn(p, reward.name, e) then
+            state.value = state.value - reward.cost
+        end
+    end
+    pcall(show, p, e ~= nil, blocked)
+end
+
+function PT_PalmelaRestore()
+    pcall(hide)
+    if not network_events or not network_events[eventName] then Network_RegisterEvent(eventName) end
+end
+
+function PT_PalmelaCleanup(p)
+    p.palmela = nil
+    if Game_GetLocalPlayer() == p.player then pcall(hide) end
+    for _, remaining in ipairs(PT_Match.players) do
+        if remaining.palmela then return end
+    end
+    if PT_Match.palmelaListening then
+        Rule_RemoveGlobalEvent(PortugueseMode_PalmelaKilled)
+        Network_RemoveEvent(eventName)
+        PT_Match.palmelaListening = false
+    end
+end
