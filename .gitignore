@@ -2,6 +2,9 @@
 .codegraph/
 /assets/infographic/*
 !/assets/infographic/icons/
+!/assets/infographic/review/
+/assets/infographic/review/*
+!/assets/infographic/review/portuguese-mod-banner.png
 **/__pycache__/
 *.pyc
 **/.aoe4/

@@ -86,10 +86,34 @@ ID,SourceText,TranslatedText
 200,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
 201,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and automatically queues one free Ordenança on completion. The unit trains in 3 seconds.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and automatically queues one free Ordenança on completion. The unit trains in 3 seconds.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.
 202,"Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds.","Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds."
-203,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
+203,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%. Emplacements do not count.,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%. Emplacements do not count.
 204,Wonder,Wonder
 205,Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.,Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.
 206,Atlantic Mariners,Atlantic Mariners
+207,"For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor. Cooldown: 45 seconds.","For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor. Cooldown: 45 seconds."
+208,Increases range by 25% and reduces movement speed by 30% for 15 seconds. Cooldown: 90 seconds.,Increases range by 25% and reduces movement speed by 30% for 15 seconds. Cooldown: 90 seconds.
+209,"For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%. Cooldown: 60 seconds.","For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%. Cooldown: 60 seconds."
+210,Barracks Training,Barracks Training
+211,Relic Income,Relic Income
+212,Siege Production,Siege Production
+213,Royal Scholarship,Royal Scholarship
+214,"Starts at 20 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income.","Starts at 20 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income."
+215,Feitoria Income,Feitoria Income
+216,"Starts at 40 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income. Does not count toward the Feitoria limit. Queues a free Ordenança on completion.","Starts at 40 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income. Does not count toward the Feitoria limit. Queues a free Ordenança on completion."
+217,Scouts and Fishing Boats gain 3 tiles of sight.,Scouts and Fishing Boats gain 3 tiles of sight.
+218,Age of Discovery,Age of Discovery
+219,"Within 6 tiles of a Feitoria or Aveiro Saltworks, gains 4 damage and 1 melee and ranged armor. This bonus does not stack. Advances automatically each Age.","Within 6 tiles of a Feitoria or Aveiro Saltworks, gains 4 damage and 1 melee and ranged armor. This bonus does not stack. Advances automatically each Age."
+220,Feitoria Guard,Feitoria Guard
+221,"Deals 5, 7 or 9 bonus damage against ranged units in the Feudal, Castle or Imperial Age respectively.","Deals 5, 7 or 9 bonus damage against ranged units in the Feudal, Castle or Imperial Age respectively."
+222,Skirmishing Javelins,Skirmishing Javelins
+223,Opens combat with a javelin that deals bonus damage against cavalry and slows the target by 15% for 3 seconds. Further hits refresh the duration. The slow does not stack.,Opens combat with a javelin that deals bonus damage against cavalry and slows the target by 15% for 3 seconds. Further hits refresh the duration. The slow does not stack.
+224,Opening Javelin,Opening Javelin
+225,"Available in the Castle Age. Fires at a range of 4.5 tiles for 23 damage per shot, rising to 32 at Elite.","Available in the Castle Age. Fires at a range of 4.5 tiles for 23 damage per shot, rising to 32 at Elite."
+226,Early Gunpowder,Early Gunpowder
+227,Fires six shots in one second at a range of 4.25 tiles.,Fires six shots in one second at a range of 4.25 tiles.
+228,Six-Shot Volley,Six-Shot Volley
+229,Fires three shots per broadside with bonus damage against ships and buildings.,Fires three shots per broadside with bonus damage against ships and buildings.
+230,Three-Shot Broadside,Three-Shot Broadside
 9801,Reconquista,Reconquista
 9802,Frontier Rider,Frontier Rider
 9803,Monteiro,Monteiro

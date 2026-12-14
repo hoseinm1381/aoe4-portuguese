@@ -33,6 +33,10 @@ def bind():
                 single(clone('ebps',path,stem))
                 MAP[path]=ref('ebps',stem)
     dock()
+    from info_cards import info_cards
+    info_cards()
+    from building_selection import building_selection
+    building_selection()
     remap()
     catalog()
     texts.write()

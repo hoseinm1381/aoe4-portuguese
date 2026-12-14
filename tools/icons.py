@@ -63,6 +63,29 @@ def draw_frame(canvas):
         draw.line((3, y, 92, y), fill=color)
 
 
+def landmark_lod(icon):
+    """Build the small command-card version from broad light and shadow bands.
+
+    Keep the source silhouette at full resolution. At the 48px HUD size,
+    individual bricks, fine roof lines and stippling compete with the doors.
+    Use a lower-frequency lighting map with five warm tones inside that mask.
+    """
+    w, h = icon.size
+    block = (max(1, w // 2), max(1, h // 2))
+    light = icon.convert("RGBa").resize(block, Image.Resampling.BOX)
+    light = light.convert("RGBA").convert("L").filter(ImageFilter.GaussianBlur(0.59))
+    light = light.resize(icon.size, Image.Resampling.BILINEAR).filter(ImageFilter.MedianFilter(3))
+    shades = ("#54321e", "#936138", "#c38b4e", "#e7b874", "#ffe4a6")
+    ramp = Image.new("RGB", (256, 1))
+    for i, tone in enumerate(shades):
+        left, right = (0, 91, 128, 155, 181, 256)[i:i+2]
+        ramp.paste(tone, (left, 0, right, 1))
+    result = Image.merge("RGB", tuple(light.point(list(channel.tobytes()))
+                                      for channel in ramp.split()))
+    result.putalpha(icon.getchannel("A"))
+    return result
+
+
 def build(category, slug, ages=(None,)):
     with Image.open(SOURCE / f"{slug}.png") as src:
         image = src.convert("RGBA")
@@ -74,6 +97,8 @@ def build(category, slug, ages=(None,)):
     # Match the visible artwork inside native 96px textures, excluding the shadow.
     box = {"unit": (76, 70), "technology": (78, 78)}.get(category, (74, 74))
     icon = ImageOps.contain(image.crop(bounds), box, Image.Resampling.LANCZOS)
+    if category == "building" and slug not in ("feitoria", "batalha-monastery"):
+        icon = landmark_lod(icon)
     x = (96 - icon.width) // 2
     y = (96 - icon.height) // 2 + (2 if unit else 0)
     artwork = Image.new("RGBA", (96, 96))
@@ -238,7 +263,19 @@ def upgrade_icon(unit, age):
     return canvas
 
 
+def banner():
+    # The historic five-shield artwork supplied for the original poster.
+    # Preserve its aspect ratio in the native secondary-flag texture size.
+    source = SOURCE.parent / 'review' / 'portuguese-mod-banner.png'
+    target = DEST.parent / 'images' / 'portuguese' / 'five_shields.png'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(source) as image:
+        fitted = ImageOps.fit(image.convert('RGBA'), (220,124), Image.Resampling.LANCZOS)
+        fitted.save(target)
+
+
 def main():
+    banner()
     paths = [path for slug, ages in UNIT_AGES.items() for path in build("unit", slug, ages)]
     for category, slugs in OTHER.items():
         for slug in slugs:

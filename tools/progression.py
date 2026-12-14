@@ -94,8 +94,14 @@ def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,
     field(bag,'time_seconds',seconds)
     slug=name if name in T else name.removeprefix('upgrade_').rsplit('_',1)[0]
     if slug=='organ_gun':
-        # The right-hand siege panel has its own grid. Keep the codex
-        # coordinates separate from the command card, as in Reload Drills.
+        # Match the Ballista Elephant's two separate siege grids, including
+        # the command card and radial technology menu. Leave the codex alone.
+        siege=load('upgrade','upgrade_unit_war_elephant_ballista_4_sul_ha_tug')
+        info=bag.find("group[@name='ui_info']")
+        slot="template_reference[@name='ui_info_extended']"
+        card=siege.find("group/group[@name='ui_info']/"+slot)
+        info[list(info).index(info.find(slot))]=card
+        position(card,row,col)
         field(bag,'ui_menu',resolve('menu','building_siege_upgrade'))
         position(bag.find("group[@name='ui_position']"),row,col)
     else:
@@ -104,6 +110,7 @@ def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,
     ui(bag,(title,kind,description),icon)
     req=bag.find("list[@name='requirements']")
     req[:]=[requirement(AGES[age],display=False),requirement(ref('upgrade','pt_'+name),False,index=1)]
+    if slug=='organ_gun':field(req[1],'include_queued','True')
     if previous:req.append(requirement(previous,index=2))
     if name in T:field(bag,'ActionTree_OpeningBranch','')
     EXTRA[producer].append(name)
@@ -158,7 +165,7 @@ def ability_data():
             field(bag,'ui_combine_type','union')
         elif key=='feitoria_influence':
             # SCAR owns the buff. Display its center-based six-tile radius only.
-            position(bag,1,3)
+            position(bag,-1,-1)
             field(bag,'icon_name','influence_buff')
             field(bag,'range',24)
             field(bag,'use_simbox_to_simbox_range','False')
@@ -166,7 +173,7 @@ def ability_data():
             field(bag,'ui_range_reticule_first_caster_only','False')
         else:
             sword=key=='montante_passive'
-            position(bag,1,1 if sword else 2)
+            position(bag,-1,-1)
             field(bag,'range',0 if sword else 8)
             if sword:field(bag,'icon_name',r'technology\pt_montante')
             # Remove the donor's localized mass-heal formatter.
@@ -275,6 +282,9 @@ def set_units():
             title,kind,desc=U[key]
             if i>first and key!='ordenanca':title=('Veteran ' if i==3 else 'Elite ')+title
             unit_cards(s,e,key,stem,(title,kind,desc))
+            # HRE Knights inherit the entire extension. Resolve the real
+            # parent item before replacing its contents with our requirements.
+            units._ext(native,s,'squad_requirement')
             req=replace_ext(s,ext(load('sbps','unit_archer_2'),'squad_requirement_ext')).find('list')
             req[:]=[]
             if i>1:req.append(requirement(AGES[i] if i==first else tier(key,i),display=i!=first))
@@ -286,11 +296,19 @@ def set_units():
             if part is None:continue
             group=part.find('.//list[@name="tier_group"]')
             if group is None or not len(group):continue
-            base=deepcopy(group[0])
-            group[:]=[base]
+            original=list(group)
+            group[:]=original[:1]
             template=ext(load('ebps','unit_spearman_1_fre'),'tier_ext').find('.//list[@name="tier_group"]')
             for j in range(i+1,last+1):
-                t=deepcopy(template[j-1])
+                # The Knight already overrides a parent tier. The Ribauldequin
+                # has just one inherited tier, so add its Elite row explicitly
+                # as in unit_bedcrossbow_3_jin. Replaced lists use plain rows.
+                if group.get('List.ParentItemID') and j-i<len(original):
+                    t=original[j-i]
+                    assert t.get('List.ParentItemID')
+                else:
+                    t=deepcopy(template[j-1])
+                    if group.get('List.ParentItemID'):t.set('List.ListAction','Append')
                 nxt=f'pt_{key}_{j}'
                 target=ext(created['ebps',nxt],'tier_ext')
                 attachment=target.find('.//instance_reference[@name="attachments"]') if target is not None else None

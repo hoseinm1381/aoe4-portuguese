@@ -19,7 +19,7 @@ B={
 'alcobaca':('Alcobaça Monastery','Castle Age Landmark','Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.'),
 'palmela':('Palmela Castle','Castle Age Landmark','Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds.'),
 'foundry':('Portas da Cruz Foundry','Imperial Age Landmark','Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.'),
-'sintra':('Sintra Palace','Imperial Age Landmark','Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.'),
+'sintra':('Sintra Palace','Imperial Age Landmark','Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%. Emplacements do not count.'),
 'batalha':('Batalha Monastery','Wonder','Build and defend this Wonder to win when Wonder Victory is enabled.')}
 BIC=dict(zip(B,['feitoria','aveiro_saltworks','guimaraes_armory','alcobaca_monastery','palmela_castle','portas_da_cruz_foundry','sintra_palace','batalha_monastery']))
 T={

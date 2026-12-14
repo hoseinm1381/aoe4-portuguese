@@ -118,7 +118,7 @@ hit("empty squad", {attacker={kind=ST_SQUAD}, victim=victim}, 0)
 hit("non-knight", {attacker=worker, victim=victim}, 0)
 print("Portuguese Knight of Christ combat healing passed")
 
--- Dispatch real ability events between ticks and inspect the native timers.
+-- The mock engine never expires modifiers on its own. Track every live handle.
 function Scar_AddInit() end
 function Entity_GetBlueprint(e) return PT_GUID..e.name end
 dofile("mod/Portuguese/assets/scar/pt/start.scar")
@@ -141,16 +141,33 @@ end
 function Modifier_ApplyToEntity(m,e,duration)
     m.unit,m.duration=e,duration
     applied[#applied+1]=m
-    return m
+    assert(duration==0)
+    return {#applied}
 end
-function Modifier_Remove() error("native timer already expired") end
+function Modifier_Remove(handle)
+    if type(handle)=="table" then
+        for i=#handle,1,-1 do Modifier_Remove(table.remove(handle,i)) end
+        return
+    end
+    local m=assert(applied[handle])
+    assert(not m.removed,"modifier removed twice")
+    m.removed=true
+end
+local function stat(e,prop,base)
+    for _,m in ipairs(applied) do
+        if not m.removed and m.unit==e and m.property==prop then
+            if m.usage==MUT_Addition then base=base+m.value else base=base*m.value end
+        end
+    end
+    return base
+end
 now,indicators=20.125,{}
 local vow={executer=attacker.squad,ability="pt:pt_vow_of_the_order"}
 PortugueseMode_AbilityExecuted(vow)
 assert(#applied==2 and PT_Remaining(attacker,"vow_of_the_order")==8)
 for i,damage in ipairs({"melee","ranged"}) do
     local m=applied[i]
-    assert(m.unit==attacker and m.duration==8 and m.kind==MAT_Entity)
+    assert(m.unit==attacker and m.duration==0 and m.kind==MAT_Entity)
     assert(m.property=="armor_scalar_for_"..damage.."_damage" and m.usage==MUT_Addition and m.value==1)
 end
 PortugueseMode_AbilityExecuted(vow)
@@ -158,7 +175,7 @@ PortugueseMode_AbilityExecuted({executer=nau,ability="pt:pt_anchored_broadside"}
 assert(#applied==9 and PT_Remaining(nau,"anchored_broadside")==15)
 for i=3,9 do
     local m=applied[i]
-    assert(m.unit==nau and m.duration==15 and m.usage==MUT_Multiplication)
+    assert(m.unit==nau and m.duration==0 and m.usage==MUT_Multiplication)
     if i==3 then
         assert(m.kind==MAT_Entity and m.property=="speed_maximum_modifier" and m.value==0.7)
     else
@@ -169,11 +186,70 @@ end
 hit("live Vow before first combat tick",{attacker=attacker,victim=victim},2)
 PT_CombatTick(p,now)
 assert(#applied==9)
+assert(stat(attacker,"armor_scalar_for_melee_damage",4)==5 and stat(nau,"speed_maximum_modifier",1)==0.7)
 now=28.125
+PT_ExpireTimedEffects(now)
+assert(stat(attacker,"armor_scalar_for_melee_damage",4)==4 and stat(attacker,"armor_scalar_for_ranged_damage",4)==4)
+assert(stat(nau,"speed_maximum_modifier",1)==0.7)
 assert(not PT_Active(attacker,"vow_of_the_order") and PT_Active(nau,"anchored_broadside"))
 PT_CombatTick(p,now)
 assert(not p.combat.vow[attacker.id] and p.combat.anchor[nau.id])
 now=35.125
+PT_ExpireTimedEffects(now)
+assert(stat(nau,"speed_maximum_modifier",1)==1)
+for _,m in ipairs(applied) do assert(m.removed) end
 PT_CombatTick(p,now)
 assert(not p.combat.anchor[nau.id] and #applied==9)
 print("Portuguese Vow and Anchored Broadside timers passed")
+
+local a=spawn(owner,"pt_monteiro_2",{military=true},-10,0)
+local b=spawn(owner,"pt_reward_monteiro_4",{military=true},-11,0)
+function Entity_GetWeaponBlueprint() return 0 end
+local function strike(e)
+    PT_CombatDamage({attacker=e,victim=victim})
+    assert(stat(victim,"speed_maximum_modifier",1)==0.85)
+end
+now=40
+strike(a)
+strike(b)
+now=42
+strike(a)
+assert(#applied==10)
+PT_ExpireTimedEffects(43)
+assert(stat(victim,"speed_maximum_modifier",1)==0.85)
+PT_ExpireTimedEffects(45)
+assert(stat(victim,"speed_maximum_modifier",1)==1 and not next(PT_Match.combatSlows))
+now=140
+PortugueseMode_AbilityExecuted(vow)
+PortugueseMode_AbilityExecuted({executer=nau,ability="pt:pt_anchored_broadside"})
+assert(stat(nau,"speed_maximum_modifier",1)==0.7 and stat(attacker,"armor_scalar_for_melee_damage",4)==5)
+now=156
+PT_CombatTick(p,now)
+for _,m in ipairs(applied) do assert(m.removed) end
+print("Portuguese non-stacking javelins, explicit expiry and repeat casts passed")
+
+-- Load the actual mode scheduler. Keep the researched naval modifiers alive
+-- through a cast and prove only that cast's handles disappear on the fast tick.
+function Core_RegisterModule() end
+dofile("mod/Portuguese/assets/scar/winconditions/portuguese.scar")
+local deliveries=0
+function PT_DeliveryTick() deliveries=deliveries+1 end
+function PT_Has(_,key) return key=="nau_broadsides" end
+now,indicators=250,{}
+PT_CombatTick(p,now)
+assert(stat(nau,"health_maximum_modifier",100)==120)
+PortugueseMode_AbilityExecuted({executer=nau,ability="pt:pt_anchored_broadside"})
+now=264.875
+PortugueseMode_FastTick()
+assert(stat(nau,"speed_maximum_modifier",1)==0.7)
+now=265
+PortugueseMode_FastTick()
+assert(deliveries==2 and stat(nau,"speed_maximum_modifier",1)==1)
+assert(stat(nau,"health_maximum_modifier",100)==120)
+for _,m in ipairs(applied) do
+    if not m.removed then assert(m.property=="health_maximum_modifier" or m.property=="reload_weapon_modifier") end
+end
+function Rule_RemoveGlobalEvent() end
+PT_CombatCleanup(p)
+for _,m in ipairs(applied) do assert(m.removed) end
+print("Portuguese fast rule and permanent naval research isolation passed")

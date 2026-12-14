@@ -18,7 +18,8 @@ local function research(context, start)
     local e = context.executer
     if World_OwnsEntity(e) then return end
     local state = owner(Entity_GetPlayerOwner(e))
-    if not state or BP_IsUpgradeOfType(context.upgrade, "wonder_age_upgrade") then return end
+    if not state or BP_IsUpgradeOfType(context.upgrade, "wonder_age_upgrade")
+        or BP_IsUpgradeOfType(context.upgrade, "emplacement_upgrade") then return end
     local key = Entity_GetID(e)
     if start then
         if Player_GetUpgradeTimeCost(context.upgrade) > 0 then
@@ -139,17 +140,25 @@ function PT_EconCancelled(context)
     end
 end
 
-local function apply(e, property, usage, amount, hardpoint, duration)
+local function apply(e, property, usage, amount, hardpoint)
     local mod = Modifier_Create(hardpoint and MAT_Weapon or MAT_Entity,
         property, usage, false, amount, hardpoint or "")
-    return Modifier_ApplyToEntity(mod, e, duration or 0)
+    return Modifier_ApplyToEntity(mod, e, 0)
 end
 
 local function clearBook(id, book)
-    if book.bell and Entity_IsValid(id) and World_GetGameTime() < book.bellUntil then
+    if book.bell and Entity_IsValid(id) then
         Modifier_Remove(book.bell)
     end
-    book.bell, book.bellGarrison = nil, nil
+    book.bell, book.bellGarrison, book.bellUntil = nil, nil, nil
+end
+
+function PT_ExpireBells(p, now)
+    for id, book in pairs(p.econ.books) do
+        if book.bell and (now >= book.bellUntil or not Entity_IsValid(id)) then
+            clearBook(id, book)
+        end
+    end
 end
 
 local function defenses(e, book)
@@ -180,11 +189,11 @@ local function defenses(e, book)
         if book.bell and book.bellGarrison == garrison and World_GetGameTime() < book.bellUntil then return end
         clearBook(Entity_GetID(e), book)
         book.bellUntil = World_GetGameTime() + duration
-        local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30, nil, duration)}
+        local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30)}
         for i = 1, garrison + (book.applied or 0) do
             local slot = i <= garrison and string.format("hardpoint_%02d", i + 7) or arrowSlots[i - garrison]
-            handles[#handles+1] = apply(e, "range_weapon_modifier", MUT_Multiplication, 1.30, slot, duration)
-            handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot, duration)
+            handles[#handles+1] = apply(e, "range_weapon_modifier", MUT_Multiplication, 1.30, slot)
+            handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot)
         end
         book.bell, book.bellGarrison = handles, garrison
     elseif book.bell then

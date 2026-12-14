@@ -121,8 +121,18 @@ def check_image(image, icon):
     actual = image.crop((x, y, x + expected.width, y + expected.height))
     # Shadow changes partially transparent pixels. Compare opaque artwork exactly.
     opaque = expected.getchannel('A').point(lambda a: 255 if a == 255 else 0)
-    delta = ImageStat.Stat(ImageChops.difference(actual, expected), opaque)
-    check(max(delta.mean) < 1, f'{icon}: artwork does not match the original infographic PNG')
+    if category == 'building' and slug not in ('feitoria','batalha_monastery'):
+        # Match the original silhouette independently of the simplified lighting.
+        mask = expected.getchannel('A')
+        missing = ImageChops.subtract(mask, actual.getchannel('A'))
+        check(missing.getextrema()[1] == 0, f'{icon}: lost the source silhouette')
+        colors = {actual.getpixel((x,y))[:3] for y in range(actual.height) for x in range(actual.width) if opaque.getpixel((x,y))}
+        check(4 <= len(colors) <= 5, f'{icon}: expected four or five broad tones')
+        contour = ImageChops.difference(mask, actual.getchannel('A'))
+        check(ImageStat.Stat(contour).mean[0] < 20, f'{icon}: altered outline')
+    else:
+        delta = ImageStat.Stat(ImageChops.difference(actual, expected), opaque)
+        check(max(delta.mean) < 1, f'{icon}: artwork does not match the original infographic PNG')
     check(ImageChops.subtract(actual.getchannel('A'), expected.getchannel('A')).getextrema()[1] > 30,
           f'{icon}: missing artwork shadow')
     framed = category == 'building' and slug != 'feitoria'

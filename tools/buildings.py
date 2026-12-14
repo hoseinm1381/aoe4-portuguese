@@ -152,25 +152,52 @@ def palmela_defenses(root):
     panel=ext(root,'ui_ext')
     panel.remove(panel.find("template_reference[@name='help_text_formatter']"))
     panel.append(deepcopy(ext(example,'ui_ext').find("bool[@name='use_construction_range_on_selection']")))
+def sintra_palace(root,parent):
+    # Keep the Palace of Swabia's model, outskirts, scaffold, scale and site
+    # together. Do not copy its Town Center gameplay or age-up bonuses.
+    palace=load('ebps','building_landmark_age3_hohenzollern_castle_hre')
+    assert palace.find("instance_reference[@name='parent_pbg']").get('value')==resolve('ebps','building_wonder_age3')
+    for kind in ('entity_blueprint_ext','tier_ext','building_presentation_ext','site_ext','hit_object_ext'):
+        transplant(root,ext(palace,kind))
+    ext(root,'tier_ext').find("list[@name='tier_group_list']").set('overrideParent','True')
+    # Use the full landmark preview and allow clicks on the footprint as
+    # well as the model, as on the native Matsuri building.
+    panel=transplant(root,ext(parent,'ui_ext'))
+    panel.remove(panel.find("locstring[@name='help_text']"))  # localized by bind()
+    field(panel,'telemetry_name','Sintra Palace')
+    field(panel,'decorator_height',ext(palace,'ui_ext').find("float[@name='decorator_height']").get('value'))
+    method=ext(load('ebps','building_econ_matsuri_jpn_ha_sen'),'ui_ext')
+    field(panel,'selection_method',method.find("enum[@name='selection_method']").get('value'))
+    university=ext(load('ebps','building_tech_university'),'ui_ext')
+    field(panel,'selection_datatemplate',university.find("string[@name='selection_datatemplate']").get('value'))
+    # Hisar Academy adds the two University types to this same age parent.
+    academy=load('ebps','building_landmark_age3_madrasa_e_firoz_sul')
+    types=deepcopy(ext(academy,'type_ext'))
+    types.remove(types.find("list[@name='race_type_list']"))
+    remove(root,'type_ext')
+    root.find("list[@name='extensions']").append(types)
 def castle_roles():
     # Official French file names still imply the old ages. Preserve the actual
     # opening requirements and parent IDs while moving the castle kit.
     palmela,sintra=building('palmela'),building('sintra')
-    tower,school=deepcopy(sintra),deepcopy(palmela)
-    for target,profile in ((palmela,tower),(sintra,school)):
+    tower=deepcopy(sintra)
+    for target in (palmela,sintra):
         for kind in ['combat_ext','hold_ext','trigger_volume_ext','sight_ext','hit_object_ext',
                      'interactive_object_ext','spawner_ext','upgrade_ext','tier_ext',
                      'building_presentation_ext','audio_ext','site_ext']:
             remove(target,kind)
-            source=ext(profile,kind)
-            if source is not None and kind!='spawner_ext':transplant(target,source)
-        # The French visuals contain only overrides. Keep the complete native
-        # landmark animator and visibility flags when changing the donor's age.
+            source=ext(tower,kind)
+            if target is palmela and source is not None and kind!='spawner_ext':transplant(target,source)
         parent=load('ebps',target.find("instance_reference[@name='parent_pbg']").get('value'))
-        actor=transplant(target,ext(parent,'entity_blueprint_ext'))
-        for override in ext(profile,'entity_blueprint_ext'):
-            field(actor,override.get('name'),override.get('value'))
-        ext(target,'tier_ext').find("list[@name='tier_group_list']").set('overrideParent','True')
+        if target is palmela:
+            # The French visuals contain only overrides. Keep the full
+            # landmark animator and visibility flags at the new age.
+            actor=transplant(target,ext(parent,'entity_blueprint_ext'))
+            for override in ext(tower,'entity_blueprint_ext'):
+                field(actor,override.get('name'),override.get('value'))
+            ext(target,'tier_ext').find("list[@name='tier_group_list']").set('overrideParent','True')
+        else:
+            sintra_palace(target,parent)
         # Inherit the normal landmark completion tree in place of the other
         # building's French bonus callback. Only Palmela has a range preview.
         remove(target,'construction_ext')
@@ -178,26 +205,14 @@ def castle_roles():
         if target is palmela:
             for tag in ('ui_range','query_weapon_for_range_ui'):
                 field(construction,tag,ext(tower,'construction_ext').find(f"*[@name='{tag}']").get('value'))
-        else:
-            # Sintra has no weapons. Use the school's preview settings so the
-            # foundation never requests the Red Palace keep's firing range.
-            panel=transplant(target,ext(school,'ui_ext'))
-            # Keep the parent's ghost and non-defensive preview flags explicit.
-            # building_identity fills in the landmark's university group later.
-            for name in ('ghost_enable','use_construction_range_on_selection','selection_group'):
-                setting=deepcopy(ext(parent,'ui_ext').find(f"*[@name='{name}']"))
-                setting.set('overrideParent','True')
-                panel.append(setting)
     palmela_defenses(palmela)
-    for target,age,types in ((palmela,2,('castle','has_default_building_weapons','town_bell_target','defensive_structure')),
-                             (sintra,3,('research_building',))):
-        typ=transplant(target,ext(load('ebps',f'building_wonder_age{age}'),'type_ext'))
-        for profile in (tower,school):
-            for row in ext(profile,'type_ext').findall('list'):
-                table=typ.find("list[@name='"+row.get('name')+"']")
-                if table is not None:
-                    for item in row:
-                        if item.get('value') in types:table.append(deepcopy(item))
+    typ=transplant(palmela,ext(load('ebps','building_wonder_age2'),'type_ext'))
+    for row in ext(tower,'type_ext').findall('list'):
+        table=typ.find("list[@name='"+row.get('name')+"']")
+        if table is not None:
+            for item in row:
+                if item.get('value') in ('castle','has_default_building_weapons','town_bell_target','defensive_structure'):
+                    table.append(deepcopy(item))
 def landmark_schema(key,age,role):
     """Preserve landmark lifecycle keys and the native drop-off or relic counters."""
     name='pt_'+key+'_schema'
@@ -267,6 +282,8 @@ def roles():
             upgrades=ext(base,'upgrade_ext')
             if upgrades is None:upgrades=ext(load('ebps',base.find("./instance_reference[@name='parent_pbg']").get('value')),'upgrade_ext')
             if upgrades is not None:transplant(root,upgrades)
+            if key=='sintra':
+                ext(root,'upgrade_ext').find("list[@name='standard_upgrades']").set('overrideParent','True')
         if key=='alcobaca':alcobaca_monastery(root)
         if key=='aveiro':fort(root,key)
         typ=ext(root,'type_ext')

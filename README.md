@@ -1,8 +1,18 @@
 # Portuguese for Age of Empires IV
 
-**0.9.1 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.2 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.2 changes
+
+- Each Monteiro hit with an opening javelin refreshes one 15% slow on the target. Repeated hits do not multiply the penalty. The unit wears light Templar spearman clothing on the throwing rig.
+- A simulation rule checks expiry every 125 ms and removes the modifiers for Opening Javelin (3 s), Vow of the Order (8 s), Bell of the Feitoria (10 s) and Anchored Broadside (15 s). Permanent research bonuses have separate handles.
+- Sintra uses the Palace of Swabia model, foundation and selection footprint. It offers eight University technologies. Emplacements grant no Feitoria bonus.
+- Elite Organ Gun now adds a tier to the inherited siege unit. Knight of Christ uses the inherited Knight tier and requirement identifiers.
+- Passive descriptions appear beside the selection card. Active commands keep their hotkeys. The six landmark icons use simplified shading from the original illustrations.
+- Portuguese unit and building cards request the original five-shield flag. The override only targets this mod's private blueprints. Lobby and scoreboard flags remain tied to the English slot.
+- Palmela groups with Keeps, the Foundry with Siege Workshops, and Aveiro with Feitorias. Guimarães uses the Burgrave Palace selection shortcuts. Run `python -B tests/unit_selection.py` after generation to compare building and unit selection classes with the installed references.
 
 ## 0.9.1 changes
 

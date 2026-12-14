@@ -130,7 +130,7 @@ for age in range(2,5):
         for item in (actor,local[ref('sbps',key)]):
             assert not any('spearwall' in n.get('value','') or '_brace' in n.get('value','') for n in item.iter()),key
         looks=[canonical(x.get('value')) for x in ext(actor,'tier_ext').findall(".//instance_reference[@name='attachments']")]
-        assert looks==[f'tier{tier}_spearman_mal' for tier in range(age,5)],(key,looks)
+        assert looks==[f'spearman_{tier}_tem' for tier in range(age,5)],(key,looks)
         donor=load('ebps',f'unit_spearman_{age}_mal')
         expected=[v for v in combat_attachments(donor) if 'brace' not in v and 'spearwall' not in v]
         assert combat_attachments(actor)==expected,key
@@ -140,7 +140,7 @@ for age in range(2,5):
         assert label.get('mod')==GUID and label.get('value')!='0'
 schema=local[ref('statemodel_schema','pt_aveiro_schema')]
 assert {'landmark_active','total_resources_deposited','population_cap_increase'}<={v.get('value') for v in schema.iter('enum')}
-for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'grande_universite')]:
+for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'hohenzollern_castle')]:
     b=local[ref('ebps','pt_'+stem)]
     parent=b.find("instance_reference[@name='parent_pbg']").get('value')
     assert parent==resolve('ebps',f'building_wonder_age{age}'),stem
@@ -152,8 +152,9 @@ for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'grande_univers
     tiers=ext(b,'tier_ext').find("list[@name='tier_group_list']")
     assert tiers.get('overrideParent')=='True',stem
     art=tiers[0].find("group/instance_reference[@name='attachments']").get('value')
-    assert load('attachments',art).find("group//file[@name='stamp']").get('value')==rf'art\stamps\civ_french\fre_wonder_{model}',stem
-    assert ext(b,'building_presentation_ext').find("file[@name='construction_stamp']").get('value')==rf'art\stamps\scaffolding\french\fre_{model}',stem
+    civ,prefix=('french','fre') if stem=='palmela' else ('hre','hre')
+    assert load('attachments',art).find("group//file[@name='stamp']").get('value')==rf'art\stamps\civ_{civ}\{prefix}_wonder_{model}',stem
+    assert ext(b,'building_presentation_ext').find("file[@name='construction_stamp']").get('value')==rf'art\stamps\scaffolding\{civ}\{prefix}_{model}',stem
     construction=ext(b,'construction_ext')
     if construction is None:construction=ext(load('ebps',parent),'construction_ext')
     callback=construction.find(".//string[@name='while_construction_complete_entity_state_tree_ref']")
@@ -249,6 +250,13 @@ for stem,group in [('guimaraes','barracks'),('sintra','university'),('feitoria',
     ui=ext(local[ref('ebps','pt_'+stem)],'ui_ext')
     assert ui.find("string[@name='selection_group']").get('value')==group
     if stem=='sintra':
+        palace=local[ref('ebps','pt_sintra')]
+        assert ui.find("enum[@name='selection_method']").get('value')=='mesh_and_footprint'
+        assert ui.find("string[@name='selection_datatemplate']").get('value')=='ResearchSelectionDataTemplate'
+        assert [x.get('value') for x in ext(palace,'site_ext').find("group[@name='footprint_scale']")]==['8','8']
+        options=[x.get('value') for x in ext(palace,'upgrade_ext').iter('instance_reference') if x.get('name')=='upgrade']
+        assert len(set(options))==8
+        assert all(not load('upgrade',u).findall(".//enum[@value='emplacement_upgrade']") for u in options)
         for flag in ('ghost_enable','use_construction_range_on_selection'):
             assert ui.find(f"*[@name='{flag}']").get('value')==ext(load('ebps','building_wonder_age3'),'ui_ext').find(f"*[@name='{flag}']").get('value')
 for stem in ('guimaraes','capital'):
@@ -280,6 +288,16 @@ def check_key(row):
 def grid_position(item):
     pos=item.find("group[@name='ui_position']")
     return value(pos,'ui_position_row'),value(pos,'ui_position_column')
+for name in ('organ_gun','knight_of_christ'):
+    start=local[ref('ebps',f'pt_{name}_3')]
+    row=ext(start,'tier_ext').find(".//list[@name='tier_group']")[1]
+    if name=='organ_gun':
+        assert row.get('List.ListAction')=='Append'
+    else:
+        assert row.get('List.ParentItemID')=='-1047887819'
+    for field,cat in [('entity','ebps'),('squad','sbps')]:
+        assert row.find(f"instance_reference[@name='statetree_tier_pgb_upgrade_target_{field}']").get('value')==ref(cat,f'pt_{name}_4')
+    assert row.find("instance_reference[@name='statetree_tier_requirements_pbg']").get('value')==ref('upgrade',f'pt_upgrade_{name}_4')
 elite=local[ref('upgrade','pt_upgrade_organ_gun_4')].find('group')
 assert grid_position(elite)==(2,2)
 assert elite.find("instance_reference[@name='ui_menu']").get('value')==resolve('menu','building_siege_upgrade')
@@ -404,7 +422,7 @@ for name in TECH:
 for name,(column,active) in dict(vow_of_the_order=(1,True),anchored_broadside=(1,True),
         bell_of_the_feitoria=(2,True),healing_strike=(2,False),feitoria_influence=(3,False)).items():
     bag=local[ref('abilities','pt_'+name)].find('group')
-    assert (value(bag,'ui_position_row'),value(bag,'ui_position_column'))==(1,column)
+    assert (value(bag,'ui_position_row'),value(bag,'ui_position_column'))==((1,column) if active else (-1,-1))
     if active:
         check_key(bag)
         assert bag.find("enum[@name='ui_group_cast_type']").get('value')=='multi'
@@ -412,6 +430,26 @@ for name,(column,active) in dict(vow_of_the_order=(1,True),anchored_broadside=(1
     else:
         assert bag.find("enum[@name='activation']").get('value')=='always_on'
         assert value(bag,'range')==(8 if name=='healing_strike' else 24)
+cards={canonical(k):v.find('group') for k,v in local.items() if canonical(k).startswith('pt_info_')}
+assert len(cards)==17
+for name,card in cards.items():
+    assert grid_position(card)==(-1,-1) and card.find("enum[@name='activation']").get('value')=='always_on',name
+    assert card.find("bool[@name='ui_ability_can_display']").get('value')=='True'
+    assert not any(n.get('value') for n in card.iter() if n.get('name') in ('entity_tree','hotkey_binding','hotkey_name'))
+    for tag in ('screen_name','help_text'):
+        assert messages[card.find(f".//locstring[@name='{tag}']").get('value')]
+    icon=card.find(".//file[@name='icon_name']").get('value')
+    if not icon.startswith('races\\'):assert (ASSETS/'ui/icons'/(icon+'.png')).is_file(),icon
+assert grid_position(local[ref('abilities','pt_montante_passive')].find('group'))==(-1,-1)
+linked=set()
+for k,unit in local.items():
+    refs=[canonical(x.get('value')) for x in unit.iter('instance_reference') if x.get('name')=='ability' and canonical(x.get('value')) in cards]
+    assert len(set(refs))==len(refs),k
+    linked.update(refs)
+    if k.startswith('sbps\\') and any(canonical(k).replace('pt_reward_','pt_')==f'pt_{unit}_{age}' for unit in ROSTER for age in range(1,5)):
+        assert refs,k
+assert linked==set(cards)
+print('Verified 17 off-grid info cards, reward copies and passive slots.')
 sources=expected_blockers-{'pt_capital'}
 receivers={'pt_capital','pt_town_center','pt_dock','pt_house','pt_mill','pt_farm',
            'pt_lumber_camp','pt_mining_camp','pt_market','pt_monastery','pt_university',

@@ -3,6 +3,7 @@ import("cardinal.scar")
 import("gamemodes/standard_mode.scar")
 Core_RegisterModule("PortugueseMode")
 import("pt/catalog.scar")
+import("pt/flags.scar")
 import("pt/start.scar")
 import("pt/deliveries.scar")
 import("pt/economy.scar")
@@ -18,6 +19,12 @@ local function release(p)
     PT_EffectsCleanup(p)
     PT_EconCleanup(p)
     p.entities = {}
+end
+
+function PortugueseMode_FastTick()
+    if not PT_Match or PT_Match.ended then return end
+    PT_ExpireTimedEffects(World_GetGameTime())
+    PT_DeliveryTick()
 end
 
 function PortugueseMode_Tick()
@@ -36,7 +43,7 @@ function PortugueseMode_Tick()
     end
     if #PT_Match.players == 0 then
         Rule_Remove(PortugueseMode_Tick)
-        if Rule_Exists(PT_DeliveryTick) then Rule_Remove(PT_DeliveryTick) end
+        if Rule_Exists(PortugueseMode_FastTick) then Rule_Remove(PortugueseMode_FastTick) end
     end
 end
 
@@ -44,8 +51,8 @@ local function resume()
     if not PT_Match.ended and #PT_Match.players > 0 and not Rule_Exists(PortugueseMode_Tick) then
         Rule_AddInterval(PortugueseMode_Tick, 1)
     end
-    if not PT_Match.ended and #PT_Match.players > 0 and not Rule_Exists(PT_DeliveryTick) then
-        Rule_AddInterval(PT_DeliveryTick, 0.125)
+    if not PT_Match.ended and #PT_Match.players > 0 and not Rule_Exists(PortugueseMode_FastTick) then
+        Rule_AddInterval(PortugueseMode_FastTick, 0.125)
     end
 end
 
@@ -84,7 +91,7 @@ function PortugueseMode_PreGameOver()
     if not PT_Match or PT_Match.ended then return end
     PT_Match.ended = true
     if Rule_Exists(PortugueseMode_Tick) then Rule_Remove(PortugueseMode_Tick) end
-    if Rule_Exists(PT_DeliveryTick) then Rule_Remove(PT_DeliveryTick) end
+    if Rule_Exists(PortugueseMode_FastTick) then Rule_Remove(PortugueseMode_FastTick) end
     for _, p in ipairs(PT_Match.players) do release(p) end
     PT_Match.players = {}
 end

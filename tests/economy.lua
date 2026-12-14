@@ -66,7 +66,9 @@ function Player_RemoveUpgrade(_,key) upgrades[key]=false end
 function Player_GetUpgradeTimeCost(bp) return bp=="instant" and 0 or 30 end
 function Player_AddResource(who,key,amount) assert(who==owner);resources[key]=resources[key]+amount end
 function scartype(e) return type(e)=="table" and e.id and ST_ENTITY or nil end
-function BP_IsUpgradeOfType(bp) return bp=="age" end
+function BP_IsUpgradeOfType(bp,kind)
+    return (bp=="age" and kind=="wonder_age_upgrade") or (bp=="outpost" and kind=="emplacement_upgrade")
+end
 function BP_GetName(bp) return bp end
 function Rule_AddGlobalEvent(fn,event)
     assert(type(event)=="number" and event>=0 and event%1==0, "EventRule_AddEvent requires an unsigned integer")
@@ -259,7 +261,7 @@ assert(Entity_IsHardpointActive(salt,0) and book.applied==3)
 guardUnit.x,archer.x,mill.x=70,70,70
 tick()
 assert(not next(guardUnit.fx) and not next(archer.fx) and not next(mill.fx))
-for _,name in ipairs({"manual","age","instant"}) do
+for _,name in ipairs({"manual","age","instant","outpost"}) do
     local event={executer=site,upgrade=name}
     PT_EconResearchStart(event)
     PT_EconResearchComplete(event)
@@ -398,8 +400,13 @@ assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
 assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
 assert(second.fx.range_weapon_modifierhardpoint_08.amount==1.3)
 assert(not second.fx.damage_weapon_modifierhardpoint_02)
-assert(second.fx.range_weapon_modifierhardpoint_08.expires==time+10)
-tick(10)
+assert(not second.fx.range_weapon_modifierhardpoint_08.expires)
+time=time+9.875
+PT_ExpireBells(p,time)
+assert(second.fx.range_weapon_modifierhardpoint_08)
+time=time+0.125
+PT_ExpireBells(p,time)
+assert(not second.fx.sight_radius_modifier and not second.fx.damage_weapon_modifierhardpoint_01)
 assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_08)
 PT_EconCleanup(p)
 assert(not next(registered) and not PT_Match.dropListening)

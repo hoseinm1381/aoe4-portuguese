@@ -8,6 +8,7 @@ from units import _ext, _set
 # sets use base_horse_combined and the same left-palm shield socket. The two
 # cannoneer sets share the unit_handcannon_4 animator.
 LOOKS = {
+    "monteiro": {age: f"spearman_{age}_tem" for age in (2, 3, 4)},
     "ordenanca": {
         1: "tier1_spearman_sco",
         2: "tier2_spearman_sco",
@@ -54,7 +55,7 @@ def ordenanca():
 
 
 def monteiro():
-    # Keep the Donso body, spear, charge and javelin on their native rig.
+    # Keep the Donso rig and all three weapon wrappers intact.
     for age in (2, 3, 4):
         stem = f"pt_monteiro_{age}"
         for suffix, label in (("", "Spear"), ("_charge", "Spear"), ("_throw", "Javelin")):
@@ -104,6 +105,11 @@ def appearance():
                 rows = tier.find('.//list[@name="tier_group"]')
                 slot = rows[age - start].find('instance_reference[@name="attachments"]')
                 previous = list(_layout(slot.get("value")))
+                if unit == "monteiro":
+                    # The Templar light spearman supplies only a body mesh.
+                    # Drop the Donso shield without changing the throw animator.
+                    assert len(previous) == 2 and previous[1][1] == ("MetaRig_LArmPalmSocket",)
+                    previous = previous[:1]
                 if unit == "ordenanca":
                     # Strip only the Templar back shield from the body layout.
                     assert previous[1][1] == ("MetaRig_RibCage",)

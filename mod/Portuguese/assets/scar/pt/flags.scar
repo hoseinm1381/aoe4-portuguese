@@ -1,0 +1,14 @@
+-- Like MissionOMatic, register flags during script loading. Limit overrides to
+-- playable Portuguese cards, including free squads, without editing race UI.
+local flag = "images\\portuguese\\five_shields"
+if type(UI_OverrideUIProperty) == "function" then
+    for _, stem in ipairs(PT_Catalog.buildings) do
+        local key = PT_GUID .. stem
+        if EBP_Exists(key) then UI_OverrideUIProperty(BP_GetEntityBlueprint(key), "flag_icon", flag) end
+    end
+    for _, stem in ipairs(PT_Catalog.squads) do
+        local key = PT_GUID .. stem
+        if SBP_Exists(key) then UI_OverrideUIProperty(BP_GetSquadBlueprint(key), "flag_icon", flag) end
+        if EBP_Exists(key) then UI_OverrideUIProperty(BP_GetEntityBlueprint(key), "flag_icon", flag) end
+    end
+end

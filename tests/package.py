@@ -41,6 +41,7 @@ for path in (A/'ui/icons').rglob('*.png'):
     key=path.relative_to(A).with_suffix('.rrtex').as_posix().lower()
     assert key in members,key
 for key in ('mod.bin','scar/winconditions/portuguese.bin','en/en.ucs','es/es.ucs'):assert key in members,key
+assert 'ui/images/portuguese/five_shields.rrtex' in members
 def contains(block,text):
     return any(text.encode(enc) in block for enc in ('utf-8','utf-16le'))
 mode=members['scar/winconditions/portuguese.bin']
@@ -70,7 +71,7 @@ for field in ('pt_reward_ordenanca_3','upgrade_keep_springald','upgrade_keep_can
 for stem,model in [('frontier_rider_2','tier2_cavalry_horseman_nrm'),('knight_of_christ_3','knight_templar_3_tem'),
                    ('ordenanca_3','earlsguard_3_lan'),('ordenanca_4','earlsguard_4_lan'),
                    ('knight_of_christ_4','tier1_templar_master_cru'),('espingardeiro_4','tier4_handcannon_hre'),
-                   *[(f'monteiro_{age}',f'tier{age}_spearman_mal') for age in (2,3,4)]]:
+                   *[(f'monteiro_{age}',f'spearman_{age}_tem') for age in (2,3,4)]]:
     for prefix in ('pt_', 'pt_reward_'):
         key='attrib/ebps/portuguese/'+prefix+stem+'.rgd'
         assert contains(members[key],model),key
@@ -96,6 +97,10 @@ for age in range(1,5):
         assert contains(members[f'attrib/ebps/portuguese/{prefix}ordenanca_{age}.rgd'],'wpn_melee_manatarms_lochaber_axe_sco')
 assert contains(members['attrib/ebps/portuguese/pt_dock.rgd'],'pt_fishing_boats')
 assert contains(members['en/en.ucs'],'Atlantic Mariners')
+assert contains(members['attrib/ebps/portuguese/pt_sintra.rgd'],'hohenzollern')
+assert contains(members['attrib/ebps/portuguese/pt_organ_gun_3.rgd'],'pt_upgrade_organ_gun_4')
+assert sum(k.startswith('attrib/abilities/portuguese/pt_info_') for k in members)==17
+assert contains(members['attrib/sbps/portuguese/pt_reward_monteiro_3.rgd'],'pt_info_monteiro')
 assert contains(members['attrib/ebps/portuguese/pt_naval_combat_ship_3.rgd'],'tier3_naval_combat_ship_hre')
 assert not any('pt_monteiro_dagger' in k or 'pt_wpn_range_naval_springald_' in k for k in members)
 naval=members['attrib/upgrade/portuguese/pt_nau_broadsides.rgd']
