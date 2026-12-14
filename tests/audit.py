@@ -58,5 +58,16 @@ for name in ('feitoria','aveiro'):
     assert {'pt_capital','pt_feitoria','pt_aveiro'}<=blockers
 for name in ('mill','mining_camp','lumber_camp'):
     assert ext(local[ref('ebps','pt_'+name)],'cost_ext') is None
+montante=local[ref('upgrade','pt_montante')]
+slots=montante.findall(".//group[@name='ui_position']")
+assert slots and all((value(slot,'ui_position_row'),value(slot,'ui_position_column'))==(3,2) for slot in slots)
+for producer in ('barracks','guimaraes'):
+    building=local[ref('ebps','pt_'+producer)]
+    assert any(node.get('value')==ref('upgrade','pt_montante') for node in building.iter('instance_reference'))
+    for age in (3,4):
+        squad=ref('sbps','pt_manatarms_'+str(age))
+        spawn=next(row for row in building.findall(".//group[@name='spawn_item']") if row.find("instance_reference[@name='squad']").get('value')==squad)
+        assert value(spawn.find("group[@name='ui_position']"),'ui_position_column')==2
+print('Montante verified under Man-at-Arms in both Barracks and Guimaraes Armory')
 print('Checked',len(local),'local instances and',len(parents),'official ancestors, prices, ages, gates and landmark state.')
 

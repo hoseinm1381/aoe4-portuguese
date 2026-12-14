@@ -297,8 +297,8 @@ local panel = [[
         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,357"
         Background="#EF102436" BorderBrush="#B19B6D" BorderThickness="1" Padding="12,6">
     <StackPanel>
-        <TextBlock Foreground="#FFE0A1" FontSize="16" Text="{Binding rate}"/>
-        <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding defenses}"/>
+        <TextBlock Foreground="#FFE0A1" FontSize="16" Text="{Binding [rate]}"/>
+        <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding [defenses]}"/>
     </StackPanel>
 </Border>]]
 
@@ -313,8 +313,8 @@ local function show(p, sites)
     for _, site in ipairs(sites) do
         if Misc_IsEntitySelected(site.e) and (p.player == viewer or Player_CanSeeEntity(viewer, site.e)) then
             hudOwner = p.player
-            local rate = Loc_GetString("$" .. PT_GUID .. "9809") .. string.format("   +%.3f / %.3f per min", site.book.rate, site.book.limit)
-            local info = Loc_GetString("$" .. PT_GUID .. "9810") .. "   " .. site.book.tier .. "/3"
+            local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9809")) .. string.format("   +%.3f / %.3f per min", site.book.rate, site.book.limit)
+            local info = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9810")) .. "   " .. site.book.tier .. "/3"
             if not hud then
                 hud = {rate = rate, defenses = info}
                 UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,

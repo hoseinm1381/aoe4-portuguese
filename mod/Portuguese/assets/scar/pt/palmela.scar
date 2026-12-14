@@ -47,9 +47,9 @@ local function show(p, active, blocked)
     if first then
         panel = {choose = UI_CreateCommand("PortugueseMode_PalmelaClick"), tip = loc(9807)}
     end
-    local title = loc(9801) .. string.format("   %d / %d", math.floor(state.value / 10), unit.cost / 10)
-    local label = loc(unit.label) .. "  >"
-    if blocked then title = title .. "   " .. loc(9808) end
+    local title = Loc_ToAnsi(loc(9801)) .. string.format("   %d / %d", math.floor(state.value / 10), unit.cost / 10)
+    local label = Loc_ToAnsi(loc(unit.label)) .. "  >"
+    if blocked then title = title .. "   " .. Loc_ToAnsi(loc(9808)) end
     if panel.title == title and panel.unit == label then return end
     panel.title, panel.unit = title, label
     panel.width = math.min(187, 187 * state.value / unit.cost)

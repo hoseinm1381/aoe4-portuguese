@@ -1,8 +1,14 @@
 # Portuguese for Age of Empires IV
 
-**0.8.0 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match. In-game testing is pending.
+**0.8.1 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match. In-game testing is pending.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.8.1 changes
+
+- Convert localized labels to Lua strings before combining them with Feitoria income, arrow counts, or Palmela rewards. This fixes the reported fatal error on Feitoria selection in 0.8.0.
+- Place Montante in row 3, column 2 under Man-at-Arms at both the Barracks and Guimarães Armory.
+- Retest by selecting a completed Feitoria, delivering resources and switching selection. Check Palmela at full population in the Castle Age.
 
 ## Build from source
 
@@ -19,7 +25,7 @@ python -B tests/package.py
 
 The Python generators read the locally installed ReferenceAttributes archive and regenerate editable XML under the mod's attrib/instances directory. Change the generators for persistent tuning edits. Keep existing keys in tools/ids.json stable across updates. The build writes a single playable archive under `output/editor-build/extension/Portuguese/Portuguese.sga`. No Garrison installation is needed.
 
-For the deterministic economy tests run `lua tests/economy.lua` from this directory. The archive audit compares every packaged SCAR file to its source and checks compiled paths. It cannot establish what happens in a live match.
+For the deterministic economy tests run `lua tests/economy.lua` and `lua tests/palmela_ui.lua` from this directory. The archive audit compares every packaged SCAR file to its source and checks compiled paths. It cannot establish what happens in a live match.
 
 ## Playtest coverage
 

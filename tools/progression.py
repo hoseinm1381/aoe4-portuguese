@@ -43,7 +43,7 @@ def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,
 def technologies():
     for key,(title,producer,age,f,w,g,desc) in T.items():
         slot={'aljubarrota_marksmen':1,'ordenanca_drill':2,'feitoria_trade_routes':3,'royal_charters':4,
-              'montante':4,'light_cavalry_charter':4,'nau_broadsides':5}[key]
+              'montante':2,'light_cavalry_charter':4,'nau_broadsides':5}[key]
         research(key,age,(f,w,g),60,title,'Unique Technology',desc,'technology\\pt_'+key,producer,3,slot)
     for name in ['ordenanca_ready','cap_reached']:
         donor='upgrade_outpost_arrowslits' if name=='ordenanca_ready' else 'upgrade_unit_archer_3'

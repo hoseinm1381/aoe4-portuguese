@@ -47,7 +47,13 @@ function Rule_AddGlobalEvent(fn,event) assert(not registered[fn]);registered[fn]
 function Rule_RemoveGlobalEvent(fn) assert(registered[fn]);registered[fn]=nil end
 function Game_GetLocalPlayer() return owner end
 function Misc_IsEntitySelected(e) return e.selected end
-function Loc_GetString(s) return s end
+-- Match the game's opaque utf8_mt values. Direct concatenation must fail.
+local localized = {__concat=function() error("attempt to concatenate a utf8_mt value") end}
+function Loc_GetString(s) return setmetatable({key=s}, localized) end
+function Loc_ToAnsi(s)
+    assert(getmetatable(s)==localized)
+    return assert(({["pt:9809"]="Feitoria",["pt:9810"]="Arrows"})[s.key:sub(2)])
+end
 function UI_CreateDataContext(data) return data end
 function UI_AddChild(_,_,_,config) assert(not ui);ui=config.DataContext end
 function UI_SetDataContext(_,ctx) ui=ctx end
@@ -91,6 +97,7 @@ tick(60)
 PT_EconTick(p,time)
 local book=p.econ.books[site.id]
 assert(book.base==20 and ui.rate:find("20.00",1,true))
+assert(ui.rate:find("Feitoria",1,true) and ui.defenses:find("Arrows",1,true))
 assert(resources.gold==10 and resources.food==5 and resources.wood==5)
 -- Enemy readers need both live selection and vision, with no simulation writes.
 local observer, visible = {}, false
