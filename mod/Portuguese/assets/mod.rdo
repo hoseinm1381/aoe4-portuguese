@@ -1,0 +1,24 @@
+<DataWarehouse>
+	<DataObject Name="Portuguese" Type="Mod" Id="4842109232007276992" Version="1">
+		<DataProperty Name="m_description" Type="Object">
+			<DataValue Name="util::ReflectLocString">4956807026531569985</DataValue>
+			<DataObject Name="" Type="util::ReflectLocString" Id="4956807026531569985" OwnerId="4842109232007276992">
+				<DataProperty Name="m_modPart0" Type="UInt32" Value="755529361" />
+				<DataProperty Name="m_modPart1" Type="UInt32" Value="1158133422" />
+				<DataProperty Name="m_modPart2" Type="UInt32" Value="874999722" />
+				<DataProperty Name="m_modPart3" Type="UInt32" Value="400888765" />
+				<DataProperty Name="m_locStringKey" Type="Int32" Value="2" />
+			</DataObject>
+		</DataProperty>
+		<DataProperty Name="m_name" Type="Object">
+			<DataValue Name="util::ReflectLocString">5607510030694286081</DataValue>
+			<DataObject Name="" Type="util::ReflectLocString" Id="5607510030694286081" OwnerId="4842109232007276992">
+				<DataProperty Name="m_modPart0" Type="UInt32" Value="755529361" />
+				<DataProperty Name="m_modPart1" Type="UInt32" Value="1158133422" />
+				<DataProperty Name="m_modPart2" Type="UInt32" Value="874999722" />
+				<DataProperty Name="m_modPart3" Type="UInt32" Value="400888765" />
+				<DataProperty Name="m_locStringKey" Type="Int32" Value="1" />
+			</DataObject>
+		</DataProperty>
+	</DataObject>
+</DataWarehouse>

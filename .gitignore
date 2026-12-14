@@ -1,0 +1,16 @@
+/archive/
+.codegraph/
+/assets/infographic/*
+!/assets/infographic/icons/
+**/__pycache__/
+*.pyc
+**/.aoe4/
+**/cache/
+*.sga
+*.tmp
+*.bak
+*.log
+*.zip
+/output/
+/work/
+workspace.local.json
