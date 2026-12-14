@@ -1,5 +1,28 @@
 # Portuguese for Age of Empires IV
 
-Standard game mode with bundled tuning. Choose English as a human player to play Portuguese. English AI keeps its own roster. In development, pending in-game testing.
+**0.8.0 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match. In-game testing is pending.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## Build from source
+
+Use Windows, Python 3.12 with Pillow and Brotli, and an installed AoE IV Content Editor. Set `AOE4_EDITOR_ROOT` to the installation folder containing EssenceEditor.exe and cardinal/archives. Run from the repository root.
+
+```powershell
+python -B tools/icons.py
+python -B tools/generate.py
+python -B tests/check_icons.py
+python -B tests/audit.py
+./tools/build.ps1 -EditorRoot $env:AOE4_EDITOR_ROOT
+python -B tests/package.py
+```
+
+The Python generators read the locally installed ReferenceAttributes archive and regenerate editable XML under the mod's attrib/instances directory. Change the generators for persistent tuning edits. Keep existing keys in tools/ids.json stable across updates. The build writes a single playable archive under `output/editor-build/extension/Portuguese/Portuguese.sga`. No Garrison installation is needed.
+
+For the deterministic economy tests run `lua tests/economy.lua` from this directory. The archive audit compares every packaged SCAR file to its source and checks compiled paths. It cannot establish what happens in a live match.
+
+## Playtest coverage
+
+See the [Persian playtest checklist](tests/PLAYTEST_FA.md). Priorities include human and AI English in the same lobby, all three landmark pairs, naval production, population limits, simultaneous Ordenança queues, income while selected under shared vision, and multiplayer synchronization. The game uses English text, including in the template's Spanish fallback table.
+
+This build uses native models and Portuguese icons. The independent Garrison port follows acceptance of the Standard version.
