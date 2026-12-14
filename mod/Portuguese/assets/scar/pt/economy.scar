@@ -291,7 +291,7 @@ local function auras(p, sites)
     p.econ.auras = current
 end
 
-local hudName, hud = "PortugueseFeitoriaHUD", nil
+local hudName, hud, hudOwner = "PortugueseFeitoriaHUD", nil, nil
 local panel = [[
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,357"
@@ -304,14 +304,16 @@ local panel = [[
 
 local function hide()
     if hud then UI_Remove(hudName) end
-    hud = nil
+    hud, hudOwner = nil, nil
 end
 
 local function show(p, sites)
-    if p.player ~= Game_GetLocalPlayer() then return end
+    local viewer = Game_GetLocalPlayer()
+    if not viewer then hide() return end
     for _, site in ipairs(sites) do
-        if Misc_IsEntitySelected(site.e) then
-            local rate = Loc_GetString("$" .. PT_GUID .. "9809") .. string.format("   +%.2f/min", site.book.rate)
+        if Misc_IsEntitySelected(site.e) and (p.player == viewer or Player_CanSeeEntity(viewer, site.e)) then
+            hudOwner = p.player
+            local rate = Loc_GetString("$" .. PT_GUID .. "9809") .. string.format("   +%.3f / %.3f per min", site.book.rate, site.book.limit)
             local info = Loc_GetString("$" .. PT_GUID .. "9810") .. "   " .. site.book.tier .. "/3"
             if not hud then
                 hud = {rate = rate, defenses = info}
@@ -324,11 +326,11 @@ local function show(p, sites)
             return
         end
     end
-    hide()
+    if hudOwner == p.player then hide() end
 end
 
 function PT_EconRestore()
-    hud = nil
+    hud, hudOwner = nil, nil
 end
 
 function PT_EconInit(p)
@@ -355,6 +357,7 @@ function PT_EconTick(p, now)
         -- after a building is lost and pay out exact 2:1:1 bundles.
         local units = book.base * 2 * percent
         book.rate = units / 200
+        book.limit = 1.5 * percent
         state.balance = state.balance + units
     end
     local share = math.floor(state.balance / 48000)
@@ -375,7 +378,7 @@ function PT_EconCleanup(p)
         if Entity_IsValid(id) then Modifier_Remove(fx.handles) end
     end
     p.econ = nil
-    if p.player == Game_GetLocalPlayer() then hide() end
+    if hudOwner == p.player then hide() end
     for _, other in ipairs(PT_Match.players) do
         if other.econ then return end
     end

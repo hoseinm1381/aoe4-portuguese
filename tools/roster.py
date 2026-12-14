@@ -15,8 +15,8 @@ BUILDINGS = dict(
     tower='defense_tower', palisade='defense_palisade', palisade_gate='defense_palisade_gate',
     palisade_bastion='defense_palisade_bastion',
     aveiro='landmark_age1_chamber_of_commerce', guimaraes='landmark_age1_casernes_centrales',
-    alcobaca='landmark_age2_guild_hall', palmela='landmark_age2_la_chateau_rouge',
-    foundry='landmark_age3_ecole_de_poudre_a_canon', sintra='landmark_age3_le_grande_university',
+    alcobaca='landmark_age2_guild_hall', palmela='landmark_age3_le_grande_university',
+    foundry='landmark_age3_ecole_de_poudre_a_canon', sintra='landmark_age2_la_chateau_rouge',
     batalha='wonder_age4_la_grande_cathedral')
 ROLES = dict(aveiro='feitoria',guimaraes='barracks',alcobaca='monastery',palmela='keep',
              foundry='workshop',sintra='university')
@@ -70,7 +70,7 @@ def remap():
                 node.set('overrideParent','True')
             if '\\portuguese\\' in target:
                 node.set('mod',GUID)
-            if target=='racebps\\french' and node.get('name') in ('race_type','squad_race_type','race'):
+            if target.startswith('racebps\\') and node.get('name') in ('race_type','squad_race_type','race'):
                 node.set('value','racebps\\english')
 
 def catalog():
