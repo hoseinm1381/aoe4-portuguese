@@ -105,6 +105,15 @@ def artwork(slug, category):
 def check_image(image, icon):
     # Compare artwork separately from the age marks to catch swapped unit portraits.
     category, slug = icon.split('/pt_')
+    if category == 'technology' and slug.startswith('upgrade_'):
+        age = int(slug[-1])
+        bars = [image.getpixel((50 + 12 * k, 8))[0] > 180 for k in range(4)]
+        check(bars == [k < age for k in range(4)], f'{icon}: incorrect upgrade tier')
+        check(image.getpixel((13, 9))[0] > 180 and image.getpixel((7, 15))[0] > 180,
+              f'{icon}: missing upgrade arrow')
+        body = image.crop((0, 20, 96, 96)).getchannel('A').point(lambda a: 255 if a > 200 else 0)
+        check(body.histogram()[255] > 1200, f'{icon}: missing upgrade emblem')
+        return
     unit = category == 'unit'
     expected = artwork(slug.rsplit('_', 1)[0] if unit else slug, category)
     x = (96 - expected.width) // 2
@@ -159,7 +168,8 @@ def ui(kind, name, title, icon):
 def register(building, row, family):
     position = tuple(next(iter(values(row, f'ui_position_{axis}')), '') for axis in ('row', 'column'))
     check(all(n.isdigit() and int(n) > 0 for n in position), f'{building} {family}: bad position {position}')
-    old = slots.setdefault((building, position), family)
+    menu = next(iter(values(row,'ui_menu')), '')
+    old = slots.setdefault((building, menu, position), family)
     check(old == family, f'{building} {position}: {old} overlaps {family}')
 
 
@@ -211,7 +221,8 @@ def check_unit(key, title, first, last, producers):
         check(sorted(requirements(squad)) == sorted(expected), f'{name}: wrong tier or training gates')
         if prefix:
             prior = f'upgrade_{key}_{age - 1}' if age > first + 1 else None
-            research('upgrade_' + name, prefix + title, icon, age, producers, 'upgrade_' + key, prior)
+            research('upgrade_' + name, prefix + title, 'technology/pt_upgrade_' + name,
+                     age, producers, 'upgrade_' + key, prior)
         for producer in producers:
             rows = load('ebps', producer).findall(".//list[@name='spawn_items']/*")
             matches = [r for r in rows if reference('sbps', name) in values(r, 'squad')]
@@ -269,8 +280,10 @@ if __name__ == '__main__':
     for key, unit in UNITS.items():
         check_unit(key, *unit)
     actual = {f.relative_to(ICONS).as_posix() for f in ICONS.rglob('*.png')}
-    check(len(icons) == 35 and icons == actual, f'Unexpected icon difference: {actual ^ icons}')
+    check(len(icons) == 42 and icons == actual, f'Unexpected icon difference: {actual ^ icons}')
+    upgrades = {p.read_bytes() for p in (ICONS / 'technology').glob('pt_upgrade_*.png')}
+    check(len(upgrades) == 7, 'Expected seven distinct upgrade emblems')
     if issues:
         raise SystemExit('\n'.join(issues))
-    print('PASS: 35 icons, 17 unit tiers, 7 tier upgrades, 7 technologies, 8 buildings, 3 abilities')
+    print('PASS: 42 icons, 17 unit tiers, 7 tier upgrades, 7 technologies, 8 buildings, 3 abilities')
     print('Checked menu links, requirements, squad composition, transitions and both locdb files.')

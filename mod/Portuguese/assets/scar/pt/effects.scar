@@ -108,7 +108,17 @@ local function drill(p, handles)
     end
 end
 
-local infantry = {"spearman_1", "spearman_2", "spearman_3", "spearman_4",
+local function montante(p, handles)
+    -- The torch shares a hardpoint with the sword. Target only the sword blueprints.
+    for _, tier in ipairs({"3", "4"}) do
+        for _, suffix in ipairs({"", "_charge"}) do
+            local bp = BP_GetWeaponBlueprint(PT_GUID .. "pt_montante_" .. tier .. suffix)
+            apply(p, handles, MAT_WeaponType, bp, "damage_weapon_modifier", MUT_Addition, 3)
+        end
+    end
+end
+
+local infantry = {"spearman_1", "spearman_2", "spearman_3", "spearman_4", "montante_3", "montante_4",
                   "manatarms_3", "manatarms_4", "monteiro_2", "monteiro_3", "monteiro_4"}
 local siege = {"workshop_ram_3", "springald_3", "mangonel_3", "trebuchet_4_cw",
                "bombard_4", "organ_gun_3", "organ_gun_4"}
@@ -130,7 +140,8 @@ local function foundry(p, handles)
     end
 end
 
-local bonuses = {armory = armory, foundry = foundry, charter = charter, drill = drill, discovery = discovery}
+local bonuses = {armory = armory, foundry = foundry, charter = charter, drill = drill, discovery = discovery,
+                 montante = montante}
 
 local function toggle(p, key, enabled)
     local groups = p.effects.groups
@@ -184,6 +195,7 @@ function PT_EffectsTick(p, now)
     toggle(p, "foundry", ready.pt_foundry)
     toggle(p, "charter", PT_Has(p, "light_cavalry_charter"))
     toggle(p, "drill", PT_Has(p, "ordenanca_drill"))
+    toggle(p, "montante", PT_Has(p, "montante"))
     PT_CombatTick(p, now)
 end
 
@@ -197,7 +209,7 @@ function PT_EffectsCleanup(p)
         if Entity_IsValid(id) then Rule_RemoveEntityEvent(PT_BuildingAbility, Entity_FromID(id)) end
     end
     PT_CombatCleanup(p)
-    for _, key in ipairs({"armory", "foundry", "charter", "drill", "discovery"}) do
+    for _, key in ipairs({"armory", "foundry", "charter", "drill", "discovery", "montante"}) do
         toggle(p, key, false)
     end
     p.effects = nil

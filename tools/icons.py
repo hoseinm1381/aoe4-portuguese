@@ -1,5 +1,6 @@
 """Build Portuguese UI icons from the original infographic PNGs with Pillow."""
 
+from math import cos, sin, tau
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
@@ -100,13 +101,156 @@ def build(category, slug, ages=(None,)):
         yield path
 
 
+def upgrade_icon(unit, age):
+    """Original, supersampled equipment emblems with a common tier marker."""
+    scale = 5
+    layer = Image.new("RGBA", (96 * scale, 96 * scale))
+    draw = ImageDraw.Draw(layer)
+    ink, bronze, amber, gold, light, gleam = (
+        "#382014", "#90532c", "#c5894a", "#eab971", "#ffdda0", "#fff3cf")
+
+    def coords(points):
+        return [(round(x * scale), round(y * scale)) for x, y in points]
+
+    def line(color, width, *points):
+        draw.line(coords(points), color, round(width * scale), joint="curve")
+
+    def shape(color, *points, edge=True):
+        draw.polygon(coords(points), color)
+        if edge:
+            line(ink, 1.6, *points, points[0])
+
+    def oval(color, x, y, w, h, border=ink, width=1.6):
+        draw.ellipse(coords([(x-w, y-h), (x+w, y+h)]), color, border, round(width*scale))
+
+    def stud(x, y, r=3):
+        oval(gold, x, y, r, r, ink, 1.1)
+        oval(gleam, x-.25*r, y-.3*r, r*.4, r*.35, None)
+
+    def cross(x, y):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            shape(ink, (x, y), (x+dx*8-dy*4, y+dy*8+dx*4),
+                  (x+dx*8+dy*4, y+dy*8-dx*4), edge=False)
+            line(light, 1.3, (x, y), (x+dx*6, y+dy*6))
+
+    # Tier indicator is independent of the emblem, just like the age bars.
+    shape(gold, (3, 17), (13, 4), (23, 17))
+    shape(gleam, (5, 16), (13, 6), (19, 13), (13, 10), edge=False)
+    if unit == "frontier-rider":
+        # Leather strap, fluted stirrup and a broad footplate.
+        shape(bronze, (36, 18), (60, 18), (59, 38), (37, 38))
+        line(gold, 3, (40, 19), (41, 36))
+        line(amber, 2, (56, 19), (55, 36))
+        oval(gold, 48, 36, 16, 8)
+        oval(ink, 48, 36, 11, 3)
+        for side in (-1, 1):
+            curve = [(48 + side*x, y) for x, y in ((9, 39), (21, 47), (28, 59), (30, 78))]
+            line(ink, 13, *curve)
+            line(amber, 9.5, *curve)
+            line(light, 4, *((x-2, y) for x, y in curve))
+            stud(48+side*24, 53)
+        shape(gold, (12, 73), (84, 73), (78, 84), (18, 84))
+        line(gleam, 2, (15, 75), (81, 75))
+        for x in range(24, 75, 8):
+            line(bronze, 2.6, (x, 78), (x-2, 82))
+        if age == 4:
+            shape(light, (34, 36), (48, 29), (62, 36), (59, 52), (48, 61), (37, 52))
+            cross(48, 44)
+        else:
+            stud(48, 25, 4)
+    elif unit == "monteiro":
+        # The hunter's curved horn, suspended from a braided cord.
+        cord = [(20, 54), (20, 36), (29, 24), (43, 21), (58, 27), (70, 46)]
+        for color, width in ((ink, 7), (gold, 4), (light, 1)):
+            line(color, width, *cord)
+        shape(amber, (11, 43), (18, 41), (28, 59), (40, 63), (50, 57),
+              (59, 37), (84, 62), (68, 75), (53, 82), (34, 80), (21, 70), (14, 54))
+        shape(light, (17, 44), (27, 60), (40, 65), (52, 59), (60, 41),
+              (69, 51), (55, 67), (39, 70), (25, 64), edge=False)
+        line(bronze, 3, (25, 70), (37, 77), (53, 78), (68, 70))
+        shape(gold, (53, 32), (61, 26), (89, 57), (84, 65))
+        line(gleam, 3, (58, 31), (85, 60))
+        shape(light, (8, 41), (19, 36), (22, 43), (11, 48))
+        for x, y in ((24, 57), (51, 61)):
+            line(ink, 7, (x, y), (x-5 if x==24 else x+10, y+11))
+            line(gold, 4, (x, y), (x-5 if x==24 else x+10, y+11))
+        if age == 4:
+            oval(gold, 39, 46, 12, 12)
+            cross(39, 46)
+            stud(39, 69, 5)
+    elif unit == "knight-of-christ":
+        # Visored helm with an Order cross and layered neck plates.
+        shape(amber, (26, 52), (21, 39), (27, 27), (41, 19), (57, 19),
+              (71, 27), (74, 40), (68, 65), (73, 78), (43, 85), (14, 74), (26, 64))
+        shape(light, (24, 39), (29, 28), (43, 21), (57, 21), (64, 25),
+              (48, 27), (39, 42), edge=False)
+        shape(gold, (21, 36), (54, 41), (79, 35), (77, 42), (55, 49), (22, 43))
+        shape(ink, (36, 44), (55, 48), (77, 42), (75, 49), (54, 56), (39, 52))
+        shape(gold, (32, 45), (54, 54), (79, 48), (69, 69), (52, 76), (33, 65))
+        shape(light, (34, 47), (53, 55), (51, 73), (35, 64), edge=False)
+        cross(43, 60)
+        for x in (58, 63, 68):
+            line(ink, 2, (x, 57), (x-2, 66))
+        stud(29, 43, 5)
+        line(light, 2, (20, 74), (42, 81), (70, 74))
+    elif unit == "espingardeiro":
+        # Slashed beret with a sweeping feather and a jeweled clasp.
+        shape(gold, (13, 62), (11, 51), (23, 43), (42, 41), (64, 46), (82, 57),
+              (84, 68), (73, 77), (49, 72), (24, 72))
+        for x in (18, 33, 48, 63):
+            shape(bronze, (x, 61), (x+1, 51), (x+8, 47 if x<48 else 54),
+                  (x+5, 56), (x+8, 66), edge=False)
+            line(gleam, 2, (x+8, 52), (x+7, 57), (x+11, 65))
+        shape(amber, (21, 63), (53, 65), (77, 72), (71, 83), (45, 77), (20, 75))
+        line(light, 2, (23, 66), (52, 68), (73, 74))
+        shape(light, (39, 62), (41, 42), (49, 30), (51, 37), (55, 25),
+              (70, 18), (87, 19), (77, 27), (73, 36), (62, 40), (69, 41), (58, 49))
+        line(bronze, 2, (38, 63), (58, 36), (79, 22))
+        oval(gold, 37, 63, 10, 10)
+        cross(37, 63)
+    elif unit == "organ-gun":
+        # Brass-bound spoke wheel.
+        oval(None, 51, 54, 34, 34, ink, 11)
+        oval(None, 51, 54, 32, 32, bronze, 7)
+        for i in range(10):
+            dx, dy = cos(i*tau/10), sin(i*tau/10)
+            end = (47+27*dx, 50+27*dy)
+            line(ink, 8, (47, 50), end)
+            line(gold, 5, (47, 50), end)
+            line(gleam, 1.3, (46, 49), (end[0]-1, end[1]-1))
+        oval(None, 47, 50, 34, 34, ink, 11)
+        oval(None, 47, 50, 32, 32, gold, 7)
+        oval(None, 47, 50, 31, 31, gleam, 1.4)
+        for i in range(10):
+            stud(47+28*cos(i*tau/10), 50+28*sin(i*tau/10), 2.4)
+        oval(amber, 47, 50, 12, 12)
+        stud(45, 48, 8)
+    else:
+        raise ValueError(unit)
+    emblem = layer.resize((96, 96), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", emblem.size)
+    shadow = Image.new("L", emblem.size)
+    shadow.paste(emblem.getchannel("A"), (1, 2))
+    canvas.putalpha(shadow.filter(ImageFilter.GaussianBlur(1.5)))
+    canvas.alpha_composite(emblem)
+    draw_age(canvas, age)
+    return canvas
+
+
 def main():
     paths = [path for slug, ages in UNIT_AGES.items() for path in build("unit", slug, ages)]
     for category, slugs in OTHER.items():
         for slug in slugs:
             paths.extend(build(category, slug))
-    if len(set(paths)) != 35:
-        raise ValueError("Expected 35 distinct icon paths")
+    for slug, ages in UNIT_AGES.items():
+        if slug == "ordenanca":
+            continue
+        for age in ages[1:]:
+            path = DEST / "technology" / f"pt_upgrade_{slug.replace('-', '_')}_{age}.png"
+            upgrade_icon(slug, age).save(path)
+            paths.append(path)
+    if len(set(paths)) != 42:
+        raise ValueError("Expected 42 distinct icon paths")
     print(f"Verified {len(paths)} Portuguese icons under {DEST}")
 
 

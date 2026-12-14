@@ -11,7 +11,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 125,,,,,,Ordenança Drill
 126,,,,,,Traders and Trade Ships move 5% faster for each completed Feitoria.
 127,,,,,,Feitoria Trade Routes
-128,,,,,,Men-at-Arms gain 3 damage and strike additional enemies in a small area.
+128,,,,,,Equip Men-at-Arms with greatswords that deal +3 melee damage and strike nearby enemies for reduced damage.
 129,,,,,,Montante
 130,,,,,,Increases the Feitoria build limit by 2.
 131,,,,,,Royal Charters
@@ -41,50 +41,53 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 155,,,,,,"For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%."
 156,,,,,,"Each successful melee strike restores 1 Health to all friendly land units within 2 tiles, including workers and siege engines. Does not heal this Knight. Vow of the Order doubles the healing."
 157,,,,,,Healing Strike
-158,,,,,,Heavy Melee Infantry
-159,,,,,,Defends Feitorias. Costs 12 base income per minute from this building. Advances automatically each Age.\r\n+ Braces against cavalry\r\n+ Gains 4 damage and 1 melee and ranged armor within 6 tiles of a Feitoria
-160,,,,,,Light Ranged Cavalry
-161,,,,,,Mounted skirmisher armed with javelins.\r\n+ Strong against ranged units\r\n- Vulnerable to spearmen
-162,,,,,,Light Melee Infantry
-163,,,,,,Fast infantry that opens combat with a javelin. The throw slows its target by 15% for 3 seconds.\r\n+ Bonus javelin damage against cavalry\r\n- No armor
-164,,,,,,Heavy Melee Cavalry
-165,,,,,,Fast knight that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n- Countered by spearmen and crossbowmen
-166,,,,,,Light Ranged Gunpowder Infantry
-167,,,,,,Mobile gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n- No armor
-168,,,,,,Gunpowder Siege Engine
-169,,,,,,Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n- Short range
-170,,,,,,Organ Gun
-171,,,,,,Gunpowder Warship
-172,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings
-173,,,,,,War Nau
-174,,,,,,"Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters."
-175,,,,,,Must be at least 8 tiles from your Capital Town Center.
-176,,,,,,Must be at least 8 tiles from your Feitoria.
-177,,,,,,Must be at least 8 tiles from your Aveiro Saltworks.
-178,,,,,,"Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age."
-179,,,,,,Economic Building
-180,,,,,,Feudal Age Landmark
-181,,,,,,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
-182,,,,,,Guimarães Armory
-183,,,,,,Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.
-184,,,,,,Alcobaça Monastery
-185,,,,,,Castle Age Landmark
-186,,,,,,Palmela Castle
-187,,,,,,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.
-188,,,,,,Portas da Cruz Foundry
-189,,,,,,Imperial Age Landmark
-190,,,,,,Sintra Palace
-191,,,,,,Build and defend this Wonder to win when Wonder Victory is enabled.
-192,,,,,,Batalha Monastery
-193,,,,,,Select Frontier Rider as the next Reconquista reward. Accumulated points are kept.
-194,,,,,,Select Monteiro as the next Reconquista reward. Accumulated points are kept.
-195,,,,,,Select Ordenança as the next Reconquista reward. Accumulated points are kept.
-196,,,,,,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.
-197,,,,,,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
-198,,,,,,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.
-199,,,,,,"Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds."
-200,,,,,,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
-201,,,,,,Wonder
+158,,,,,,"Greatsword attacks deal +3 melee damage. Additional enemies caught in the swing take 50%, 25% or 20% damage at increasing distances. Does not affect torches."
+159,,,,,,Heavy Melee Infantry
+160,,,,,,Defends Feitorias. Costs 12 base income per minute from this building. Advances automatically each Age.\r\n+ Braces against cavalry\r\n+ Gains 4 damage and 1 melee and ranged armor within 6 tiles of a Feitoria
+161,,,,,,Light Ranged Cavalry
+162,,,,,,Mounted skirmisher armed with javelins.\r\n+ Strong against ranged units\r\n- Vulnerable to spearmen
+163,,,,,,Light Melee Infantry
+164,,,,,,Fast infantry armed with a short sword. Opens combat with a throwing dagger that slows its target by 15% for 3 seconds.\r\n+ Bonus dagger damage against cavalry\r\n- No armor
+165,,,,,,Heavy Melee Cavalry
+166,,,,,,Fast knight that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n- Countered by spearmen and crossbowmen
+167,,,,,,Light Ranged Gunpowder Infantry
+168,,,,,,Mobile gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n- No armor
+169,,,,,,Gunpowder Siege Engine
+170,,,,,,Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n- Short range
+171,,,,,,Organ Gun
+172,,,,,,Gunpowder Warship
+173,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings
+174,,,,,,War Nau
+175,,,,,,Short Sword
+176,,,,,,Throwing Dagger
+177,,,,,,"Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters."
+178,,,,,,Must be at least 8 tiles from your Capital Town Center.
+179,,,,,,Must be at least 8 tiles from your Feitoria.
+180,,,,,,Must be at least 8 tiles from your Aveiro Saltworks.
+181,,,,,,"Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age."
+182,,,,,,Economic Building
+183,,,,,,Feudal Age Landmark
+184,,,,,,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
+185,,,,,,Guimarães Armory
+186,,,,,,Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.
+187,,,,,,Alcobaça Monastery
+188,,,,,,Castle Age Landmark
+189,,,,,,Palmela Castle
+190,,,,,,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.
+191,,,,,,Portas da Cruz Foundry
+192,,,,,,Imperial Age Landmark
+193,,,,,,Sintra Palace
+194,,,,,,Build and defend this Wonder to win when Wonder Victory is enabled.
+195,,,,,,Batalha Monastery
+196,,,,,,Select Frontier Rider as the next Reconquista reward. Accumulated points are kept.
+197,,,,,,Select Monteiro as the next Reconquista reward. Accumulated points are kept.
+198,,,,,,Select Ordenança as the next Reconquista reward. Accumulated points are kept.
+199,,,,,,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.
+200,,,,,,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
+201,,,,,,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.
+202,,,,,,"Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds."
+203,,,,,,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
+204,,,,,,Wonder
 9801,,,,,,Reconquista
 9802,,,,,,Frontier Rider
 9803,,,,,,Monteiro

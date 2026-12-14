@@ -38,7 +38,10 @@ function Loc_GetString(key)
     local index = tonumber(key:match("(%d+)$"))-9800
     return setmetatable({value=assert(labels[index])},localized)
 end
-function Loc_ToAnsi(s) assert(getmetatable(s)==localized) return s.value end
+function Loc_ToAnsi(s)
+    assert(getmetatable(s)==localized)
+    return (s.value:gsub("ç",string.char(231)))
+end
 dofile("mod/Portuguese/assets/scar/pt/palmela.scar")
 PT_PalmelaInit(p)
 PT_PalmelaTick(p,1)

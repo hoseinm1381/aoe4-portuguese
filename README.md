@@ -1,8 +1,15 @@
 # Portuguese for Age of Empires IV
 
-**0.8.4 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.8.5 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.8.5 changes
+
+- Montante uses paired entity and squad conversions following the Musofadi upgrade. Both training buildings switch to the upgraded unit. Its passive describes the sword-only +3 bonus and 50%, 25%, 20% cleave across a 0.375-tile radius. Verify current and maximum health in a fresh match.
+- Alcobaça now uses the native religious landmark schema. Compare its relic deposit command with a regular Monastery and check PORTUGUESE_RELIC in the game log.
+- Move Organ Gun beside Bombard and its Elite research to the second row and column of the siege research panel. All seven manual unit upgrades now have distinct icons.
+- Monteiro uses a shieldless spy model with a short sword and throwing dagger. Palmela displays the UTF-8 name Ordenança.
 
 ## 0.8.4 changes
 

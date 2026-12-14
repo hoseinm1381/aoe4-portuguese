@@ -54,12 +54,22 @@ abbey=members['attrib/ebps/portuguese/pt_alcobaca.rgd']
 for field in ('pt_monk_3','produce_monk','MonasterySelectionDataTemplate','common_landmark_with_relic_shared_death','wonder_age2_bamberg_cathedral_hre'):
     assert contains(abbey,field),field
 assert not contains(abbey,'guild_hall_construction_complete_fre')
+assert contains(abbey,'landmark_age2_religious') and not contains(abbey,'pt_alcobaca_schema')
+assert 'attrib/statemodel_schema/portuguese/pt_alcobaca_schema.rgd' not in members
+assert contains(members['attrib/upgrade/portuguese/pt_upgrade_organ_gun_4.rgd'],'building_siege_upgrade')
+for age in (3,4):
+    key=f'pt_montante_{age}'
+    assert contains(members[f'attrib/ebps/portuguese/pt_manatarms_{age}.rgd'],key)
+    assert contains(members[f'attrib/sbps/portuguese/{key}.rgd'],'pt_montante_passive')
+    assert contains(members[f'attrib/ebps/portuguese/{key}.rgd'],'wpn_melee_landsknecht_hre')
+    for site in ('barracks','guimaraes'):
+        assert contains(members[f'attrib/ebps/portuguese/pt_{site}.rgd'],key)
 castle=members['attrib/ebps/portuguese/pt_palmela.rgd']
 for field in ('pt_reward_ordenanca_3','upgrade_keep_springald','upgrade_keep_cannon','pt_reconquista_monteiro','garrison_keep'):
     assert contains(castle,field),field
 for stem,model in [('frontier_rider_2','tier2_cavalry_horseman_nrm'),('knight_of_christ_3','knight_templar_3_tem'),
                    ('knight_of_christ_4','tier1_templar_master_cru'),('espingardeiro_4','tier4_handcannon_hre'),
-                   *[(f'monteiro_{age}',f'serjeant_{age}_tem') for age in (2,3,4)]]:
+                   *[(f'monteiro_{age}','tier1_spy_ayy') for age in (2,3,4)]]:
     for prefix in ('pt_', 'pt_reward_'):
         key='attrib/ebps/portuguese/'+prefix+stem+'.rgd'
         assert contains(members[key],model),key

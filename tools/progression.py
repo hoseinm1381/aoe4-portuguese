@@ -5,7 +5,10 @@ from texts import *
 AGES={2:r'upgrade\dev\ages\feudal_age',3:r'upgrade\dev\ages\castle_age',4:r'upgrade\dev\ages\imperial_age'}
 PRODUCERS=dict(ordenanca='feitoria',monteiro='barracks',frontier_rider='range',
                knight_of_christ='stable',espingardeiro='range',organ_gun='workshop',war_nau='dock')
-SLOTS=dict(ordenanca=1,monteiro=3,frontier_rider=4,knight_of_christ=2,espingardeiro=3,organ_gun=5,war_nau=4)
+SLOTS=dict(ordenanca=1,monteiro=3,frontier_rider=4,knight_of_christ=2,espingardeiro=3,organ_gun=2,war_nau=4)
+def training_slot(slug):
+    if slug=='war_nau':return 3,2
+    return (2 if slug=='organ_gun' else 1),SLOTS[slug]
 EXTRA={x:[] for x in BUILDINGS|{'feitoria':None}}
 def field(element,key,value):
     for node in element.iter():
@@ -15,10 +18,10 @@ def field(element,key,value):
 GRID=('QWERT','ASDFG','ZXCVB')
 TRAIN=dict(ordenanca='train_spearman',monteiro='train_landsknecht',
     frontier_rider='produce_horsearcher',knight_of_christ='produce_knight',
-    espingardeiro='produce_handcannoneer',organ_gun='produce_ram_jin',war_nau='produce_galleass')
+    espingardeiro='produce_handcannoneer',organ_gun='produce_ribauldequin',war_nau='produce_galleass')
 TECH=dict(monteiro='tech_upgrade_landsknecht',frontier_rider='tech_upgrade_horsearcher',
     knight_of_christ='tech_upgrade_knight',espingardeiro='tech_upgrade_genitour_tem',
-    organ_gun='tech_upgrade_greased_axles_mon',war_nau='tech_upgrade_extra_hammocks_chi',
+    organ_gun='tech_upgrade_reload_drills_chi',war_nau='tech_upgrade_extra_hammocks_chi',
     aljubarrota_marksmen='tech_phalanx',ordenanca_drill='tech_armor_clad',
     feitoria_trade_routes='tech_steel_barding',royal_charters='tech_repeater_damage',
     montante='tech_heavy_maces',light_cavalry_charter='tech_mangudai_triple_shot_mon_ha_gol',
@@ -55,8 +58,14 @@ def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,
     bag=root.find('group')
     for resource,amount in zip(('food','wood','gold'),cost):field(bag.find("group[@name='time_cost']"),resource,amount)
     field(bag,'time_seconds',seconds)
-    position(bag,row,col)
     slug=name if name in T else name.removeprefix('upgrade_').rsplit('_',1)[0]
+    if slug=='organ_gun':
+        # The right-hand siege panel has its own grid. Keep the codex
+        # coordinates separate from the command card, as in Reload Drills.
+        field(bag,'ui_menu',resolve('menu','building_siege_upgrade'))
+        position(bag.find("group[@name='ui_position']"),row,col)
+    else:
+        position(bag,row,col)
     bind_grid(bag,row,col,TECH[slug])
     ui(bag,(title,kind,description),icon)
     req=bag.find("list[@name='requirements']")
@@ -83,7 +92,7 @@ def technologies():
             title=('Veteran ' if i==3 else 'Elite ')+U[key][0]
             research('upgrade_'+key+'_'+str(i),i,(0,fg,base) if key=='organ_gun' else (fg,0,base),
                 30 if i==first+1 else 60,title,'Unit Upgrade','Upgrade all '+U[key][0]+' units to '+title+'.',
-                'unit\\pt_'+key+'_'+str(i),PRODUCERS[key],2,SLOTS[key],
+                'technology\\pt_upgrade_'+key+'_'+str(i),PRODUCERS[key],2,SLOTS[key],
                 ref('upgrade','pt_upgrade_'+key+'_'+str(i-1)) if i>first+1 else None)
 
 def ability_data():
@@ -121,8 +130,10 @@ def ability_data():
             field(bag,'ui_range_reticule_shows_while_active','True')
             field(bag,'ui_range_reticule_first_caster_only','False')
         else:
-            position(bag,1,2)
-            field(bag,'range',8)
+            sword=key=='montante_passive'
+            position(bag,1,1 if sword else 2)
+            field(bag,'range',0 if sword else 8)
+            if sword:field(bag,'icon_name',r'technology\pt_montante')
             # Remove the donor's localized mass-heal formatter.
             for formatter in bag.iter('template_reference'):
                 if formatter.get('name')=='help_text_formatter':
@@ -143,6 +154,49 @@ def abilities(root,keys,building=False):
         new.set('value',ref('abilities','pt_'+key))
         new.set('List.ListAction','Append')
         table.append(new)
+def montante_tiers():
+    """Use the Musofadi secondary tier group for existing troops and gate new recruits."""
+    unlock=ref('upgrade','pt_montante')
+    elite=resolve('upgrade','upgrade_unit_manatarms_4')
+    for age in (3,4):
+        base=f'pt_manatarms_{age}'
+        stem=f'pt_montante_{age}'
+        ordinary=created['sbps',base]
+        upgraded=single(clone('sbps',sources['sbps',base],stem))
+        loadout=ext(upgraded,'squad_loadout_ext')
+        field(loadout,'type',ref('ebps',stem))
+        abilities(upgraded,['montante_passive'])
+        for squad in (ordinary,upgraded):
+            part=units._ext(native,squad,'squad_requirement')
+            req=deepcopy(ext(load('sbps',f'unit_manatarms_{age}'),'squad_requirement_ext').find('list'))
+            req.set('overrideParent','True')
+            req.append(requirement(unlock,present=squad is upgraded))
+            part.append(req)
+        # Both routes, Elite first or Montante first, converge on the same pair.
+        original=ext(created['ebps',base],'tier_ext').find('list')
+        converted=ext(created['ebps',stem],'tier_ext').find('list')[0]
+        branch=deepcopy(ext(load('ebps',f'unit_gbeto_{age}_mal'),'tier_ext').find('list')[1])
+        assert len(branch)==len(converted)==5-age
+        for i,row in enumerate(branch):
+            field(row,'attachments',converted[i].find("instance_reference[@name='attachments']").get('value'))
+            field(row,'statetree_tier_requirements_pbg',elite if i else unlock)
+            for key,cat in [('entity','ebps'),('squad','sbps')]:
+                name='statetree_tier_pgb_upgrade_target_'+key
+                target=ref(cat,f'pt_montante_{age+i}')
+                field(row,name,target)
+                if i:field(converted[i],name,target)
+        original.append(branch)
+        for producer in ('barracks','guimaraes'):
+            rows=ext(created['ebps','pt_'+producer],'spawner_ext').find("list[@name='spawn_items']")
+            item,=[r for r in rows if r.find("instance_reference[@name='squad']").get('value')
+                   in (sources['sbps',base],ref('sbps',base))]
+            new=deepcopy(item)
+            new.attrib.pop('List.ParentItemID',None)
+            new.set('List.ListAction','Append')
+            new.set('List.ItemID','-1401083285' if age==3 else '-26274541')
+            field(new,'squad',ref('sbps',stem))
+            rows.append(new)
+
 def tier(key,i):
     return AGES[i] if key=='ordenanca' else ref('upgrade',f'pt_upgrade_{key}_{i}')
 def unit_cards(squad,entity,key,stem,triple):
@@ -174,7 +228,8 @@ def unit_cards(squad,entity,key,stem,triple):
             if tag=='locstring':node.set('mod',GUID)
     if info.find("string[@name='hotkey_name']") is None:
         ET.SubElement(info,'string',name='hotkey_name',value='')
-    field(info,'hotkey_name','X' if key=='war_nau' else GRID[0][SLOTS[key]-1])
+    row,col=training_slot(key)
+    field(info,'hotkey_name',GRID[row-1][col-1])
 def set_units():
     for key,(_,_,_,first,stats) in units.ROSTER.items():
         last=first+len(stats)-1

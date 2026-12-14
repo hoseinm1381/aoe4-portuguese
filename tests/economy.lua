@@ -41,6 +41,7 @@ function Entity_IsUnderConstruction(e) return e.progress<1 end
 function Entity_GetPosition(e) return e end
 function Entity_GetPlayerOwner() return owner end
 function Entity_GetStateModelFloat(e,key) return assert(e[key]) end
+function Entity_GetStateModelBool(e,key) return e[key] == true end
 function Entity_HasProductionQueue() return true end
 function Entity_GetProductionQueueSize(e) return #e.queue end
 function Entity_GetProductionQueueItemType(e,i) return e.queue[i+1]=="tech" and "tech" or "spawn" end
@@ -49,7 +50,10 @@ function Entity_CancelProductionQueueItem(e,i) table.remove(e.queue,i+1) end
 function Entity_HasUpgrade(e,key) return e[key]==true end
 function Entity_CompleteUpgrade(e,key) e[key]=true end
 function Entity_RemoveUpgrade(e,key) e[key]=false end
-function Entity_IsOfType(e,key) return key=="economy_building" and e.name=="pt_mill" end
+function Entity_IsOfType(e,key)
+    if key=="monastery" then return e.name=="pt_monastery" or e.name=="pt_alcobaca" end
+    return key=="economy_building" and e.name=="pt_mill"
+end
 function World_OwnsEntity() return false end
 function World_GetGameTime() return time end
 function Player_HasUpgrade(_,key) return upgrades[key]==true end
@@ -103,7 +107,7 @@ end
 local function add(name,x)
     local id=#p.entities+1
     local e={id=id,name="pt_"..name,health=1,progress=1,x=x or 0,z=0,fx={},queue={},
-        total_resources_deposited=0,Relic_Count=0}
+        total_resources_deposited=0,Relic_Count=0,Relic_Capacity=3,landmark_active=true}
     entities[id]=e
     p.entities[id]=e
     return e
@@ -240,11 +244,25 @@ for _,name in ipairs({"manual","age","instant"}) do
     PT_EconResearchComplete(event)
 end
 local abbey=add("alcobaca")
+local ordinary=add("monastery")
+ordinary.Relic_Count=2
+local monk=add("monk_3")
+monk.is_carrying_entity=true
+function Entity_GetSquad(e) assert(e==monk) return e end
+function BP_GetAbilityBlueprint(name) return name end
+function Squad_CanCastAbilityOnEntity(s,bp,e)
+    assert(s==monk and bp=="monk_statetree_deposit_relic")
+    return e.Relic_Count<e.Relic_Capacity
+end
+tick()
+assert(book.rate==150 and p.econ.relicStatus[ordinary.id]:find("canDeposit=true"))
 for count=1,3 do
     abbey.Relic_Count=count
     tick()
     assert(book.rate==150+7.5*count and book.limit==book.rate)
+    assert(p.econ.relicStatus[abbey.id]:find("canDeposit="..tostring(count<3)))
 end
+monk.is_carrying_entity=false
 abbey.Relic_Count=4
 tick()
 assert(abbey.fx.health_maximum_modifier.amount==1.4)

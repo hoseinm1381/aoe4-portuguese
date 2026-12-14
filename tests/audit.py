@@ -68,7 +68,13 @@ assert not row.get('List.ParentItemID') and value(row,'number_to_spawn')==1
 assert row.find("instance_reference[@name='squad']").get('value')==ref('sbps','pt_monk_3')
 assert value(row,'ui_position_row')==value(row,'ui_position_column')==1
 assert row.find("instance_reference[@name='hotkey_binding']").get('value').endswith(r'\produce_monk')
-schema=local[ref('statemodel_schema','pt_alcobaca_schema')]
+schema_ref=ext(abbey,'statemodel_ext').find("instance_reference[@name='schema']")
+assert schema_ref.get('value')==resolve('statemodel_schema','landmark_age2_religious') and not schema_ref.get('mod')
+composition=load('statemodel_schema',schema_ref.get('value'))
+schemas=[item.get('value') for item in composition.find("group/list[@name='sub_schemas']")]
+assert schemas==[r'statemodel_schema\buildings\wonder_age2',r'statemodel_schema\buildings\unit_religious']
+assert 'landmark_active' in {x.get('value') for x in load('statemodel_schema',schemas[0]).iter('enum')}
+schema=load('statemodel_schema',schemas[1])
 floats={n.find('enum').get('value'):value(n,'default') for n in schema.findall(".//template_reference[@name='float']")}
 assert (floats['Relic_Count'],floats['Relic_Capacity'],floats['relic_gold_generation_multiplier'])==(0,3,1)
 print('Verified Alcobaca Monk, relic targeting, capacity, destruction and landmark art.')
@@ -116,11 +122,15 @@ for age in range(2,5):
         for item in (actor,local[ref('sbps',key)]):
             assert not any('spearwall' in n.get('value','') or '_brace' in n.get('value','') for n in item.iter()),key
         looks=[canonical(x.get('value')) for x in ext(actor,'tier_ext').findall(".//instance_reference[@name='attachments']")]
-        assert looks==[f'serjeant_{i}_tem' for i in range(age,5)],(key,looks)
-for name in ('aveiro','alcobaca'):
-    schema=local[ref('statemodel_schema',f'pt_{name}_schema')]
-    props={v.get('value') for v in schema.iter('enum')}
-    assert 'landmark_active' in props and ({'Relic_Count','Relic_Capacity'} if name=='alcobaca' else {'total_resources_deposited','population_cap_increase'})<=props
+        assert looks==['tier1_spy_ayy']*(5-age),(key,looks)
+        visuals=[canonical(n.get('value')) for n in ext(actor,'combat_ext').findall(".//instance_reference[@name='animator_attachments']")]
+        assert visuals.count('wpn_melee_spy_ayy')==2 and visuals.count('wpn_dagger_held_lan')==1
+    assert throw.find("group[@name='projectile']/instance_reference[@name='projectile']").get('value')==ref('ebps','pt_monteiro_dagger')
+    for suffix in ('','_charge','_throw'):
+        label=local[ref('weapon',f'pt_monteiro_{age}'+suffix)].find("group/locstring[@name='ui_name']")
+        assert label.get('mod')==GUID and label.get('value')!='0'
+schema=local[ref('statemodel_schema','pt_aveiro_schema')]
+assert {'landmark_active','total_resources_deposited','population_cap_increase'}<={v.get('value') for v in schema.iter('enum')}
 for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'grande_universite')]:
     b=local[ref('ebps','pt_'+stem)]
     parent=b.find("instance_reference[@name='parent_pbg']").get('value')
@@ -196,6 +206,22 @@ def check_key(row):
     key=GRID[int(value(coords,'ui_position_row'))-1][int(value(coords,'ui_position_column'))-1]
     binding=row.find("instance_reference[@name='hotkey_binding']").get('value')
     assert binding and load('hotkeys',binding).find(".//*[@name='combo_primary']").get('value')==key,binding
+def grid_position(item):
+    pos=item.find("group[@name='ui_position']")
+    return value(pos,'ui_position_row'),value(pos,'ui_position_column')
+elite=local[ref('upgrade','pt_upgrade_organ_gun_4')].find('group')
+assert grid_position(elite)==(2,2)
+assert elite.find("instance_reference[@name='ui_menu']").get('value')==resolve('menu','building_siege_upgrade')
+check_key(elite)
+for producer in ('workshop','foundry'):
+    shop=local[ref('ebps','pt_'+producer)]
+    rows={canonical(x.find("instance_reference[@name='squad']").get('value')):x for x in ext(shop,'spawner_ext').find("list[@name='spawn_items']")}
+    assert grid_position(rows['pt_bombard_4'])==(2,1)
+    for age in (3,4):
+        row=rows[f'pt_organ_gun_{age}']
+        assert grid_position(row)==(2,2) and row.find("instance_reference[@name='ui_menu']").get('value')==''
+        check_key(row)
+    assert sum(n.get('value')==ref('upgrade','pt_upgrade_organ_gun_4') for n in ext(shop,'upgrade_ext').iter('instance_reference'))==1
 castle=local[ref('ebps','pt_palmela')]
 assert value(ext(castle,'health_ext'),'hitpoints')==4000
 assert value(ext(castle,'hold_ext'),'num_slots')==15
@@ -300,5 +326,50 @@ for producer in ('barracks','guimaraes'):
         spawn=next(row for row in building.findall(".//group[@name='spawn_item']") if row.find("instance_reference[@name='squad']").get('value')==squad)
         assert value(spawn.find("group[@name='ui_position']"),'ui_position_column')==2
 print('Montante verified under Man-at-Arms in both Barracks and Guimaraes Armory')
+def prop(node,key):
+    return node.find(f"*[@name='{key}']").get("value")
+
+unlock=ref('upgrade','pt_montante')
+elite=resolve('upgrade','upgrade_unit_manatarms_4')
+passive=local[ref('abilities','pt_montante_passive')].find('group')
+assert passive.find(".//file[@name='icon_name']").get('value')==r'technology\pt_montante'
+assert prop(passive,'entity_tree')==''
+for age in (3,4):
+    base=f'pt_manatarms_{age}'
+    upgraded=f'pt_montante_{age}'
+    normal,converted=[local[ref('ebps',u)] for u in (base,upgraded)]
+    assert prop(normal,'parent_pbg')==prop(converted,'parent_pbg')
+    assert ext(converted,'health_ext') is None
+    ordinary,alternate=ext(normal,'tier_ext').find('list')
+    special,=ext(converted,'tier_ext').find('list')
+    assert len(ordinary)==len(alternate)==len(special)==5-age
+    for row in [*alternate,*special[1:]]:
+        same=row is alternate[0]
+        assert prop(row,'statetree_tier_requirements_pbg')==(unlock if same else elite)
+        for field,cat in [('entity','ebps'),('squad','sbps')]:
+            assert prop(row,'statetree_tier_pgb_upgrade_target_'+field)==ref(cat,upgraded if same else 'pt_montante_4')
+    for stem in (base,upgraded):
+        squad=local[ref('sbps',stem)]
+        assert ext(squad,'squad_loadout_ext').find(".//instance_reference[@name='type']").get('value')==ref('ebps',stem)
+        refs={item.get('value') for item in squad.iter('instance_reference')}
+        assert (ref('abilities','pt_montante_passive') in refs)==(stem==upgraded)
+        gates={prop(r,'upgrade_name'):prop(r,'is_present') for r in ext(squad,'squad_requirement_ext').find('list')}
+        assert gates[unlock]==str(stem==upgraded) and gates[elite]==str(age==4)
+        for producer in ('barracks','guimaraes'):
+            rows=ext(local[ref('ebps','pt_'+producer)],'spawner_ext').find("list[@name='spawn_items']")
+            item,=[r for r in rows if prop(r,'squad')==ref('sbps',stem)]
+            assert value(item.find("group[@name='ui_position']"),'ui_position_column')==2
+    for suffix in ('','_charge'):
+        bag=local[ref('weapon',upgraded+suffix)].find('group')
+        source=load('weapon',f'weapon_manatarms_{age}'+suffix).find('group')
+        for k in ('min','max'):
+            path=f"group[@name='damage']/float[@name='{k}']"
+            assert [v.get('value') for v in bag.findall(path)]==[v.get('value') for v in source.findall(path)]
+        area=bag.find("group[@name='area_effect']")
+        assert value(area,'outer_radius')==1.5
+        assert [value(area,k) for k in ('angle_left','angle_right')]==[-145,145]
+        for group,expected in [('damage',[.5,.25,.2]),('distance',[.5,.75,1])]:
+            assert [value(area.find(f"group[@name='{group}']"),k) for k in ('near','mid','far')]==expected
+print('Montante native paired tiers, shared training slots, passive and cleave profiles verified')
 print('Checked',len(local),'local instances and',len(parents),'official ancestors, prices, ages, gates and landmark state.')
 

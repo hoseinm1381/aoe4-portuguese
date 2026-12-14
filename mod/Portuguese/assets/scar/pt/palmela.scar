@@ -42,7 +42,9 @@ local function show(p, e, blocked)
     local first = not panel
     if first then panel = {} end
     local title = Loc_ToAnsi(loc(9801)) .. string.format("   %d / %d", math.floor(state.value / 10), unit.cost / 10)
-    local label = Loc_ToAnsi(loc(unit.label))
+    -- XAML reads UTF-8 bytes. Loc_ToAnsi turns the cedilla into a lone
+    -- code-page byte, which the presenter replaces with a missing glyph.
+    local label = unit.name == "ordenanca" and "Ordenan\195\167a" or Loc_ToAnsi(loc(unit.label))
     if blocked then title = title .. "   " .. Loc_ToAnsi(loc(9808)) end
     if panel.title == title and panel.unit == label then return end
     panel.title, panel.unit = title, label

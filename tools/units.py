@@ -252,12 +252,11 @@ def generate(api):
             ebp = _clone(api, "ebps", donor, stem)
             sbp = _clone(api, "sbps", donor, stem)
             if slug == "monteiro":
-                # Keep the spearshield animator that owns the throw cooldown.
-                # Only the visible body and shield use the Serjeant's age set.
-                model = api.load("ebps", f"unit_serjeant_tem_{age}")
-                look = _ext(api, model, "tier").find(".//instance_reference[@name='attachments']")
+                # The native throw/recharge is tied to the Donso animator.
+                # The campaign spy's infantry mesh has no shield attachment.
+                look = api.resolve("attachments", "tier1_spy_ayy")
                 tier = _ext(api, ebp, "tier").find(".//instance_reference[@name='attachments']")
-                tier.attrib.update(value=look.get("value"), overrideParent="True")
+                tier.attrib.update(value=look, overrideParent="True")
             _stats(api, ebp, cost, speed, stats)
             _weapons(api, ebp, stem, slug, *stats[3:])
             _squad(api, sbp, stem, slug)
@@ -271,11 +270,8 @@ def generate(api):
 
 
 def montante(api):
-    """Create combat-only replacements after the normal MAA tier/UI pass.
-
-    The owning squad, its upgrades and its training command remain unchanged.
-    The standard combat simulation handles all cleave hits and kill credit.
-    """
+    """Keep normal MAA stats. Only the two greatsword profiles can cleave."""
+    from texts import loc
     greatsword = api.load("ebps", "unit_landsknecht_3_hre")
     wrappers = _ext(api, greatsword, "combat").findall(
         ".//template_reference[@name='non_entity_weapon_wrapper']")
@@ -289,16 +285,19 @@ def montante(api):
         unit[:] = [deepcopy(n) for n in source if n.tag != "variant"]
         slots = _ext(api, unit, "combat").findall(".//template_reference[@name='non_entity_weapon_wrapper']")
         base_weapon = f"weapon_manatarms_{age}"
-        damage = api.load("weapon", base_weapon).find("group/group[@name='damage']/float[@name='max']")
         for suffix in ("", "_charge"):
             donor = base_weapon + suffix
             target = stem + suffix
             weapon = _clone(api, "weapon", donor, target)
             bag = _path(weapon, "weapon_bag")
-            _pair(bag, "damage", int(damage.get("value")) + 3)
+            # The +3 bonus is a weapon modifier, separate from base damage.
+            _set(bag, "ui_name", loc("Montante"), "locstring")
+            bag.find("locstring[@name='ui_name']").set("mod", api.GUID)
             sword = f"weapon_landsknecht_3{suffix}_hre"
             native = api.load("weapon", sword).find("group[@name='weapon_bag']")
             arc = deepcopy(native.find("group[@name='area_effect']"))
+            for band, fraction in (("near", 0.5), ("mid", 0.25), ("far", 0.2)):
+                _set(arc, "damage/" + band, fraction)
             for field in arc.iter("float"):
                 if field.get("name") in ("outer_radius", "near", "mid", "far") and (
                         field.get("name") == "outer_radius" or field in list(arc.find("group[@name='distance']"))):

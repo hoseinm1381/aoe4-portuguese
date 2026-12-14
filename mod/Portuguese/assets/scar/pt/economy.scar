@@ -202,9 +202,12 @@ end
 local function workers(p)
     local state, current = p.econ, {}
     state.gatherers = {}
+    state.carrier = nil
     for _, e in ipairs(p.entities) do
         local name = PT_Name(e)
-        if name == "pt_villager" or name == "pt_fishing_boat" then
+        if name == "pt_monk_3" and not state.carrier and Entity_GetStateModelBool(e, "is_carrying_entity") then
+            state.carrier = e
+        elseif name == "pt_villager" or name == "pt_fishing_boat" then
             state.gatherers[#state.gatherers + 1] = e
             local id = Entity_GetID(e)
             local total = Entity_GetStateModelFloat(e, "total_resources_deposited")
@@ -250,6 +253,29 @@ function PT_EconDroppedOff(context)
     end
 end
 
+-- Compare the native target gates on a carrying Monk without issuing an order.
+-- Only report changes, including the first time a building becomes operational.
+local function inspectRelics(p, e, name, count)
+    local state, id = p.econ, Entity_GetID(e)
+    local active = name ~= "pt_alcobaca" or Entity_GetStateModelBool(e, "landmark_active")
+    local capacity = Entity_GetStateModelFloat(e, "Relic_Capacity")
+    local status = "type=" .. name .. " monastery=" .. tostring(Entity_IsOfType(e, "monastery"))
+        .. " active=" .. tostring(active) .. " held=" .. count .. " capacity=" .. capacity
+    if state.carrier and type(Squad_CanCastAbilityOnEntity) == "function" then
+        local squad = Entity_GetSquad(state.carrier)
+        if squad and squad ~= 0 then
+            local bp = BP_GetAbilityBlueprint("monk_statetree_deposit_relic")
+            if bp and bp ~= 0 then
+                status = status .. " canDeposit=" .. tostring(Squad_CanCastAbilityOnEntity(squad, bp, e))
+            end
+        end
+    end
+    if state.relicStatus[id] ~= status then
+        state.relicStatus[id] = status
+        print("PORTUGUESE_RELIC id=" .. id .. " " .. status)
+    end
+end
+
 local function scan(p)
     local state, sites, seen = p.econ, {}, {}
     local built, relics = 0, 0
@@ -276,8 +302,10 @@ local function scan(p)
             else
                 book.total = total
             end
-        elseif name == "pt_alcobaca" and operational(e) then
-            relics = relics + Entity_GetStateModelFloat(e, "Relic_Count")
+        elseif (name == "pt_alcobaca" or name == "pt_monastery") and operational(e) then
+            local count = Entity_GetStateModelFloat(e, "Relic_Count")
+            inspectRelics(p, e, name, count)
+            if name == "pt_alcobaca" then relics = relics + count end
         elseif name == "pt_sintra" and operational(e) then
             state.sintra = true
         end
@@ -442,7 +470,7 @@ end
 function PT_EconInit(p)
     if p.econ then return end
     p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0,
-        carriers = {}, workers = {}, events = {}, cargo = {}, loads = {}}
+        carriers = {}, workers = {}, events = {}, cargo = {}, loads = {}, relicStatus = {}}
     if not PT_Match.econEvents then
         -- Listed in Essence_Constants.api, but absent from some match runtimes.
         -- Worker and building totals are polled independently of this event.

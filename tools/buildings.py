@@ -75,7 +75,7 @@ def queue(key):
             field(item,'squad',ref('sbps',f'pt_{slug}_{i}'))
             field(item,'linked',tier(slug,i+1) if i+1<first+len(values) and slug!='ordenanca' else '')
             field(item,'hotkey_binding','')
-            position(item,3 if key=='dock' else 1,2 if key=='dock' else SLOTS[slug])
+            position(item,*training_slot(slug))
             table.append(item)
 def villager():
     vill=created['sbps','pt_villager']
@@ -214,14 +214,21 @@ def alcobaca_monastery(root):
     # Use landmark lifecycle and ordinary relic generation. Never run the
     # French Guild Hall resource tree or the Regnitz income bonus.
     remove(root,'construction_ext')
-    remove(root,'statemodel_ext')
+    # The native schema composes wonder_age2 and unit_religious. Reference
+    # it in the base game namespace so the Monk and the building share the
+    # same capacity/count fields, including any inherited runtime defaults.
+    state=ext(root,'statemodel_ext')
+    field(state,'schema',resolve('statemodel_schema','landmark_age2_religious'))
     # Both use the same Age II landmark footprint and rig. Pair the
     # cathedral with its own scaffolding, outskirts and native scale.
     actor=ext(root,'entity_blueprint_ext')
     actor.remove(actor.find("*[@name='animator_scale']"))
     for kind in ('tier_ext','building_presentation_ext'):
         transplant(root,ext(cathedral,kind))
-    transplant(root,ext(cathedral,'interactive_object_ext'))
+    # This native Age II landmark override already has the correct parent
+    # list identity and includes the deposit_relic interaction.
+    remove(root,'interactive_object_ext')
+    root.find('list').append(deepcopy(ext(cathedral,'interactive_object_ext')))
     death=ext(cathedral,'health_ext').find(".//*[@name='death_action_tree']")
     field(ext(root,'health_ext'),'death_action_tree',death.get('value'))
     types=ext(root,'type_ext').find("list[@name='unit_type_list']")
@@ -293,7 +300,6 @@ def buildings():
     fort(building('feitoria'),'feitoria')
     roles()
     landmark_schema('aveiro',1,'town_center')
-    landmark_schema('alcobaca',2,'unit_religious')
     for key,triple in B.items():
         root=building(key)
         if key=='feitoria':transplant(root,ext(load('ebps','building_town_center'),'ui_ext'))

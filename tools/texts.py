@@ -6,7 +6,7 @@ for i,s in enumerate(['Reconquista','Frontier Rider','Monteiro','Ordenança','Kn
 TEXT.update({9811:'Aveiro Saltworks',9812:'+1',9813:'+2',9814:'Vow of the Order',9815:'Anchored Broadside',9816:'Bell of the Feitoria'})
 U={
 'ordenanca':('Ordenança','Heavy Melee Infantry',r'Defends Feitorias. Costs 12 base income per minute from this building. Advances automatically each Age.\r\n+ Braces against cavalry\r\n+ Gains 4 damage and 1 melee and ranged armor within 6 tiles of a Feitoria'),
-'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry that opens combat with a javelin. The throw slows its target by 15% for 3 seconds.\r\n+ Bonus javelin damage against cavalry\r\n- No armor'),
+'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry armed with a short sword. Opens combat with a throwing dagger that slows its target by 15% for 3 seconds.\r\n+ Bonus dagger damage against cavalry\r\n- No armor'),
 'frontier_rider':('Frontier Rider','Light Ranged Cavalry',r'Mounted skirmisher armed with javelins.\r\n+ Strong against ranged units\r\n- Vulnerable to spearmen'),
 'knight_of_christ':('Knight of Christ','Heavy Melee Cavalry',r'Fast knight that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n- Countered by spearmen and crossbowmen'),
 'espingardeiro':('Espingardeiro','Light Ranged Gunpowder Infantry',r'Mobile gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n- No armor'),
@@ -27,7 +27,7 @@ T={
 'light_cavalry_charter':('Light Cavalry Charter','stable',2,50,0,125,'Horsemen cost 10 less Food and deal 1 additional damage.'),
 'ordenanca_drill':('Ordenança Drill','feitoria',3,150,0,350,'Reduces the attack interval of Ordenança from 1.875 to 1.25 seconds.'),
 'feitoria_trade_routes':('Feitoria Trade Routes','feitoria',3,0,100,250,'Traders and Trade Ships move 5% faster for each completed Feitoria.'),
-'montante':('Montante','barracks',3,150,0,350,'Men-at-Arms gain 3 damage and strike additional enemies in a small area.'),
+'montante':('Montante','barracks',3,150,0,350,'Equip Men-at-Arms with greatswords that deal +3 melee damage and strike nearby enemies for reduced damage.'),
 'royal_charters':('Royal Charters','feitoria',3,0,200,500,'Increases the Feitoria build limit by 2.'),
 'nau_broadsides':('Nau Broadsides','dock',4,150,0,350,'Gunpowder warships attack 15% faster and gain 20% Health.')}
 A={
@@ -35,7 +35,8 @@ A={
 'vow_of_the_order':('Vow of the Order',45,'For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor.'),
 'anchored_broadside':('Anchored Broadside',90,'Increases range by 25% and reduces movement speed by 30% for 15 seconds.'),
 'bell_of_the_feitoria':('Bell of the Feitoria',60,'For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%.'),
-'healing_strike':('Healing Strike',0,'Each successful melee strike restores 1 Health to all friendly land units within 2 tiles, including workers and siege engines. Does not heal this Knight. Vow of the Order doubles the healing.')}
+'healing_strike':('Healing Strike',0,'Each successful melee strike restores 1 Health to all friendly land units within 2 tiles, including workers and siege engines. Does not heal this Knight. Vow of the Order doubles the healing.'),
+'montante_passive':('Montante',0,'Greatsword attacks deal +3 melee damage. Additional enemies caught in the swing take 50%, 25% or 20% damage at increasing distances. Does not affect torches.')}
 def loc(s):
     if s not in TEXT.values():TEXT[100+len(TEXT)]=s
     return str(next(i for i in TEXT if TEXT[i]==s))

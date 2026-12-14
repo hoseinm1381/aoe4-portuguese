@@ -161,7 +161,6 @@ function PT_CombatInit(p)
 end
 
 function PT_CombatTick(p, now)
-    local hasSword = PT_Has(p, "montante")
     local broadsides = PT_Has(p, "nau_broadsides")
     local seen = {}
     for _, e in ipairs(p.entities) do
@@ -175,15 +174,6 @@ function PT_CombatTick(p, now)
                 seen[Entity_GetID(e)] = name
                 refreshBuff(p, e, "broadsides", broadsides)
                 refreshBuff(p, e, "anchor", name == "pt_war_nau_3" and PT_Active(e, "anchored_broadside"))
-            elseif hasSword and (name == "pt_manatarms_3" or name == "pt_manatarms_4") then
-                -- The native replacement keeps the original squad and owns
-                -- the greatsword, +3 damage, cleave and kill attribution.
-                local target = PT_GUID .. "pt_montante_" .. string.sub(name, -1)
-                if EBP_Exists(target) then
-                    local hp = Entity_GetHealthPercentage(e)
-                    Entity_ConvertBlueprint(e, BP_GetEntityBlueprint(target))
-                    Entity_SetHealth(e, hp)
-                end
             end
         end
     end
