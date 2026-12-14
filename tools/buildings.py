@@ -126,12 +126,16 @@ def palmela_defenses(root):
     combat=transplant(root,ext(keep,'combat_ext'))
     slots=combat.find("list[@name='hardpoints']")
     assert len(slots)==27
-    # Palmela runs the landmark completion tree, not the ordinary Keep's
-    # construction callback. Start only its three default arrow hardpoints.
-    for i in (1,6,7):
-        slot=slots[i-1]
-        assert 'wpn_range_keep_arrows_' in slot.find(".//instance_reference[@name='ebp']").get('value')
-        field(slot,'initialize_weapons_on_creation','True')
+    # Creation is foundation placement. Keep every hardpoint dormant until
+    # the combined landmark/Keep completion tree enables the default arrows.
+    assert all(s.find("bool[@name='initialize_weapons_on_creation']").get('value')=='False' for s in slots)
+    tower=load('ebps','building_landmark_age3_spassakaya_tower_control_rus')
+    # The campaign variant uses the common tree without the Rus bonus.
+    donor=ext(tower.find("variant[@name='campaign']"),'construction_ext')
+    callback='while_construction_complete_entity_state_tree_ref'
+    tree=donor.find(f"group[@name='on_construction_complete_state_tree_refs']/string[@name='{callback}']").get('value')
+    assert tree==r'building_construction_complete\buildings\landmark_keep_construction_complete'
+    field(ext(root,'construction_ext'),callback,tree)
     transplant(root,ext(keep,'hold_ext'))
     # Valdemar Castle appends the common Keep tree to the Age II landmark's
     # inherited action list. Preserve the parent list and the age-up callback.

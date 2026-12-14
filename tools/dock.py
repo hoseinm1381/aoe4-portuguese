@@ -5,13 +5,12 @@ from texts import FISHING_BOATS, ui
 
 
 def dock():
-    # Chain Shot occupies the unused bottom-right cell on the naval research
-    # panel. Its codex position is independent of the command card.
+    # The research panel has its own W slot, separate from Trade Ship.
     research = created['upgrade', 'pt_nau_broadsides'].find('group')
     field(research, 'ui_menu', resolve('menu', 'building_naval_upgrade'))
-    position(research.find("group[@name='ui_position']"), 3, 4)
+    position(research.find("group[@name='ui_position']"), 1, 2)
     position(research.find("group[@name='ui_codex_info']/group[@name='ui_position']"), -1, -1)
-    bind_grid(research, 3, 4, 'tech_upgrade_chain_shot')
+    bind_grid(research, 1, 2, 'tech_upgrade_long_guns_fre')
 
     # SCAR applies the bonuses once per player. Use a zero-range building
     # passive without the donor's income tree, unlocks or numeric formatter.
@@ -22,7 +21,9 @@ def dock():
     formatter = bag.find(".//template_reference[@name='help_text_formatter']")
     formatter[:] = []
     formatter.set('value', '')
-    position(bag, 1, 1)
+    # Same layout as docks_speed_bonus_mal. Keep the enhancement icon
+    # without occupying the Fishing Boat's Q command.
+    position(bag.find("group[@name='ui_position']"), -1, -1)
     ui(bag, FISHING_BOATS, r'races\common\units\fishing_boat')
 
     # Reuse the donor Dock's append slot so scuttle and the core aura inherit.

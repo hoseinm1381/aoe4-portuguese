@@ -47,7 +47,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 161,,,,,,Light Ranged Cavalry
 162,,,,,,Mounted skirmisher armed with javelins.\r\n+ Strong against ranged units\r\n- Vulnerable to spearmen
 163,,,,,,Light Melee Infantry
-164,,,,,,Fast infantry armed with a short sword. Opens combat with a throwing dagger that slows its target by 15% for 3 seconds.\r\n+ Bonus dagger damage against cavalry\r\n- No armor
+164,,,,,,Fast infantry armed with a spear. Opens combat with a javelin that slows its target by 15% for 3 seconds.\r\n+ Bonus javelin damage against cavalry\r\n- No armor
 165,,,,,,Heavy Melee Cavalry
 166,,,,,,Fast knight that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n- Countered by spearmen and crossbowmen
 167,,,,,,Light Ranged Gunpowder Infantry
@@ -58,8 +58,8 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 172,,,,,,Gunpowder Warship
 173,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings
 174,,,,,,War Nau
-175,,,,,,Short Sword
-176,,,,,,Throwing Dagger
+175,,,,,,Spear
+176,,,,,,Javelin
 177,,,,,,"Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters."
 178,,,,,,Must be at least 8 tiles from your Capital Town Center.
 179,,,,,,Must be at least 8 tiles from your Feitoria.
@@ -88,8 +88,8 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 202,,,,,,"Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds."
 203,,,,,,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
 204,,,,,,Wonder
-205,,,,,,Fishing Boats gain +3 tiles of sight and move 25% faster (1.875 tiles per second).
-206,,,,,,Portuguese Fishing Boats
+205,,,,,,Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.
+206,,,,,,Atlantic Mariners
 9801,,,,,,Reconquista
 9802,,,,,,Frontier Rider
 9803,,,,,,Monteiro

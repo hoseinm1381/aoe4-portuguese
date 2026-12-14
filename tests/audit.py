@@ -117,6 +117,8 @@ for name,(kind,seconds) in timings.items():
             tested+=1
 assert tested==23
 print('Verified recovery timing on 17 unit tiers and six alternate attacks.')
+def combat_attachments(unit):
+    return [n.get('value') for n in ext(unit,'combat_ext').findall(".//instance_reference[@name='animator_attachments']")]
 for age in range(2,5):
     throw=local[ref('weapon',f'pt_monteiro_{age}_throw')].find('group')
     damage=throw.find("group[@name='damage']")
@@ -128,10 +130,11 @@ for age in range(2,5):
         for item in (actor,local[ref('sbps',key)]):
             assert not any('spearwall' in n.get('value','') or '_brace' in n.get('value','') for n in item.iter()),key
         looks=[canonical(x.get('value')) for x in ext(actor,'tier_ext').findall(".//instance_reference[@name='attachments']")]
-        assert looks==['tier1_spy_ayy']*(5-age),(key,looks)
-        visuals=[canonical(n.get('value')) for n in ext(actor,'combat_ext').findall(".//instance_reference[@name='animator_attachments']")]
-        assert visuals.count('wpn_melee_spy_ayy')==2 and visuals.count('wpn_dagger_held_lan')==1
-    assert throw.find("group[@name='projectile']/instance_reference[@name='projectile']").get('value')==ref('ebps','pt_monteiro_dagger')
+        assert looks==[f'tier{tier}_spearman_mal' for tier in range(age,5)],(key,looks)
+        donor=load('ebps',f'unit_spearman_{age}_mal')
+        expected=[v for v in combat_attachments(donor) if 'brace' not in v and 'spearwall' not in v]
+        assert combat_attachments(actor)==expected,key
+    assert throw.find("group[@name='projectile']/instance_reference[@name='projectile']") is None
     for suffix in ('','_charge','_throw'):
         label=local[ref('weapon',f'pt_monteiro_{age}'+suffix)].find("group/locstring[@name='ui_name']")
         assert label.get('mod')==GUID and label.get('value')!='0'
@@ -154,7 +157,8 @@ for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'grande_univers
     construction=ext(b,'construction_ext')
     if construction is None:construction=ext(load('ebps',parent),'construction_ext')
     callback=construction.find(".//string[@name='while_construction_complete_entity_state_tree_ref']")
-    assert callback.get('value')==r'building_construction_complete\buildings\landmark_construction_complete',stem
+    callback_name='landmark_keep_construction_complete' if stem=='palmela' else 'landmark_construction_complete'
+    assert callback.get('value')==rf'building_construction_complete\buildings\{callback_name}',stem
     assert construction.find("bool[@name='query_weapon_for_range_ui']").get('value')==str(stem=='palmela'),stem
 with (ASSETS/'locdb/Portuguese_en.csv').open(encoding='utf-8-sig',newline='') as stream:
     messages={row[0]:row[-1] for row in csv.reader(stream) if row}
@@ -281,15 +285,43 @@ assert grid_position(elite)==(2,2)
 assert elite.find("instance_reference[@name='ui_menu']").get('value')==resolve('menu','building_siege_upgrade')
 check_key(elite)
 naval=local[ref('upgrade','pt_nau_broadsides')].find('group')
-assert grid_position(naval)==(3,4)
+assert grid_position(naval)==(1,2)
 assert naval.find("instance_reference[@name='ui_menu']").get('value')==resolve('menu','building_naval_upgrade')
-assert canonical(naval.find("instance_reference[@name='hotkey_binding']").get('value'))=='tech_upgrade_chain_shot'
+assert canonical(naval.find("instance_reference[@name='hotkey_binding']").get('value'))=='tech_upgrade_long_guns_fre'
 check_key(naval)
 passive=local[ref('abilities','pt_fishing_boats')].find('group')
 assert passive.find("enum[@name='activation']").get('value')=='always_on'
+assert grid_position(passive)==(-1,-1)
+assert passive.find("bool[@name='ui_ability_can_display']").get('value')=='True'
+assert messages[passive.find(".//locstring[@name='screen_name']").get('value')]=='Atlantic Mariners'
 assert not len(passive.find("list[@name='requirements']"))
 assert all(not node.get('value') for node in passive.findall(".//*[@name='entity_tree']"))
 assert ref('abilities','pt_fishing_boats') in [n.get('value') for n in ext(local[ref('ebps','pt_dock')],'ability_ext').iter('instance_reference')]
+dock=local[ref('ebps','pt_dock')]
+naval_options=[n.get('value') for n in ext(dock,'upgrade_ext').iter('instance_reference') if n.get('name')=='upgrade' and n.get('value')]
+assert naval_options.count(ref('upgrade','pt_nau_broadsides'))==1
+for option in naval_options:
+    if option in local:continue
+    pos=load('upgrade',option).find("group/group[@name='ui_position']")
+    if pos is not None and len(pos)==2:
+        assert (value(pos,'ui_position_row'),value(pos,'ui_position_column'))!=(1,2),option
+ships={canonical(item.find("instance_reference[@name='squad']").get('value')):item
+       for item in ext(dock,'spawner_ext').find("list[@name='spawn_items']")}
+for name,cell in (('pt_fishing_boat',(1,1)),('pt_naval_combat_ship_3',(2,2))):
+    assert grid_position(ships[name])==cell
+    check_key(ships[name])
+for cat in ('ebps','sbps'):
+    ship=local[ref(cat,'pt_naval_combat_ship_3')]
+    assert ship.find("instance_reference[@name='parent_pbg']").get('value')==resolve(cat,'unit_naval_combat_ship_2')
+    assert all(n.get('value')=='False' for n in ship.findall(".//bool[@name='is_unique_to_race']"))
+    if cat=='ebps':
+        assert ext(ship,'interactive_object_ext') is None
+        assert ext(ship,'cost_ext') is None
+        cost=ext(load(cat,'unit_naval_combat_ship_2'),'cost_ext')
+        assert [value(cost,k) for k in ('food','wood','gold')]==[110,200,30]
+    else:
+        assert ship.find(".//locstring[@name='screen_name']").get('value')=='11203538'  # Hulk
+print('Verified Dock production, Atlantic Mariners, naval research and standard Springald Ship.')
 for producer in ('workshop','foundry'):
     shop=local[ref('ebps','pt_'+producer)]
     rows={canonical(x.find("instance_reference[@name='squad']").get('value')):x for x in ext(shop,'spawner_ext').find("list[@name='spawn_items']")}
@@ -314,7 +346,7 @@ for i,(slot,donor) in enumerate(zip(slots,standard),1):
     actor=slot.find(".//instance_reference[@name='ebp']").get('value')
     original=canonical(donor.find(".//instance_reference[@name='ebp']").get('value'))
     assert actor==(ref('ebps','pt_'+original) if original else ''),i
-    assert slot.find("bool[@name='initialize_weapons_on_creation']").get('value')==str(i in (1,6,7)),i
+    assert slot.find("bool[@name='initialize_weapons_on_creation']").get('value')==donor.find("bool[@name='initialize_weapons_on_creation']").get('value')=='False',i
 upgrades=ext(castle,'upgrade_ext')
 assert value(upgrades,'number_of_standard_slots')==-1
 offered=[item.get('value') for item in upgrades.find("list[@name='standard_upgrades']")]

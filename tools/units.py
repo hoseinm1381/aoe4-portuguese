@@ -250,12 +250,6 @@ def generate(api):
             stem = f"pt_{slug}_{age}"
             ebp = _clone(api, "ebps", donor, stem)
             sbp = _clone(api, "sbps", donor, stem)
-            if slug == "monteiro":
-                # The native throw/recharge is tied to the Donso animator.
-                # The campaign spy's infantry mesh has no shield attachment.
-                look = api.resolve("attachments", "tier1_spy_ayy")
-                tier = _ext(api, ebp, "tier").find(".//instance_reference[@name='attachments']")
-                tier.attrib.update(value=look, overrideParent="True")
             _stats(api, ebp, cost, speed, stats)
             _weapons(api, ebp, stem, slug, *stats[3:])
             _squad(api, sbp, stem, slug)

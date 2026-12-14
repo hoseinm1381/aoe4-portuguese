@@ -6,7 +6,7 @@ for i,s in enumerate(['Reconquista','Frontier Rider','Monteiro','Ordenança','Kn
 TEXT.update({9811:'Aveiro Saltworks',9812:'+1',9813:'+2',9814:'Vow of the Order',9815:'Anchored Broadside',9816:'Bell of the Feitoria'})
 U={
 'ordenanca':('Ordenança','Heavy Melee Infantry',r'Defends Feitorias. Costs 12 base income per minute from this building. Advances automatically each Age.\r\n+ Braces against cavalry\r\n+ Gains 4 damage and 1 melee and ranged armor within 6 tiles of a Feitoria'),
-'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry armed with a short sword. Opens combat with a throwing dagger that slows its target by 15% for 3 seconds.\r\n+ Bonus dagger damage against cavalry\r\n- No armor'),
+'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry armed with a spear. Opens combat with a javelin that slows its target by 15% for 3 seconds.\r\n+ Bonus javelin damage against cavalry\r\n- No armor'),
 'frontier_rider':('Frontier Rider','Light Ranged Cavalry',r'Mounted skirmisher armed with javelins.\r\n+ Strong against ranged units\r\n- Vulnerable to spearmen'),
 'knight_of_christ':('Knight of Christ','Heavy Melee Cavalry',r'Fast knight that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n- Countered by spearmen and crossbowmen'),
 'espingardeiro':('Espingardeiro','Light Ranged Gunpowder Infantry',r'Mobile gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n- No armor'),
@@ -30,7 +30,7 @@ T={
 'montante':('Montante','barracks',3,150,0,350,'Equip Men-at-Arms with greatswords that deal +3 melee damage and strike nearby enemies for reduced damage.'),
 'royal_charters':('Royal Charters','feitoria',3,0,200,500,'Increases the Feitoria build limit by 2.'),
 'nau_broadsides':('Nau Broadsides','dock',4,150,0,350,'Gunpowder warships attack 15% faster and gain 20% Health.')}
-FISHING_BOATS=('Portuguese Fishing Boats','Passive Ability','Fishing Boats gain +3 tiles of sight and move 25% faster (1.875 tiles per second).')
+FISHING_BOATS=('Atlantic Mariners','Passive Ability','Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.')
 A={
 'feitoria_influence':('Feitoria Influence',0,r'Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack.'),
 'vow_of_the_order':('Vow of the Order',45,'For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor.'),

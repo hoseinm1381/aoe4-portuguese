@@ -1,8 +1,15 @@
 # Portuguese for Age of Empires IV
 
-**0.9.0 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.1 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.1 changes
+
+- Atlantic Mariners appears as a Dock enhancement. Fishing Boat keeps its Q slot. Nau Broadsides moves to row 1, column 2 of naval research.
+- The standard Hulk (Springald Ship) replaces the French War Cog. Training costs 110 Food, 200 Wood and 30 Gold.
+- Palmela starts with all 27 hardpoints disabled. The native landmark Keep completion tree handles age advancement and default arrow activation.
+- Monteiro uses the Donso spear and javelin animations in Ages II–IV, including units trained by Palmela. Spearwall remains disabled.
 
 ## 0.9.0 changes
 

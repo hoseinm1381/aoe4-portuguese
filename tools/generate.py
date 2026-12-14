@@ -40,15 +40,19 @@ def export():
     dest=ASSETS/'attrib/instances'
     ids=ROOT/'tools/ids.json'
     known=json.loads(ids.read_text()) if ids.exists() else {}
-    # Retired generated tier copies must not survive incremental editor builds.
-    for base in ('pt_feitoria','pt_aveiro'):
-        for i in range(1,4):
-            key=ref('ebps',f'{base}_tier_{i}')
-            old=dest/(key+'.xml')
-            if old.is_file():
-                assert old.resolve().parent==(dest/'ebps'/'portuguese').resolve()
-                assert ET.parse(old).find("uniqueid[@name='pbgid']").get('value')==str(known[key])
-                old.unlink()
+    # Do not repack retired generated actors on incremental builds. Reserve
+    # their IDs and verify ownership before removing any old editor input.
+    retired=['pt_monteiro_dagger','pt_wpn_range_naval_springald_left_fre',
+        'pt_wpn_range_naval_springald_right_fre']+[f'{base}_tier_{i}' for base in
+        ('pt_feitoria','pt_aveiro') for i in range(1,4)]
+    for stem in retired:
+        assert ('ebps',stem) not in created
+        key=ref('ebps',stem)
+        old=dest/(key+'.xml')
+        if old.is_file():
+            assert old.resolve().parent==(dest/'ebps'/'portuguese').resolve()
+            assert ET.parse(old).find("uniqueid[@name='pbgid']").get('value')==str(known[key])
+            old.unlink()
     for (cat,stem),r in sorted(created.items()):
         key=ref(cat,stem)
         if key not in known:known[key]=max(known.values(),default=1073741824)+1

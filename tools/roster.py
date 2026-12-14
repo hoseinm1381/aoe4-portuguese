@@ -40,9 +40,13 @@ def roster():
                   trade_cart='trader',naval_trade_ship_3='trade_ship').get(base,base)
         for cat in ('ebps','sbps'):
             donor='unit_'+('naval_combat_ship_2' if cat=='sbps' and base=='naval_combat_ship_3' else base)+'_fre'
-            # Use the common European crossbow profile instead of an Arbalétrier.
-            actual=donor.replace('_fre','_hre') if base.startswith('crossbowman') else donor
-            clone(cat,actual,'pt_'+name)
+            # The French profiles are the Arbalétrier and discounted War Cog.
+            standard=base.startswith('crossbowman') or base=='naval_combat_ship_3'
+            actual=donor.replace('_fre','_hre') if standard else donor
+            root=clone(cat,actual,'pt_'+name)
+            if base=='naval_combat_ship_3' and cat=='ebps':
+                # Inherit normal repair interactions without HRE inspiration.
+                root.find("list[@name='extensions']").remove(ext(root,'interactive_object_ext'))
             link(cat,donor,name)
             link(cat,actual,name)
     units.generate(native)
