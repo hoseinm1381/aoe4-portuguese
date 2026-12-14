@@ -41,6 +41,28 @@ for path in (A/'ui/icons').rglob('*.png'):
     key=path.relative_to(A).with_suffix('.rrtex').as_posix().lower()
     assert key in members,key
 for key in ('mod.bin','scar/winconditions/portuguese.bin','en/en.ucs','es/es.ucs'):assert key in members,key
+def contains(block,text):
+    return any(text.encode(enc) in block for enc in ('utf-8','utf-16le'))
+mode=members['scar/winconditions/portuguese.bin']
+option_keys=ET.parse(A/'scar/winconditions/portuguese.rdo').findall(".//DataProperty[@Name='m_key']")
+assert len(option_keys)==22
+for prop in option_keys:
+    assert contains(mode,prop.get('Value')),prop.get('Value')
+assert not any('pt_monteiro_' in k and '_brace.rgd' in k for k in members)
+assert not contains(members['attrib/ebps/portuguese/pt_blacksmith.rgd'],'blacksmith_construction_complete_fre')
+abbey=members['attrib/ebps/portuguese/pt_alcobaca.rgd']
+for field in ('pt_monk_3','produce_monk','MonasterySelectionDataTemplate','common_landmark_with_relic_shared_death','wonder_age2_bamberg_cathedral_hre'):
+    assert contains(abbey,field),field
+assert not contains(abbey,'guild_hall_construction_complete_fre')
+castle=members['attrib/ebps/portuguese/pt_palmela.rgd']
+for field in ('pt_reward_ordenanca_3','upgrade_keep_springald','upgrade_keep_cannon','pt_reconquista_monteiro','garrison_keep'):
+    assert contains(castle,field),field
+for stem,model in [('frontier_rider_2','tier2_cavalry_horseman_nrm'),('knight_of_christ_3','knight_templar_3_tem'),
+                   ('knight_of_christ_4','tier1_templar_master_cru'),('espingardeiro_4','tier4_handcannon_hre'),
+                   *[(f'monteiro_{age}',f'serjeant_{age}_tem') for age in (2,3,4)]]:
+    for prefix in ('pt_', 'pt_reward_'):
+        key='attrib/ebps/portuguese/'+prefix+stem+'.rgd'
+        assert contains(members[key],model),key
 print('Verified',len(members),'archive files including all scripts, compiled instance paths, icons, mode and locales')
 print('SHA256',hashlib.sha256(data).hexdigest())
 

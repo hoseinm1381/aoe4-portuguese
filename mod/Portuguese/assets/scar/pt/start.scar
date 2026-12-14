@@ -26,7 +26,7 @@ end
 -- Keep production, population limits and Bell tied to one building identity.
 function PT_Name(entity)
     local name = stem(Entity_GetBlueprint(entity))
-    return name:match("^(pt_feitoria)_tier_[123]$") or name:match("^(pt_aveiro)_tier_[123]$") or name
+    return string.match(name,"^(pt_feitoria)_tier_[123]$") or string.match(name,"^(pt_aveiro)_tier_[123]$") or name
 end
 
 function PT_Upgrade(p, name)
@@ -61,6 +61,12 @@ function PT_Refresh(p)
     end
     table.sort(entities, function(a, b) return Entity_GetID(a) < Entity_GetID(b) end)
     p.entities = entities
+    if p.palmela and p.palmela.castle then
+        for _, e in ipairs(entities) do
+            local reward = string.match(PT_Name(e), "^pt_reward_(.+)_[1-4]$")
+            if reward then PT_NormalizeReward(p, e, reward) end
+        end
+    end
 end
 
 local tiers = {frontier_rider = 2, monteiro = 2, knight_of_christ = 3, espingardeiro = 3}

@@ -1,5 +1,3 @@
-import("network.scar")
-
 -- Store raw kill value to preserve every remainder when the reward changes.
 local rewards = {
     {name = "frontier_rider",   cost = 1000, label = 9802},
@@ -9,7 +7,6 @@ local rewards = {
     {name = "espingardeiro",    cost = 2000, label = 9806},
 }
 
-local eventName = "PortugueseMode_PalmelaChoice"
 local widget = "PortuguesePalmelaHUD"
 local panel
 local xaml = [[
@@ -22,8 +19,8 @@ local xaml = [[
         <Border Height="3" Background="#4C4A44" Margin="0,4,0,5" Width="187">
             <Border Background="#ECC771" HorizontalAlignment="Left" Width="{Binding [width]}"/>
         </Border>
-        <Button Style="{StaticResource PrimaryRaisedTextButton}" Focusable="False"
-                Command="{Binding [choose]}" ToolTip="{Binding [tip]}" Content="{Binding [unit]}"/>
+        <TextBlock FontSize="15" Foreground="#FFFFFF" HorizontalAlignment="Center"
+                   Text="{Binding [unit]}"/>
     </StackPanel>
 </Border>]]
 
@@ -36,25 +33,23 @@ local function hide()
     panel = nil
 end
 
--- Presentation is local. Only the synchronized network callback changes choice.
-local function show(p, active, blocked)
+-- Selection only affects presentation. Progress and rewards run for every owner.
+local function show(p, e, blocked)
     if UI_IsReplay() or Game_GetLocalPlayer() ~= p.player then return end
-    if not active then hide() return end
+    if not e or not Misc_IsEntitySelected(e) then hide() return end
     local state = p.palmela
     local unit = rewards[state.index]
     local first = not panel
-    if first then
-        panel = {choose = UI_CreateCommand("PortugueseMode_PalmelaClick"), tip = loc(9807)}
-    end
+    if first then panel = {} end
     local title = Loc_ToAnsi(loc(9801)) .. string.format("   %d / %d", math.floor(state.value / 10), unit.cost / 10)
-    local label = Loc_ToAnsi(loc(unit.label)) .. "  >"
+    local label = Loc_ToAnsi(loc(unit.label))
     if blocked then title = title .. "   " .. Loc_ToAnsi(loc(9808)) end
     if panel.title == title and panel.unit == label then return end
     panel.title, panel.unit = title, label
     panel.width = math.min(187, 187 * state.value / unit.cost)
     if first then
         UI_AddChild("ScarNotReplay", "XamlPresenter", widget,
-            {IsHitTestVisible = true, Xaml = xaml, DataContext = UI_CreateDataContext(panel)})
+            {IsHitTestVisible = false, Xaml = xaml, DataContext = UI_CreateDataContext(panel)})
     else
         UI_SetDataContext(widget, panel)
     end
@@ -77,14 +72,22 @@ local function castle(p)
     end
 end
 
-function PortugueseMode_PalmelaClick()
-    if panel then Network_CallEvent(eventName, "next") end
-end
-
-function PortugueseMode_PalmelaChoice(sender, message)
-    if message ~= "next" then return end
-    local p = findOwner(sender)
-    if p and castle(p) then p.palmela.index = p.palmela.index % #rewards + 1 end
+function PT_PalmelaAbility(e, bp)
+    local p = findOwner(Entity_GetPlayerOwner(e))
+    if not p or PT_Name(e) ~= "pt_palmela" then return end
+    local state = p.palmela
+    if not state.castle or not Entity_IsValid(state.castle) then state.castle = Entity_GetID(e) end
+    if state.castle ~= Entity_GetID(e) or not castle(p) then return end
+    for index, reward in ipairs(rewards) do
+        if bp == BP_GetAbilityBlueprint(PT_GUID .. "pt_reconquista_" .. reward.name) then
+            if state.index ~= index then
+                state.index = index
+                print("PORTUGUESE_RECONQUISTA reward=" .. reward.name .. " value=" .. state.value)
+                show(p, e, false)
+            end
+            return
+        end
+    end
 end
 
 -- As in CombatMode_OnEntityKilled, the killer can be an entity or a squad.
@@ -114,10 +117,50 @@ function PT_PalmelaInit(p)
     if p.palmela then return end
     p.palmela = {index = 1, value = 0}
     if not PT_Match.palmelaListening then
-        Network_RegisterEvent(eventName)
         Rule_AddGlobalEvent(PortugueseMode_PalmelaKilled, GE_EntityKilled)
         PT_Match.palmelaListening = true
     end
+end
+
+local firstTier = {frontier_rider=2, monteiro=2, knight_of_christ=3, espingardeiro=3}
+
+local function currentTier(p, name)
+    if name == "ordenanca" then return p.age end
+    local first = firstTier[name]
+    for n = p.age, first + 1, -1 do
+        if PT_Has(p, "upgrade_" .. name .. "_" .. n) then return n end
+    end
+    return first
+end
+
+-- The free production blueprints only supply the queue price and time.
+-- Restore the regular identities for upgrades, combat effects and kill value.
+function PT_NormalizeReward(p, e, name)
+    local squad = Entity_GetSquad(e)
+    if not squad or squad == 0 or Squad_GetFirstEntity(squad) ~= e then return end
+    local key = PT_GUID .. "pt_" .. name .. "_" .. currentTier(p, name)
+    if not EBP_Exists(key) or not SBP_Exists(key) then return end
+    local health = Entity_GetHealthPercentage(e)
+    Entity_ConvertBlueprint(e, BP_GetEntityBlueprint(key))
+    Squad_ConvertBlueprint(squad, BP_GetSquadBlueprint(key))
+    if Entity_GetHealthPercentage(e) ~= health then Entity_SetHealth(e, health) end
+end
+
+local function enqueue(p, e, name)
+    if type(Entity_QueueProductionItemByPBG) ~= "function" or not Entity_HasProductionQueue(e) then return false end
+    if type(Entity_IsProductionQueueAvailable) == "function" and not Entity_IsProductionQueueAvailable(e) then return false end
+    -- Only one reward at a time. Emplacement research uses the same queue.
+    for i = 0, Entity_GetProductionQueueSize(e) - 1 do
+        if Entity_GetProductionQueueItemType(e, i) == PITEM_Spawn then return false end
+    end
+    local key = PT_GUID .. "pt_reward_" .. name .. "_" .. currentTier(p, name)
+    if not SBP_Exists(key) then return false end
+    local accepted = Entity_QueueProductionItemByPBG(e, PITEM_Spawn, BP_GetSquadBlueprint(key))
+    if accepted or not p.palmela.warned then
+        print("PORTUGUESE_RECONQUISTA queue=" .. key .. " accepted=" .. tostring(accepted))
+        p.palmela.warned = not accepted
+    end
+    return accepted
 end
 
 function PT_PalmelaTick(p, now)
@@ -133,16 +176,15 @@ function PT_PalmelaTick(p, now)
     if e and state.value >= reward.cost then
         -- Each of the five eligible units takes one personnel slot.
         blocked = Player_GetCurrentPopulation(p.player, CT_Personnel) >= Player_GetCurrentPopulationCap(p.player, CT_Personnel)
-        if not blocked and PT_Spawn(p, reward.name, e) then
+        if not blocked and enqueue(p, e, reward.name) then
             state.value = state.value - reward.cost
         end
     end
-    pcall(show, p, e ~= nil, blocked)
+    show(p, e, blocked)
 end
 
 function PT_PalmelaRestore()
     pcall(hide)
-    if not network_events or not network_events[eventName] then Network_RegisterEvent(eventName) end
 end
 
 function PT_PalmelaCleanup(p)
@@ -153,7 +195,6 @@ function PT_PalmelaCleanup(p)
     end
     if PT_Match.palmelaListening then
         Rule_RemoveGlobalEvent(PortugueseMode_PalmelaKilled)
-        Network_RemoveEvent(eventName)
         PT_Match.palmelaListening = false
     end
 end

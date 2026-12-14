@@ -93,24 +93,37 @@ def values(root, key):
 
 
 @lru_cache(None)
-def artwork(slug, unit):
+def artwork(slug, category):
     source = ROOT / 'assets/infographic/icons' / (slug.replace('_', '-') + '.png')
     with Image.open(source) as image:
         rgba = image.convert('RGBA')
         bounds = rgba.getchannel('A').point(lambda a: 255 if a >= 16 else 0).getbbox()
-        return ImageOps.contain(rgba.crop(bounds), (90, 76 if unit else 90), Image.Resampling.LANCZOS)
+        box = {'unit': (76, 70), 'technology': (78, 78)}.get(category, (74, 74))
+        return ImageOps.contain(rgba.crop(bounds), box, Image.Resampling.LANCZOS)
 
 
 def check_image(image, icon):
     # Compare artwork separately from the age marks to catch swapped unit portraits.
-    unit = icon.startswith('unit/')
-    slug = icon.split('/pt_')[1]
-    expected = artwork(slug.rsplit('_', 1)[0] if unit else slug, unit)
+    category, slug = icon.split('/pt_')
+    unit = category == 'unit'
+    expected = artwork(slug.rsplit('_', 1)[0] if unit else slug, category)
     x = (96 - expected.width) // 2
-    y = 17 + (76 - expected.height) // 2 if unit else (96 - expected.height) // 2
+    y = (96 - expected.height) // 2 + (2 if unit else 0)
     actual = image.crop((x, y, x + expected.width, y + expected.height))
-    delta = ImageStat.Stat(ImageChops.difference(actual, expected))
+    # Shadow changes partially transparent pixels. Compare opaque artwork exactly.
+    opaque = expected.getchannel('A').point(lambda a: 255 if a == 255 else 0)
+    delta = ImageStat.Stat(ImageChops.difference(actual, expected), opaque)
     check(max(delta.mean) < 1, f'{icon}: artwork does not match the original infographic PNG')
+    check(ImageChops.subtract(actual.getchannel('A'), expected.getchannel('A')).getextrema()[1] > 30,
+          f'{icon}: missing artwork shadow')
+    framed = category == 'building' and slug != 'feitoria'
+    for edge in (3, 4, 91, 92):
+        for pos in range(3, 93):
+            for point in ((edge, pos), (pos, edge)):
+                r, g, b, a = image.getpixel(point)
+                if (r >= 200 and r > g > b and a >= 240) != framed:
+                    check(False, f'{icon}: unexpected frame state at {point}')
+                    return
     if unit:
         age = int(icon[-1])
         bars = [image.getpixel((50 + 12 * k, 8))[0] > 180 for k in range(4)]
@@ -184,6 +197,10 @@ def check_unit(key, title, first, last, producers):
         icon = 'unit/pt_' + name
         prefix = '' if auto or age == first else 'Veteran ' if age == 3 else 'Elite '
         squad = ui('sbps', name, prefix + title, icon)
+        ui('ebps', name, prefix + title, icon)
+        if key in ('monteiro','frontier_rider','ordenanca','knight_of_christ','espingardeiro'):
+            for category in ('sbps','ebps'):
+                ui(category, 'reward_' + name, prefix + title, icon)
         members = squad.findall(".//list[@name='unit_list']/group/instance_reference[@name='type']")
         check([el.get('value') for el in members] == [reference('ebps', name)], f'{name}: wrong squad composition')
         expected = [(gate(age), True)] if age > 1 else []

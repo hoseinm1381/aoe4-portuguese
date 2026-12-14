@@ -27,6 +27,8 @@ function PT_Has(_,key) return upgrades[key] == true end
 function PT_Upgrade(_,key) return key end
 function PT_Spawn(_,key) assert(key=="ordenanca"); spawned=spawned+1; return true end
 function PT_Active(e,key) assert(key=="bell_of_the_feitoria"); return e.bell end
+function PT_Remaining(e,key) return e.bell and 10 or 0 end
+function Entity_GetFilledHoldSquadSlots(e) return e.housed or 0 end
 function Entity_GetID(e) return e.id end
 function Entity_FromID(id) return entities[id] end
 function Entity_IsValid(id) return entities[id]~=nil end
@@ -74,7 +76,13 @@ function Loc_ToAnsi(s)
     return assert(({["pt:9809"]="Feitoria",["pt:9810"]="Arrows",["pt:9811"]="Aveiro Saltworks"})[s.key:sub(2)])
 end
 function UI_CreateDataContext(data) return data end
-function UI_AddChild(_,_,_,config) assert(not ui);ui=config.DataContext end
+function UI_AddChild(_,_,_,config)
+    assert(not ui)
+    for _,name in ipairs({"food","wood","gold"}) do
+        assert(config.Xaml:find("pack://application:,,,/WPFGUI;component/icons/resources/resource_"..name.."_icon.png",1,true))
+    end
+    ui=config.DataContext
+end
 function UI_SetDataContext(_,ctx) ui=ctx end
 function UI_Remove() assert(ui);ui=nil end
 function Modifier_Create(_,prop,usage,_,amount,slot)
@@ -164,6 +172,11 @@ site.total_resources_deposited=6600
 site.bell=true
 tick(2)
 assert(book.base==150 and site.fx.damage_weapon_modifierhardpoint_11.amount==1.5)
+assert(ui.defenses:find("Bell  10s",1,true))
+site.housed=2
+tick()
+assert(site.fx.range_weapon_modifierhardpoint_01.amount==1.3 and site.fx.damage_weapon_modifierhardpoint_02.amount==1.5)
+assert(not site.fx.damage_weapon_modifierhardpoint_03 and site.fx.sight_radius_modifier.amount==1.3)
 site.bell=false
 site.selected=false
 local salt=add("aveiro",25)
@@ -174,12 +187,22 @@ local trader=add("trade_ship",100)
 local mill=add("mill",12)
 local farm=add("farm",-16)
 local farFarm=add("farm",-20)
+local civilians, excluded = {}, {}
+for _,name in ipairs({"capital","town_center","house","dock","monastery","university","alcobaca","sintra","batalha","market","lumber_camp","mining_camp"}) do
+    if name~="sintra" and name~="alcobaca" then civilians[#civilians+1]=add(name,12) end
+end
+for _,name in ipairs({"blacksmith","outpost","barracks","keep","palmela","stable","range","wall","workshop","guimaraes","foundry"}) do
+    excluded[#excluded+1]=add(name,12)
+end
 p.age=2
 upgrades.aljubarrota_marksmen,upgrades.feitoria_trade_routes=true,true
 tick(3)
 assert(not ui and not site.fx.sight_radius_modifier and spawned==1 and not upgrades.cap_reached)
 assert(p.econ.books[salt.id].rate==40 and trader.fx.speed_maximum_modifier.amount==1.10)
 assert(mill.fx.health_maximum_modifier.amount==1.4)
+for _,e in ipairs(civilians) do assert(e.fx.health_maximum_modifier.amount==1.4,e.name) end
+for _,e in ipairs(excluded) do assert(not e.fx.health_maximum_modifier,e.name) end
+assert(not site.fx.damage_weapon_modifierhardpoint_02)
 assert(farm.fx.health_maximum_modifier.amount==1.4 and not next(farFarm.fx))
 salt.selected=true
 tick()
@@ -217,11 +240,18 @@ for _,name in ipairs({"manual","age","instant"}) do
     PT_EconResearchComplete(event)
 end
 local abbey=add("alcobaca")
+for count=1,3 do
+    abbey.Relic_Count=count
+    tick()
+    assert(book.rate==150+7.5*count and book.limit==book.rate)
+end
 abbey.Relic_Count=4
 tick()
+assert(abbey.fx.health_maximum_modifier.amount==1.4)
 assert(book.rate==172.5)
-add("sintra")
+local palace=add("sintra")
 tick()
+assert(palace.fx.health_maximum_modifier.amount==1.4)
 assert(book.rate==174 and p.econ.researched==1)
 abbey.Relic_Count=0
 salt.progress=0.5
@@ -271,6 +301,25 @@ worker.total_resources_deposited=8000
 tick()
 assert(delivered.base==150 and delivered.credited==4000 and dest.bp=="pt:pt_feitoria_tier_3")
 assert(dest.conversions==1)
+-- Feed an unloading worker into the production economy, with both native
+-- cumulative counters frozen and no GE_ResourceDroppedOff.
+dofile("mod/Portuguese/assets/scar/pt/deliveries.scar")
+RT_Stone="stone"
+function Entity_GetResource(e,rt) return rt==RT_Gold and (e.gold or 0) or 0 end
+function Entity_GetStateTreeTargeting_EntityTarget(e) return e.receiving end
+function Entity_IsSpawned() return true end
+function Entity_IsInHold() return false end
+local port=add("feitoria",300)
+worker.x,worker.receiving,worker.gold=309,port,10
+tick()
+PT_DeliveryTick()
+worker.gold=0
+PT_DeliveryTick()
+tick()
+assert(p.econ.books[port.id].base==20.5)
+port.total_resources_deposited=10
+tick()
+assert(p.econ.books[port.id].base==20.5)
 PT_EconCleanup(p)
 assert(not next(registered) and not next(trader.fx))
 
@@ -285,6 +334,21 @@ carrier.target,carrier.total_resources_deposited=second,600
 PT_EconDroppedOff({entity=carrier,target=second,amount=600})
 tick()
 assert(p.econ.books[second.id].base==50 and second.bp=="pt:pt_feitoria_tier_1")
+dofile("mod/Portuguese/assets/scar/pt/effects.scar")
+p.effects={active={}}
+local notices=0
+function BP_GetAbilityBlueprint(key) return key end
+function UI_CreateEntityKickerMessage() notices=notices+1 end
+local action={ability="pt:pt_bell_of_the_feitoria",executer=second}
+second.housed=1
+PT_BuildingAbility(action,{id=second.id})
+PortugueseMode_AbilityExecuted(action)
+assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
+assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
+assert(second.fx.range_weapon_modifierhardpoint_09.amount==1.3)
+assert(not second.fx.damage_weapon_modifierhardpoint_10)
+tick(10)
+assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_09)
 PT_EconCleanup(p)
 assert(not next(registered) and not PT_Match.dropListening)
 print("Portuguese economy simulation passed")

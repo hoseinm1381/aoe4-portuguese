@@ -119,6 +119,12 @@ def _bonuses(api, bag, **values):
         table.append(row)
 
 
+# The game adds a simulation tick to each regular attack cycle. Subtract
+# it from recovery only, once per attack (never per projectile in a burst).
+def _recovery(bag, kind, seconds):
+    _pair(bag, kind + "/duration", seconds - 0.125)
+
+
 def _naval(api, ebp, stem, damage, bonus):
     # The core warship has three mounts per side. The first mount on each
     # side drives auto-targeting. Keep those two separate from their followers.
@@ -126,7 +132,7 @@ def _naval(api, ebp, stem, damage, bonus):
         weapon = _clone(api, "weapon", "weapon_naval_warship_cannon" + suffix + "_western", stem + suffix)
         bag = _path(weapon, "weapon_bag")
         _pair(bag, "damage", damage)
-        _pair(bag, "reload/duration", 3.75)
+        _recovery(bag, "reload", 3.75)
         _set(bag, "range/max", 8.5 * 4)
         _bonuses(api, bag, ship=bonus, building=bonus)
         for side in ("left", "right"):
@@ -155,6 +161,14 @@ def _weapons(api, ebp, stem, slug, damage, special):
         _naval(api, ebp, stem, damage, special)
         return
     combat = _ext(api, ebp, "combat")
+    if slug == "monteiro":
+        # The squad passive and the equipment entry are independent. Drop
+        # the latter too, retaining the Donso throw and its native recharge.
+        table, = combat.findall(".//list[@name='weapon_table']")
+        assert table.get("overrideParent") == "True"
+        brace, = [entry for entry in table if any("spearwall" in n.get("value", "")
+                  for n in entry.iter("instance_reference"))]
+        table.remove(brace)
     generated = set()
     for slot in combat.findall(".//instance_reference[@name='non_entity_weapon_wrapper_pbg']"):
         donor = slot.get("value").split("\\")[-1]
@@ -178,7 +192,7 @@ def _weapons(api, ebp, stem, slug, damage, special):
         bag = _path(weapon, "weapon_bag")
         slot.attrib.update(value=api.ref("weapon", name), overrideParent="True")
         if suffix == "_throw":
-            # Preserve the Donso's age-specific base damage and reload tree.
+            _pair(bag, "damage", damage)
             _bonuses(api, bag, cavalry=special)
             continue
         if suffix != "_building":
@@ -190,22 +204,25 @@ def _weapons(api, ebp, stem, slug, damage, special):
                 _reset_list(_path(bag, "damage"), "on_penetrated_state_trees")
             if not suffix:
                 # 0.25s wind-up + 0.75s wind-down + cooldown.
-                _pair(bag, "cooldown/duration", .875 if slug == "ordenanca" else .375)
+                _recovery(bag, "cooldown", .875 if slug == "ordenanca" else .375)
         elif slug == "frontier_rider":
             if suffix != "_building":
                 _bonuses(api, bag, ranged=special)
             _set(bag, "range/max", 4.5 * 4)
-            _pair(bag, "reload/duration", 1)  # + 0.625s wind-up
+            # Fire aim is already zero. Keep the Genitour clip's 0.625s
+            # impact marker and move 0.25s of wind-up to recovery.
+            _set(bag, "fire/wind_up", 0.375)
+            _recovery(bag, "reload", 1.25)  # 1.625s including the tick
         elif slug == "knight_of_christ" and not suffix:
-            _pair(bag, "cooldown/duration", 1.125)  # + 0.5s wind-up
+            _recovery(bag, "cooldown", 1.125)  # + 0.5s wind-up
         elif slug == "espingardeiro":
             _set(bag, "range/max", 4.5 * 4)
-            _pair(bag, "reload/duration", 1.5)  # + 0.25s aim + 0.5s wind-down
+            _recovery(bag, "reload", 1.5)  # + 0.25s aim + 0.5s wind-down
         elif slug == "organ_gun":
             _set(bag, "range/max", 4.25 * 4)
             _pair(bag, "burst/duration", 1)
             _pair(bag, "burst/rate_of_fire", 6)
-            _pair(bag, "reload/duration", special)
+            _recovery(bag, "reload", special)
     assert "" in generated, stem
     if slug == "monteiro":
         assert "_throw" in generated
@@ -234,6 +251,13 @@ def generate(api):
             stem = f"pt_{slug}_{age}"
             ebp = _clone(api, "ebps", donor, stem)
             sbp = _clone(api, "sbps", donor, stem)
+            if slug == "monteiro":
+                # Keep the spearshield animator that owns the throw cooldown.
+                # Only the visible body and shield use the Serjeant's age set.
+                model = api.load("ebps", f"unit_serjeant_tem_{age}")
+                look = _ext(api, model, "tier").find(".//instance_reference[@name='attachments']")
+                tier = _ext(api, ebp, "tier").find(".//instance_reference[@name='attachments']")
+                tier.attrib.update(value=look.get("value"), overrideParent="True")
             _stats(api, ebp, cost, speed, stats)
             _weapons(api, ebp, stem, slug, *stats[3:])
             _squad(api, sbp, stem, slug)

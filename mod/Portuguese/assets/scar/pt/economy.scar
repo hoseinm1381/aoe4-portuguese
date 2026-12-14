@@ -117,13 +117,13 @@ end
 
 local function apply(e, property, usage, amount, hardpoint)
     local mod = Modifier_Create(hardpoint and MAT_Weapon or MAT_Entity,
-        property, usage, false, amount, hardpoint)
+        property, usage, false, amount, hardpoint or "")
     return Modifier_ApplyToEntity(mod, e, 0)
 end
 
 local function clearBook(id, book)
     if book.bell and Entity_IsValid(id) then Modifier_Remove(book.bell) end
-    book.bell = nil
+    book.bell, book.bellGarrison = nil, nil
 end
 
 local function defenses(e, book)
@@ -140,31 +140,41 @@ local function defenses(e, book)
             " bp=" .. BP_GetName(Entity_GetBlueprint(e)))
     end
     if PT_Active(e, "bell_of_the_feitoria") then
-        if book.bell then return end
+        local garrison = math.min(8, Entity_GetFilledHoldSquadSlots(e))
+        if book.bell and book.bellGarrison == garrison then return end
+        clearBook(Entity_GetID(e), book)
         local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30)}
-        for tier = 1, book.tier do
-            local slot = arrowSlots[tier]
+        for i = 1, garrison + book.tier do
+            local slot = i <= garrison and string.format("hardpoint_%02d", i) or arrowSlots[i - garrison]
             handles[#handles+1] = apply(e, "range_weapon_modifier", MUT_Multiplication, 1.30, slot)
             handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot)
         end
-        book.bell = handles
+        book.bell, book.bellGarrison = handles, garrison
     elseif book.bell then
-        Modifier_Remove(book.bell)
-        book.bell = nil
+        clearBook(Entity_GetID(e), book)
+    end
+end
+
+function PT_BellStarted(e)
+    local state = owner(Entity_GetPlayerOwner(e))
+    local book = state and state.books[Entity_GetID(e)]
+    if book then
+        defenses(e, book)
+        print("PORTUGUESE_BELL site=" .. Entity_GetID(e) .. " arrows=" .. book.tier .. " garrison=" .. book.bellGarrison)
     end
 end
 
 -- The worker, the receiving building and the drop-off event can report the
 -- same delivery on different ticks. Count only new cumulative progress.
-local function deposit(book, total, workers, events)
+local function deposit(book, total, workers, events, loads)
     book.building = book.building + math.max(0, total - book.total)
     book.total = total
-    local confirmed = math.max(book.building, workers or 0, events or 0)
+    local confirmed = math.max(book.building, workers or 0, events or 0, loads or 0)
     local delta = confirmed - book.credited
     if delta <= 0 then return end
     book.credited = confirmed
     if not book.logged then
-        print("PORTUGUESE_DELIVERY building=" .. book.building .. " workers=" .. (workers or 0) .. " events=" .. (events or 0))
+        print("PORTUGUESE_DELIVERY building=" .. book.building .. " workers=" .. (workers or 0) .. " events=" .. (events or 0) .. " loads=" .. (loads or 0))
         book.logged = true
     end
     local amount = delta + book.remainder
@@ -186,14 +196,16 @@ local function siteID(e)
     if (name == "pt_feitoria" or name == "pt_aveiro") and operational(e) then return id end
 end
 
--- Never infer deliveries from player balances, distance or gathering speed.
+-- Supplemental cumulative counters are independent of the cargo sampler.
 -- Snapshot all workers even before the first Feitoria exists, so deliveries
 -- made to the capital or a mining camp cannot later be credited to a site.
 local function workers(p)
     local state, current = p.econ, {}
+    state.gatherers = {}
     for _, e in ipairs(p.entities) do
         local name = PT_Name(e)
         if name == "pt_villager" or name == "pt_fishing_boat" then
+            state.gatherers[#state.gatherers + 1] = e
             local id = Entity_GetID(e)
             local total = Entity_GetStateModelFloat(e, "total_resources_deposited")
             local delta = total - (state.carriers[id] or 0)
@@ -206,6 +218,9 @@ local function workers(p)
                 end
             end
         end
+    end
+    for id in pairs(state.cargo) do
+        if not current[id] then state.cargo[id] = nil end
     end
     state.carriers = current
 end
@@ -256,7 +271,7 @@ local function scan(p)
             if operational(e) then
                 if aveiro and not state.freeGuard then state.freeGuard = PT_Spawn(p, "ordenanca", e) end
                 state.producers[#state.producers+1] = id
-                deposit(book, total, state.workers[id], state.events[id])
+                deposit(book, total, state.workers[id], state.events[id], state.loads[id])
                 sites[#sites+1] = {e = e, book = book, pos = Entity_GetPosition(e)}
             else
                 book.total = total
@@ -273,9 +288,11 @@ local function scan(p)
             -- A destroyed landmark can return under the same ID after repair.
             if not Entity_IsValid(id) then
                 state.books[id], state.workers[id], state.events[id] = nil, nil, nil
+                state.loads[id] = nil
             end
         end
     end
+    if #sites == 0 then state.cargo = {} end
     local cap = p.age + (PT_Has(p, "royal_charters") and 2 or 0)
     local gate = PT_Upgrade(p, "cap_reached")
     if gate and gate ~= 0 and (built >= cap) ~= Player_HasUpgrade(p.player, gate) then
@@ -323,8 +340,11 @@ local function setAura(e, kind, trade)
     end
 end
 
--- Farms have the farm_field type rather than economy_building.
-local economic = {pt_farm=true, pt_mill=true, pt_lumber_camp=true, pt_mining_camp=true, pt_market=true}
+local civilian = {
+    pt_farm=true, pt_mill=true, pt_lumber_camp=true, pt_mining_camp=true, pt_market=true,
+    pt_house=true, pt_monastery=true, pt_university=true, pt_capital=true, pt_town_center=true,
+    pt_dock=true, pt_alcobaca=true, pt_sintra=true, pt_batalha=true
+}
 
 local function auras(p, sites)
     local marks = #sites > 0 and PT_Has(p, "aljubarrota_marksmen")
@@ -339,7 +359,7 @@ local function auras(p, sites)
             if nearby(sites, e, 6, false) then kind = "guard" end
         elseif marks and (string.match(name, "^pt_archer_") or string.match(name, "^pt_crossbowman_")) then
             if nearby(sites, e, 6, false) then kind = "marks" end
-        elseif #sites > 0 and economic[name] and operational(e)
+        elseif #sites > 0 and civilian[name] and operational(e)
             and nearby(sites, e, 2, true) then
             kind = "health"
         end
@@ -369,11 +389,11 @@ local panel = [[
     <StackPanel>
         <TextBlock Foreground="#FFE0A1" FontSize="16" Text="{Binding [rate]}"/>
         <StackPanel Orientation="Horizontal" Margin="0,3,0,3">
-            <Image Width="20" Height="20" Source="/WPFGUI;component/icons/resources/resource_food_icon.png"/>
+            <Image Width="24" Height="20" Source="pack://application:,,,/WPFGUI;component/icons/resources/resource_food_icon.png"/>
             <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,13,0" Text="{Binding [food]}"/>
-            <Image Width="20" Height="20" Source="/WPFGUI;component/icons/resources/resource_wood_icon.png"/>
+            <Image Width="24" Height="20" Source="pack://application:,,,/WPFGUI;component/icons/resources/resource_wood_icon.png"/>
             <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,13,0" Text="{Binding [wood]}"/>
-            <Image Width="20" Height="20" Source="/WPFGUI;component/icons/resources/resource_gold_icon.png"/>
+            <Image Width="24" Height="20" Source="pack://application:,,,/WPFGUI;component/icons/resources/resource_gold_icon.png"/>
             <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,0,0" Text="{Binding [gold]}"/>
         </StackPanel>
         <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding [defenses]}"/>
@@ -394,6 +414,9 @@ local function show(p, sites)
             local title = PT_Name(site.e) == "pt_aveiro" and "9811" or "9809"
             local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. title)) .. string.format("   +%.9g / %.9g per min", site.book.rate, site.book.limit)
             local info = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9810")) .. "   " .. site.book.tier .. "/3"
+            if site.book.bell then
+                info = info .. "     Bell  " .. math.ceil(PT_Remaining(site.e, "bell_of_the_feitoria")) .. "s"
+            end
             if not hud or hud.rate ~= rate or hud.defenses ~= info then
                 local first = not hud
                 local quarter = string.format("+%.4g", site.book.rate / 4)
@@ -419,7 +442,7 @@ end
 function PT_EconInit(p)
     if p.econ then return end
     p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0,
-        carriers = {}, workers = {}, events = {}}
+        carriers = {}, workers = {}, events = {}, cargo = {}, loads = {}}
     if not PT_Match.econEvents then
         -- Listed in Essence_Constants.api, but absent from some match runtimes.
         -- Worker and building totals are polled independently of this event.

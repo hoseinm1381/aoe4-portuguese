@@ -63,8 +63,12 @@ if __name__=='__main__':
     technologies()
     ability_data()
     set_units()
+    from appearance import appearance
+    appearance()
     units.montante(native)
     buildings()
+    from palmela import palmela_choices
+    palmela_choices()
     from influence import influence
     influence(native)
     bind()

@@ -91,8 +91,19 @@ def villager():
     position(item,row,col)
     item.set('comment','Feitoria')
     table.append(item)
+def aveiro_ui(root,base):
+    # The Chamber of Commerce donor still advertises French market tiers.
+    # Inherit the landmark's empty district and group, keeping its decorators
+    # (including garrison occupancy) and using the normal drop-off panel.
+    panel=ext(root,'ui_ext')
+    for item in list(panel):
+        if item.get('name') in ('district_info','selection_group','help_text_formatter'):
+            panel.remove(item)
+    template=ext(base,'ui_ext').find("string[@name='selection_datatemplate']")
+    field(panel,'selection_datatemplate',template.get('value'))
 def fort(root,key):
     base=load('ebps','building_town_center')
+    if key=='aveiro':aveiro_ui(root,base)
     for kind in ['combat_ext','hold_ext','resource_drop_off_ext','statemodel_ext','interactive_object_ext']:
         transplant(root,ext(base,kind))
     if key=='feitoria':
@@ -109,6 +120,34 @@ def fort(root,key):
     defenses(native,root)
     from placement import placement
     placement(native,root)
+def palmela_defenses(root):
+    keep=load('ebps','building_defense_keep')
+    units._set(ext(root,'health_ext'),'hitpoints',4000)
+    combat=transplant(root,ext(keep,'combat_ext'))
+    slots=combat.find("list[@name='hardpoints']")
+    assert len(slots)==27
+    # Palmela runs the landmark completion tree, not the ordinary Keep's
+    # construction callback. Start only its three default arrow hardpoints.
+    for i in (1,6,7):
+        slot=slots[i-1]
+        assert 'wpn_range_keep_arrows_' in slot.find(".//instance_reference[@name='ebp']").get('value')
+        field(slot,'initialize_weapons_on_creation','True')
+    transplant(root,ext(keep,'hold_ext'))
+    # Valdemar Castle appends the common Keep tree to the Age II landmark's
+    # inherited action list. Preserve the parent list and the age-up callback.
+    example=load('ebps','building_landmark_age2_valdemar_castle_vik')
+    actions=deepcopy(ext(example,'action_apply_ext'))
+    assert actions.find("list/group/string").get('value')==r'building_action_apply\buildings\keep_action_apply'
+    root.find("list[@name='extensions']").append(actions)
+    upgrades=transplant(root,ext(keep,'upgrade_ext'))
+    table=upgrades.find("list[@name='standard_upgrades']")
+    table.set('overrideParent','True')
+    table[:]=[item for item in table if item.get('value') in
+              (resolve('upgrade','upgrade_keep_springald'),resolve('upgrade','upgrade_keep_cannon'))]
+    assert len(table)==2
+    panel=ext(root,'ui_ext')
+    panel.remove(panel.find("template_reference[@name='help_text_formatter']"))
+    panel.append(deepcopy(ext(example,'ui_ext').find("bool[@name='use_construction_range_on_selection']")))
 def castle_roles():
     # Official French file names still imply the old ages. Preserve the actual
     # opening requirements and parent IDs while moving the castle kit.
@@ -135,6 +174,7 @@ def castle_roles():
             construction=transplant(target,ext(parent,'construction_ext'))
             for tag in ('ui_range','query_weapon_for_range_ui'):
                 field(construction,tag,ext(tower,'construction_ext').find(f"*[@name='{tag}']").get('value'))
+    palmela_defenses(palmela)
     for target,age,types in ((palmela,2,('castle','has_default_building_weapons','town_bell_target','defensive_structure')),
                              (sintra,3,('research_building',))):
         typ=transplant(target,ext(load('ebps',f'building_wonder_age{age}'),'type_ext'))
@@ -163,6 +203,38 @@ def landmark_schema(key,age,role):
                 seen.add(property_key(v))
     part=transplant(building(key),ext(load('ebps','building_wonder_age'+str(age)),'statemodel_ext'))
     field(part,'schema',ref('statemodel_schema',name))
+def alcobaca_monastery(root):
+    source=load('ebps','building_unit_religious')
+    cathedral=load('ebps','building_landmark_age2_bamberg_cathedral_hre')
+    # The French spawner overrides one inherited row. A landmark has no
+    # monastery parent, so it needs the full command, hotkey and queue.
+    spawn=transplant(root,ext(source,'spawner_ext'))
+    row,=spawn.find("list[@name='spawn_items']")
+    field(row,'squad',ref('sbps','pt_monk_3'))
+    # Use landmark lifecycle and ordinary relic generation. Never run the
+    # French Guild Hall resource tree or the Regnitz income bonus.
+    remove(root,'construction_ext')
+    remove(root,'statemodel_ext')
+    # Both use the same Age II landmark footprint and rig. Pair the
+    # cathedral with its own scaffolding, outskirts and native scale.
+    actor=ext(root,'entity_blueprint_ext')
+    actor.remove(actor.find("*[@name='animator_scale']"))
+    for kind in ('tier_ext','building_presentation_ext'):
+        transplant(root,ext(cathedral,kind))
+    transplant(root,ext(cathedral,'interactive_object_ext'))
+    death=ext(cathedral,'health_ext').find(".//*[@name='death_action_tree']")
+    field(ext(root,'health_ext'),'death_action_tree',death.get('value'))
+    types=ext(root,'type_ext').find("list[@name='unit_type_list']")
+    types[:]=[n for n in types if n.get('value')!='military_only_production']
+    for item in ext(source,'type_ext').find("list[@name='unit_type_list']"):
+        if item.get('value') in ('monastery','select_all_monastery','production_building','scar_monastery','relic_dropoff'):
+            types.append(deepcopy(item))
+    panel=ext(root,'ui_ext')
+    panel.remove(panel.find("instance_reference[@name='district_info']"))
+    field(panel,'telemetry_name','Alcobaca Monastery')
+    for key in ('selection_group','selection_datatemplate'):
+        panel.append(deepcopy(ext(cathedral,'ui_ext').find(f"string[@name='{key}']")))
+
 def roles():
     castle_roles()
     for key,role in ROLES.items():
@@ -170,21 +242,17 @@ def roles():
         remove(root,'ability_ext')
         if role!='keep':
             base=building(role)
-            if ext(base,'spawner_ext') is not None:transplant(root,ext(base,'spawner_ext'))
+            if key!='alcobaca' and ext(base,'spawner_ext') is not None:transplant(root,ext(base,'spawner_ext'))
             upgrades=ext(base,'upgrade_ext')
             if upgrades is None:upgrades=ext(load('ebps',base.find("./instance_reference[@name='parent_pbg']").get('value')),'upgrade_ext')
             if upgrades is not None:transplant(root,upgrades)
-        if key=='alcobaca':
-            source=load('ebps','building_unit_religious')
-            remove(root,'statemodel_ext')
-            for kind in ('interactive_object_ext','ability_ext'):
-                if ext(source,kind) is not None:transplant(root,ext(source,kind))
+        if key=='alcobaca':alcobaca_monastery(root)
         if key=='aveiro':fort(root,key)
         typ=ext(root,'type_ext')
         for e in typ.iter('enum'):
             if e.get('value')=='stable' and key=='guimaraes':e.set('value','barracks')
-        if key in ('aveiro','alcobaca'):
-            donor=ext(load('ebps','building_town_center' if key=='aveiro' else 'building_unit_religious'),'type_ext')
+        if key=='aveiro':
+            donor=ext(load('ebps','building_town_center'),'type_ext')
             for row in donor.findall('list'):
                 table=typ.find("list[@name='"+row.get('name')+"']")
                 if table is not None:
@@ -193,6 +261,13 @@ def roles():
                             table.append(deepcopy(e))
 def buildings():
     for key in [*BUILDINGS,'feitoria']:clean(building(key))
+    # Inherit the common completion trees, including paid Blacksmith
+    # research. Retain donor orientation, visuals and placement settings.
+    for key in ('blacksmith','guimaraes','foundry','capital','town_center','feitoria'):
+        part=ext(building(key),'construction_ext')
+        bonus=part.find("group[@name='on_construction_complete_state_tree_refs']")
+        assert '_fre' in bonus.find('string').get('value'),key
+        part.remove(bonus)
     for key in ('mill','mining_camp','lumber_camp'):
         # Restore the common 50 Wood cost and the French Dark Age attachment.
         remove(building(key),'cost_ext')

@@ -100,6 +100,13 @@ def ability_data():
         for table in bag.findall("list[@name='requirements']"):table[:]=[]
         if cd:
             bell=key=='bell_of_the_feitoria'
+            if bell:
+                # SCAR handles the ten-second effect. Use a stationary building's
+                # casting rules without its immunity tree or player-wide timer.
+                building=load('abilities','building_immunity_chi_ha_01').find('group')
+                for name in ('validate_actions','squad_caster','disable_when_active',
+                             'pending_ability_out_of_range_behaviour','can_be_interrupted'):
+                    field(bag,name,building.find(f"*[@name='{name}']").get('value'))
             col=2 if bell else 1
             position(bag,1,col)
             bind_grid(bag,1,col,'ability_fortify_ribauldequin_fre' if bell else 'ability_king_sprint')
@@ -138,6 +145,36 @@ def abilities(root,keys,building=False):
         table.append(new)
 def tier(key,i):
     return AGES[i] if key=='ordenanca' else ref('upgrade',f'pt_upgrade_{key}_{i}')
+def unit_cards(squad,entity,key,stem,triple):
+    # Selection can read the entity directly. Override the matching squad
+    # race row too, preserving its actual parent IDs and military UI template.
+    part=units._ext(native,squad,'squad_ui')
+    races=part.find("list[@name='race_list']")
+    if races is None:
+        parent=squad.find("instance_reference[@name='parent_pbg']").get('value')
+        inherited=next(ext(root,'squad_ui_ext') for root in lineage('sbps',parent)
+                       if ext(root,'squad_ui_ext') is not None)
+        row,=inherited.find("list[@name='race_list']")
+        item=row.get('List.ItemID')
+        races=ET.SubElement(part,'list',name='race_list')
+        race=ET.SubElement(races,'group',{'name':'race_data','List.ItemID':item,'List.ParentItemID':item})
+        ET.SubElement(race,'group',name='info')
+    race,=races
+    info=race.find("group[@name='info']")
+    # Keep localization IDs stable regardless of the donor's field order.
+    title,kind,desc=triple
+    fields=(('extra_text','locstring',loc(kind)),('help_text','locstring',loc(desc)),
+            ('screen_name','locstring',loc(title)),('icon_name','file','unit\\'+stem),
+            ('selection_group','string','pt_'+key))
+    for card in (info,units._ext(native,entity,'ui')):
+        for name,tag,value in fields:
+            node=card.find(f"{tag}[@name='{name}']")
+            if node is None:node=ET.SubElement(card,tag,name=name)
+            node.attrib.update(value=value,overrideParent='True')
+            if tag=='locstring':node.set('mod',GUID)
+    if info.find("string[@name='hotkey_name']") is None:
+        ET.SubElement(info,'string',name='hotkey_name',value='')
+    field(info,'hotkey_name','X' if key=='war_nau' else GRID[0][SLOTS[key]-1])
 def set_units():
     for key,(_,_,_,first,stats) in units.ROSTER.items():
         last=first+len(stats)-1
@@ -145,12 +182,9 @@ def set_units():
             stem=f'pt_{key}_{i}'
             s=created['sbps',stem]
             e=created['ebps',stem]
-            part=replace_ext(s,ext(load('sbps','unit_archer_2'),'squad_ui_ext'))
             title,kind,desc=U[key]
             if i>first and key!='ordenanca':title=('Veteran ' if i==3 else 'Elite ')+title
-            ui(part,(title,kind,desc),'unit\\'+stem)
-            field(part,'selection_group','pt_'+key)
-            field(part,'hotkey_name','X' if key=='war_nau' else GRID[0][SLOTS[key]-1])
+            unit_cards(s,e,key,stem,(title,kind,desc))
             req=replace_ext(s,ext(load('sbps','unit_archer_2'),'squad_requirement_ext')).find('list')
             req[:]=[]
             if i>1:req.append(requirement(AGES[i] if i==first else tier(key,i),display=i!=first))

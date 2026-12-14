@@ -1,7 +1,11 @@
 """Feitoria influence preview. SCAR owns the health bonus and overlap rules."""
 from defenses import FORTS
 
-RECIPIENTS = ("pt_farm", "pt_mill", "pt_lumber_camp", "pt_mining_camp", "pt_market")
+RECIPIENTS = (
+    "pt_capital", "pt_town_center", "pt_dock", "pt_house", "pt_mill", "pt_farm",
+    "pt_lumber_camp", "pt_mining_camp", "pt_market", "pt_monastery", "pt_university",
+    "pt_alcobaca", "pt_sintra", "pt_batalha",
+)
 
 
 def influence(api):

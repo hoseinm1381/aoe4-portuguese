@@ -14,11 +14,7 @@ local function owner(e)
     end
 end
 
-function PortugueseMode_AbilityExecuted(context)
-    if not context or not context.executer or not context.ability then return end
-    local skill = string.match(BP_GetName(context.ability), "pt_([%w_]+)$")
-    if not durations[skill] then return end
-    local e = context.executer
+local function activate(e, ability)
     if scartype(e) == ST_SQUAD then
         if World_OwnsSquad(e) then return end
         e = Squad_GetFirstEntity(e)
@@ -26,10 +22,24 @@ function PortugueseMode_AbilityExecuted(context)
     local state = owner(e)
     if not state then return end
     local name = PT_Name(e)
+    if name == "pt_palmela" then
+        PT_PalmelaAbility(e, ability)
+        return
+    end
+    local skill
+    if name == "pt_feitoria" or name == "pt_aveiro" then
+        if ability ~= BP_GetAbilityBlueprint(PT_GUID .. "pt_bell_of_the_feitoria") then return end
+        skill = "bell_of_the_feitoria"
+    else
+        skill = string.match(BP_GetName(ability), "pt_([%w_]+)$")
+    end
     if (skill == "bell_of_the_feitoria" and (name == "pt_feitoria" or name == "pt_aveiro"))
         or (skill == "vow_of_the_order" and (name == "pt_knight_of_christ_3" or name == "pt_knight_of_christ_4"))
         or (skill == "anchored_broadside" and name == "pt_war_nau_3") then
-        state.active[Entity_GetID(e)] = {skill = skill, expires = World_GetGameTime() + durations[skill]}
+        local id, now = Entity_GetID(e), World_GetGameTime()
+        if state.active[id] and state.active[id].expires > now then return end
+        state.active[id] = {skill = skill, expires = now + durations[skill]}
+        if skill == "bell_of_the_feitoria" then PT_BellStarted(e) end
         local viewer = Game_GetLocalPlayer()
         if viewer and (viewer == Entity_GetPlayerOwner(e) or Player_CanSeeEntity(viewer, e)) then
             UI_CreateEntityKickerMessage(e, "$" .. PT_GUID .. notices[skill], "icons/influence_buff", "", 1.5, 0, 8)
@@ -37,10 +47,27 @@ function PortugueseMode_AbilityExecuted(context)
     end
 end
 
-function PT_Active(entity, skill)
+function PortugueseMode_AbilityExecuted(context)
+    if context and context.executer and context.ability then activate(context.executer, context.ability) end
+end
+
+-- Building events can be delivered with the caster in the registered rule's
+-- data rather than the global event. Both routes are idempotent.
+function PT_BuildingAbility(context, data)
+    if context and context.ability and data and Entity_IsValid(data.id) then
+        activate(Entity_FromID(data.id), context.ability)
+    end
+end
+
+function PT_Remaining(entity, skill)
     local state = owner(entity)
     local action = state and state.active[Entity_GetID(entity)]
-    return action ~= nil and action.skill == skill and World_GetGameTime() < action.expires
+    if not action or action.skill ~= skill then return 0 end
+    return math.max(0, action.expires - World_GetGameTime())
+end
+
+function PT_Active(entity, skill)
+    return PT_Remaining(entity, skill) > 0
 end
 
 -- A player-level blueprint modifier covers both present and future units.
@@ -75,9 +102,9 @@ end
 local function drill(p, handles)
     for _, tier in ipairs({"1", "2", "3", "4"}) do
         -- Keep the 0.25 s wind-up and 0.75 s wind-down, reduce cooldown
-        -- from 0.875 to 0.25 s. The brace and charge remain unchanged.
+        -- from 0.75 to 0.125 s. Including the engine tick this gives 1.25 s.
         local bp = BP_GetWeaponBlueprint(PT_GUID .. "pt_ordenanca_" .. tier)
-        apply(p, handles, MAT_WeaponType, bp, "cooldown_weapon_modifier", MUT_Multiplication, 0.25 / 0.875)
+        apply(p, handles, MAT_WeaponType, bp, "cooldown_weapon_modifier", MUT_Multiplication, 0.125 / 0.75)
     end
 end
 
@@ -118,7 +145,7 @@ end
 
 function PT_EffectsInit(p)
     if p.effects then return end
-    p.effects = {active = {}, groups = {}}
+    p.effects = {active = {}, groups = {}, buildings = {}}
     if not PT_Match.abilityListening then
         Rule_AddGlobalEvent(PortugueseMode_AbilityExecuted, GE_AbilityExecuted)
         PT_Match.abilityListening = true
@@ -132,9 +159,20 @@ function PT_EffectsTick(p, now)
         if now >= action.expires or not Entity_IsValid(id) then p.effects.active[id] = nil end
     end
     local ready = {}
+    local watched = p.effects.buildings
+    for id in pairs(watched) do
+        if not Entity_IsValid(id) then watched[id] = nil end
+    end
     for _, e in ipairs(p.entities) do
         if Entity_IsBuilding(e) then
             local name = PT_Name(e)
+            if name == "pt_feitoria" or name == "pt_aveiro" or name == "pt_palmela" then
+                local id = Entity_GetID(e)
+                if not watched[id] then
+                    Rule_AddEntityEvent(PT_BuildingAbility, e, GE_AbilityExecuted, {id=id})
+                    watched[id] = true
+                end
+            end
             if (name == "pt_guimaraes" or name == "pt_foundry") and not Entity_IsUnderConstruction(e)
                 and Entity_GetBuildingProgress(e) >= 1 and Entity_GetHealth(e) > 0
                 and Entity_GetStateModelBool(e, "landmark_active") then
@@ -155,6 +193,9 @@ end
 
 function PT_EffectsCleanup(p)
     if not p.effects then return end
+    for id in pairs(p.effects.buildings) do
+        if Entity_IsValid(id) then Rule_RemoveEntityEvent(PT_BuildingAbility, Entity_FromID(id)) end
+    end
     PT_CombatCleanup(p)
     for _, key in ipairs({"armory", "foundry", "charter", "drill", "discovery"}) do
         toggle(p, key, false)

@@ -1,0 +1,108 @@
+-- Carrying and dropping resources are distinct from a change in player stock.
+-- Prefer the simulation's current drop-off target. A harvesting deposit is
+-- the source of the resources and must never be treated as the receiver.
+local function destination(e)
+    if type(Entity_GetStateTreeTargeting_EntityTarget) ~= "function" then return end
+    local target = Entity_GetStateTreeTargeting_EntityTarget(e,
+        "statetree_commited_target_type", "COMMITTED_RESOURCE_DROPOFF")
+    if not target or target == 0 then
+        target = Entity_GetStateTreeTargeting_EntityTarget(e,
+            "statetree_entity_target_type", "RESOURCE_DROPOFF")
+    end
+    if target and target ~= 0 and scartype(target) == ST_ENTITY then
+        return Entity_GetID(target)
+    end
+end
+
+local function ready(e)
+    return Entity_IsValid(Entity_GetID(e)) and Entity_IsAlive(e)
+        and not Entity_IsUnderConstruction(e) and Entity_GetBuildingProgress(e) >= 1
+        and Entity_GetHealth(e) > 0
+end
+
+local function atBuilding(pos, e, reach)
+    local center = Entity_GetPosition(e)
+    return math.abs(pos.x - center.x) <= reach and math.abs(pos.z - center.z) <= reach
+end
+
+local function receiver(p, worker, target)
+    local pos = Entity_GetPosition(worker)
+    local found
+    for _, e in ipairs(p.entities) do
+        local id = Entity_GetID(e)
+        if (not target or target == id) and Entity_IsValid(id) then
+            local name = PT_Name(e)
+            if name == "pt_feitoria" or name == "pt_aveiro" then
+                -- Four-tile footprint plus one tile for the approach.
+                if ready(e) and atBuilding(pos, e, 12) and Entity_GetPlayerOwner(e) == p.player then
+                    if found then return nil end
+                    found = id
+                end
+            elseif not target and Entity_IsOfType(e, "resource_drop_off") and ready(e)
+                and atBuilding(pos, e, 12) then
+                -- An empty load beside two possible receivers is ambiguous.
+                return nil
+            end
+        end
+    end
+    return found
+end
+
+local function sample(p, e)
+    local state, id = p.econ, Entity_GetID(e)
+    if not Entity_IsValid(id) or not Entity_IsAlive(e) or not Entity_IsSpawned(e)
+        or Entity_IsInHold(e) or Entity_GetPlayerOwner(e) ~= p.player then
+        state.cargo[id] = nil
+        return
+    end
+    local amount = Entity_GetResource(e, RT_Food) + Entity_GetResource(e, RT_Wood)
+        + Entity_GetResource(e, RT_Gold) + Entity_GetResource(e, RT_Stone)
+    local prev = state.cargo[id]
+    if amount > 0 then
+        local target = destination(e)
+        local load = prev or {}
+        load.amount, load.target = amount, target
+        state.cargo[id] = load
+        if not state.loggedLoad or (target and not state.loggedTarget) then
+            print("PORTUGUESE_LOAD worker=" .. id .. " amount=" .. amount .. " target=" .. tostring(target))
+            state.loggedLoad = true
+            if target then state.loggedTarget = true end
+        end
+    elseif prev then
+        state.cargo[id] = nil
+        local dest = receiver(p, e, destination(e) or prev.target)
+        if dest then
+            state.loads[dest] = (state.loads[dest] or 0) + prev.amount
+            if not state.loggedUnload then
+                print("PORTUGUESE_UNLOAD worker=" .. id .. " site=" .. dest .. " amount=" .. prev.amount)
+                state.loggedUnload = true
+            end
+        end
+    end
+end
+
+-- The owner refreshes the list once a second. Sample only workers between
+-- economy ticks. This rule never pays income or modifies resource balances.
+function PT_SampleCargo(p)
+    if p.econ.gatherers then
+        for _, e in ipairs(p.econ.gatherers) do sample(p, e) end
+    else
+        for _, e in ipairs(p.entities) do
+            local name = PT_Name(e)
+            if name == "pt_villager" or name == "pt_fishing_boat" then sample(p, e) end
+        end
+    end
+end
+
+function PT_DeliveryTick()
+    if not PT_Match or PT_Match.ended then return end
+    for _, p in ipairs(PT_Match.players) do
+        if p.econ and #p.econ.producers > 0 then
+            if not p.econ.loggedSampler then
+                print("PORTUGUESE_CARGO reader=" .. type(Entity_GetResource) .. " target=" .. type(Entity_GetStateTreeTargeting_EntityTarget))
+                p.econ.loggedSampler = true
+            end
+            if type(Entity_GetResource) == "function" then PT_SampleCargo(p) end
+        end
+    end
+end

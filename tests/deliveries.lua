@@ -1,0 +1,142 @@
+-- Run from the project root with Lua 5.1 or later. Cargo is sampled per worker.
+local owner, opponent, time = {}, {}, 0
+local p, entities
+ST_ENTITY = "entity"
+RT_Food, RT_Wood, RT_Gold, RT_Stone = "food", "wood", "gold", "stone"
+function PT_Name(e) return e.name end
+function Entity_GetID(e) return e.id end
+function Entity_GetPosition(e) return e end
+function Entity_IsInHold(e) return e.held end
+function Entity_IsAlive(e) return e.health > 0 end
+function Entity_IsSpawned(e) return e.spawned end
+function Entity_IsValid(id) return entities[id] ~= nil end
+function Entity_GetPlayerOwner(e) return e.owner end
+function Entity_GetHealth(e) return e.health end
+function Entity_IsUnderConstruction(e) return e.progress < 1 end
+function Entity_GetBuildingProgress(e) return e.progress end
+function Entity_IsOfType(e, key)
+    assert(key == "resource_drop_off")
+    return e.dropoff
+end
+function scartype(e) return type(e) == "table" and e.id and ST_ENTITY or nil end
+function World_OwnsEntity(e) return e.owner == nil end
+function World_GetGameTime() return time end
+function Entity_GetResource(e, resource)
+    assert(resource == RT_Food or resource == RT_Wood or resource == RT_Gold or resource == RT_Stone)
+    return e.cargo[resource] or 0
+end
+function Entity_GetStateTreeTargeting_EntityTarget(e, kind, key)
+    if kind == "statetree_commited_target_type" then
+        assert(key == "COMMITTED_RESOURCE_DROPOFF")
+        return e.target
+    end
+    assert(kind == "statetree_entity_target_type" and key == "RESOURCE_DROPOFF")
+    return e.active
+end
+
+dofile("mod/Portuguese/assets/scar/pt/deliveries.scar")
+
+local function add(name, x)
+    local e = {id = #p.entities + 1, name = "pt_" .. name, owner = owner, x = x, z = 0,
+        held = false, health = 1, progress = 1, spawned = true, cargo = {},
+        dropoff = name ~= "villager" and name ~= "fishing_boat"}
+    entities[e.id], p.entities[e.id] = e, e
+    return e
+end
+local function setup()
+    p = {player = owner, entities = {}, econ = {cargo = {}, loads = {}}}
+    entities = {}
+    local site = add("feitoria", 0)
+    local salt = add("aveiro", 50)
+    local worker = add("villager", 9)
+    worker.target, worker.cargo = site, {wood = 10}
+    return worker, site, salt
+end
+local function sample()
+    time = time + 0.25
+    PT_SampleCargo(p)
+end
+local function expect(site, amount, label)
+    local actual = p.econ.loads[site.id] or 0
+    assert(actual == amount, label .. " expected " .. amount .. ", got " .. actual)
+end
+
+-- The committed target may already have cleared by the first empty sample.
+local worker, site, salt = setup()
+local mill = add("mill", 14)
+worker.active = mill
+sample()
+sample()
+expect(site, 0, "carrying")
+worker.cargo, worker.target, worker.active = {}, nil, nil
+sample()
+expect(site, 10, "first delivery")
+expect(salt, 0, "other site")
+sample()
+sample()
+expect(site, 10, "empty worker")
+worker.x = -9
+worker.cargo = {gold = 7.5}
+sample()
+worker.cargo = {}
+sample()
+expect(site, 17.5, "second delivery without a target near a unique site")
+
+-- In range of both structures, only an explicit destination can resolve the tie.
+worker.x, worker.target, worker.cargo = 9, 0, {food = 6}
+sample()
+worker.active, worker.cargo = site, {}
+sample()
+expect(site, 23.5, "active target on unload")
+
+-- Independent workers can unload in the same sample, including two at one site.
+worker, site, salt = setup()
+local second, boat = add("villager", -9), add("fishing_boat", 59)
+second.target, second.cargo = site, {stone = 12}
+boat.target, boat.cargo = salt, {food = 40}
+p.econ.gatherers = {worker, second, boat}
+sample()
+worker.cargo, second.cargo, boat.cargo = {}, {}, {}
+sample()
+expect(site, 22, "two workers")
+expect(salt, 40, "boat")
+sample()
+expect(site, 22, "no repeat site credit")
+expect(salt, 40, "no repeat boat credit")
+
+local function reject(label, before, after)
+    local e, dest = setup()
+    if before then before(e, dest) end
+    sample()
+    if after then after(e, dest) end
+    e.cargo = {}
+    sample()
+    sample()
+    for id, amount in pairs(p.econ.loads) do
+        assert(amount == 0, label .. " incorrectly credited " .. amount .. " to " .. id)
+    end
+end
+reject("mining camp", function(e) e.target = add("mining_camp", 14) end,
+    function(e) e.target = nil end)
+reject("remote target", function(e) e.x = 100 end)
+reject("garrison", nil, function(e) e.held = true end)
+reject("dead worker", nil, function(e) e.health = 0 end)
+reject("unspawned worker", nil, function(e) e.spawned = false end)
+reject("converted worker", nil, function(e) e.owner = opponent end)
+reject("unfinished site", function(_, dest) dest.progress = 0.5 end)
+reject("other player's site", function(_, dest) dest.owner = opponent end)
+reject("deleted worker", nil, function(e)
+    p.econ.gatherers = {e} -- Cached until the next full economy tick.
+    entities[e.id] = nil
+    table.remove(p.entities, e.id)
+end)
+reject("deleted destination", nil, function(e, dest)
+    e.target, entities[dest.id] = nil, nil
+    table.remove(p.entities, 1)
+end)
+reject("closer mill with no target", function(e)
+    e.target = nil
+    add("mill", 14)
+end)
+
+print("Portuguese delivery tests passed")

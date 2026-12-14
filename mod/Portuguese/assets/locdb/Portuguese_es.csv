@@ -33,7 +33,7 @@ ID,SourceText,TranslatedText
 147,Upgrade all Organ Gun units to Elite Organ Gun.,Upgrade all Organ Gun units to Elite Organ Gun.
 148,Elite Organ Gun,Elite Organ Gun
 149,Passive Ability,Passive Ability
-150,"Economic buildings within 2 tiles gain 40% Health.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack.","Economic buildings within 2 tiles gain 40% Health.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack."
+150,"Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack.","Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack."
 151,Feitoria Influence,Feitoria Influence
 152,Active Ability,Active Ability
 153,"For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor.","For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor."
@@ -61,7 +61,7 @@ ID,SourceText,TranslatedText
 175,Must be at least 8 tiles from your Capital Town Center.,Must be at least 8 tiles from your Capital Town Center.
 176,Must be at least 8 tiles from your Feitoria.,Must be at least 8 tiles from your Feitoria.
 177,Must be at least 8 tiles from your Aveiro Saltworks.,Must be at least 8 tiles from your Aveiro Saltworks.
-178,"Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Economic buildings within 2 tiles gain 40% Health.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age.","Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Economic buildings within 2 tiles gain 40% Health.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age."
+178,"Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age.","Drop off any resource. Generates 20 resources per minute, gaining 0.5 per 10 deposited, up to 150. Half is Gold, the rest is split evenly between Food and Wood. Permanently adds arrows at 50, 100 and 150 base income.\r\n+ Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nMust be at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age."
 179,Economic Building,Economic Building
 180,Feudal Age Landmark,Feudal Age Landmark
 181,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
@@ -76,17 +76,22 @@ ID,SourceText,TranslatedText
 190,Sintra Palace,Sintra Palace
 191,Build and defend this Wonder to win when Wonder Victory is enabled.,Build and defend this Wonder to win when Wonder Victory is enabled.
 192,Batalha Monastery,Batalha Monastery
-193,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.
-194,Acts as a small Keep. Earn 10% of the resource value of enemy units killed. Automatically trains the selected unique land unit when enough value is earned.,Acts as a small Keep. Earn 10% of the resource value of enemy units killed. Automatically trains the selected unique land unit when enough value is earned.
-195,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
-196,Wonder,Wonder
+193,Select Frontier Rider as the next Reconquista reward. Accumulated points are kept.,Select Frontier Rider as the next Reconquista reward. Accumulated points are kept.
+194,Select Monteiro as the next Reconquista reward. Accumulated points are kept.,Select Monteiro as the next Reconquista reward. Accumulated points are kept.
+195,Select Ordenança as the next Reconquista reward. Accumulated points are kept.,Select Ordenança as the next Reconquista reward. Accumulated points are kept.
+196,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.
+197,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
+198,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and grants one Ordenança on completion.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.
+199,"Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds.","Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds."
+200,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%.
+201,Wonder,Wonder
 9801,Reconquista,Reconquista
 9802,Frontier Rider,Frontier Rider
 9803,Monteiro,Monteiro
 9804,Ordenança,Ordenança
 9805,Knight of Christ,Knight of Christ
 9806,Espingardeiro,Espingardeiro
-9807,Click to change the reward. Earn one point per 10 resources of enemy units killed.,Click to change the reward. Earn one point per 10 resources of enemy units killed.
+9807,Choose the reward at Palmela Castle. Earn one point per 10 resources of enemy units killed.,Choose the reward at Palmela Castle. Earn one point per 10 resources of enemy units killed.
 9808,Population limit,Population limit
 9809,Feitoria,Feitoria
 9810,Arrows,Arrows

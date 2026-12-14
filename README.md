@@ -1,8 +1,18 @@
 # Portuguese for Age of Empires IV
 
-**0.8.3 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. The replacement is automatic on a normal Dark Age start. Use a new match.
+**0.8.4 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.8.4 changes
+
+- Restore Standard lobby options and the standard paid Blacksmith melee damage research. Later starting ages use the game's age unlocks, without granting skipped landmarks.
+- Select a Reconquista reward from Palmela's bottom row. Its read-only tracker appears on selection. Accepted rewards take three seconds of training time and cannot be cancelled. Overflow stays available. Palmela has 4,000 base Health, standard Keep arrows and garrison, Springald in Age III and Cannon in Age IV.
+- Sample worker cargo at drop-off alongside the existing counters. Check the first load and unload in the game log. Update resource icons, civilian influence, the Aveiro indicator and Bell activation.
+- Match selection cards to production cards, including Organ Gun. Allow for a 0.125-second engine tick in the seven unique units' normal attacks and release Frontier Rider attacks earlier.
+- Monteiro uses Serjeant body and shield models with the native throwing animation. Javelin damage matches melee at 10/13/16, with 15/18/21 extra against cavalry. Removed Spearwall from all three tiers.
+- Alcobaça uses the cathedral model, a full native Monk training command and the monastery selection panel. It accepts three Relics with the standard gold multiplier. Its Feitoria bonus is 5% per Relic.
+- The Knight of Christ uses Templar and campaign Grand Master art. The Feudal Frontier Rider and Elite Espingardeiro use alternate native models. Reward and trained units share the same art. The 35 UI icons use smaller artwork and shadows, with a gold border on landmarks and the Wonder.
 
 ## 0.8.3 changes
 
