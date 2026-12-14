@@ -298,7 +298,8 @@ local function scan(p)
                 if aveiro and not state.freeGuard then state.freeGuard = PT_Spawn(p, "ordenanca", e) end
                 state.producers[#state.producers+1] = id
                 deposit(book, total, state.workers[id], state.events[id], state.loads[id])
-                sites[#sites+1] = {e = e, book = book, pos = Entity_GetPosition(e)}
+                sites[#sites+1] = {e = e, book = book, pos = Entity_GetPosition(e),
+                                  halfWidth = PT_Catalog.fortHalfWidth[name]}
             else
                 book.total = total
             end
@@ -330,13 +331,12 @@ local function scan(p)
     return sites, 100 + bonus
 end
 
--- Measure building influence from the edge of the four-tile footprint. A
--- center-only two-tile test would put every valid neighboring mill out of range.
+-- Civilian health uses the actual footprint. Military auras stay center-based.
 local function nearby(sites, e, tiles, building)
     local pos = Entity_GetPosition(e)
-    local edge = building and 2 * TILE or 0
     local radius = tiles * TILE
     for _, site in ipairs(sites) do
+        local edge = building and site.halfWidth or 0
         local dx = math.max(0, math.abs(pos.x - site.pos.x) - edge)
         local dz = math.max(0, math.abs(pos.z - site.pos.z) - edge)
         if dx * dx + dz * dz <= radius * radius then return true end

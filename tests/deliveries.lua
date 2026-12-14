@@ -34,6 +34,7 @@ function Entity_GetStateTreeTargeting_EntityTarget(e, kind, key)
     return e.active
 end
 
+dofile("mod/Portuguese/assets/scar/pt/catalog.scar")
 dofile("mod/Portuguese/assets/scar/pt/deliveries.scar")
 
 local function add(name, x)
@@ -61,6 +62,15 @@ local function expect(site, amount, label)
     assert(actual == amount, label .. " expected " .. amount .. ", got " .. actual)
 end
 
+for _,case in ipairs({{false,14,10},{false,14.1,0},{true,12,10},{true,12.1,0}}) do
+    local worker,site,salt = setup()
+    local dest = case[1] and salt or site
+    worker.target, worker.x = dest, dest.x + case[2]
+    sample()
+    worker.cargo = {}
+    sample()
+    expect(dest,case[3],"receiver footprint")
+end
 -- The committed target may already have cleared by the first empty sample.
 local worker, site, salt = setup()
 local mill = add("mill", 14)

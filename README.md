@@ -1,8 +1,14 @@
 # Portuguese for Age of Empires IV
 
-**0.8.5 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.8.6 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.8.6 changes
+
+- Light Cavalry Charter sits below Horseman in Stable row 3, column 1 (Z).
+- Ordenança uses shieldless Scottish infantry in Ages I and II and armored Earl's Guard models in III and IV. Palmela rewards use the same appearance.
+- Feitoria uses the Western Vassal Settlement from single-player at 125% scale on a 5×5 footprint. Drop-off detection and civilian influence follow the new perimeter. The eight-tile placement rule and six-tile military aura remain unchanged. Aveiro retains its original model and 4×4 footprint.
 
 ## 0.8.5 changes
 

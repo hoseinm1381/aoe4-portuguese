@@ -68,11 +68,20 @@ castle=members['attrib/ebps/portuguese/pt_palmela.rgd']
 for field in ('pt_reward_ordenanca_3','upgrade_keep_springald','upgrade_keep_cannon','pt_reconquista_monteiro','garrison_keep'):
     assert contains(castle,field),field
 for stem,model in [('frontier_rider_2','tier2_cavalry_horseman_nrm'),('knight_of_christ_3','knight_templar_3_tem'),
+                   ('ordenanca_3','earlsguard_3_lan'),('ordenanca_4','earlsguard_4_lan'),
                    ('knight_of_christ_4','tier1_templar_master_cru'),('espingardeiro_4','tier4_handcannon_hre'),
                    *[(f'monteiro_{age}','tier1_spy_ayy') for age in (2,3,4)]]:
     for prefix in ('pt_', 'pt_reward_'):
         key='attrib/ebps/portuguese/'+prefix+stem+'.rgd'
         assert contains(members[key],model),key
+for age in (1,2):
+    assert contains(members[f'attrib/ebps/portuguese/pt_ordenanca_{age}.rgd'],f'tier{age}_spearman_sco')
+for suffix in ('','_tier_1','_tier_2','_tier_3'):
+    fort=members[f'attrib/ebps/portuguese/pt_feitoria{suffix}.rgd']
+    for tag in ('building_unit_infantry','building_rogue_vassal_settlement_west','west_keep'):
+        assert contains(fort,tag),(suffix,tag)
+    assert not contains(fort,'tier1_town_center_control_fre')
+assert contains(members['attrib/upgrade/portuguese/pt_light_cavalry_charter.rgd'],'tech_upgrade_cavalry_chivalry_fre')
 print('Verified',len(members),'archive files including all scripts, compiled instance paths, icons, mode and locales')
 print('SHA256',hashlib.sha256(data).hexdigest())
 

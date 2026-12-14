@@ -298,6 +298,8 @@ def buildings():
         queue(key)
         give_tech(key)
     fort(building('feitoria'),'feitoria')
+    from appearance import feitoria
+    feitoria(building('feitoria'))
     roles()
     landmark_schema('aveiro',1,'town_center')
     for key,triple in B.items():

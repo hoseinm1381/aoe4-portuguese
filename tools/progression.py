@@ -24,7 +24,7 @@ TECH=dict(monteiro='tech_upgrade_landsknecht',frontier_rider='tech_upgrade_horse
     organ_gun='tech_upgrade_reload_drills_chi',war_nau='tech_upgrade_extra_hammocks_chi',
     aljubarrota_marksmen='tech_phalanx',ordenanca_drill='tech_armor_clad',
     feitoria_trade_routes='tech_steel_barding',royal_charters='tech_repeater_damage',
-    montante='tech_heavy_maces',light_cavalry_charter='tech_mangudai_triple_shot_mon_ha_gol',
+    montante='tech_heavy_maces',light_cavalry_charter='tech_upgrade_cavalry_chivalry_fre',
     nau_broadsides='tech_upgrade_greased_axles_improved_mon')
 def bind_grid(element,row,col,binding):
     path=resolve('hotkeys',binding)
@@ -76,7 +76,7 @@ def research(name,age,cost,seconds,title,kind,description,icon,producer,row,col,
 def technologies():
     for key,(title,producer,age,f,w,g,desc) in T.items():
         slot={'aljubarrota_marksmen':1,'ordenanca_drill':2,'feitoria_trade_routes':3,'royal_charters':4,
-              'montante':2,'light_cavalry_charter':4,'nau_broadsides':5}[key]
+              'montante':2,'light_cavalry_charter':1,'nau_broadsides':5}[key]
         research(key,age,(f,w,g),60,title,'Unique Technology',desc,'technology\\pt_'+key,producer,3,slot)
     for name in ['ordenanca_ready','cap_reached']:
         donor='upgrade_outpost_arrowslits' if name=='ordenanca_ready' else 'upgrade_unit_archer_3'

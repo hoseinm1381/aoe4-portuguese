@@ -164,6 +164,19 @@ for stem in forts:
         b=deepcopy(local[ref('ebps',name)])
         assert value(ext(b,'hold_ext'),'num_slots')==8,name
         if stem=='pt_feitoria':
+            actor=ext(b,'entity_blueprint_ext').find("instance_reference[@name='animator_attachments']")
+            assert canonical(actor.get('value'))=='building_unit_infantry',name
+            assert value(ext(b,'entity_blueprint_ext'),'animator_scale')==125,name
+            footprint=ext(b,'site_ext').find("group[@name='footprint_scale']")
+            assert [value(footprint,k) for k in ('x','y')]==[10,10],name
+            stamp=ext(b,'building_presentation_ext').find("file[@name='construction_stamp']")
+            assert canonical(stamp.get('value'))=='west_keep',name
+            groups=ext(b,'tier_ext')
+            assert [canonical(v.get('value')) for v in groups.findall(".//instance_reference[@name='attachments']")]==[
+                'building_rogue_vassal_settlement_west'],name
+            assert not any(n.get('value') for n in groups.iter('state_tree_node')),name
+            markers=ext(b,'combat_ext').findall(".//list[@name='firing_offset_markers']")
+            assert len(markers)==11 and all(len(r)==0 and r.get('overrideParent')=='True' for r in markers),name
             cap=ext(b,'requirement_ext').find("list[@name='requirement_table']")[0]
             assert cap.find("instance_reference[@name='upgrade_name']").get('value')==ref('upgrade','pt_cap_reached'),name
             assert cap.find("enum[@name='reason']").get('value')=='usage',name
@@ -371,5 +384,17 @@ for age in (3,4):
         for group,expected in [('damage',[.5,.25,.2]),('distance',[.5,.75,1])]:
             assert [value(area.find(f"group[@name='{group}']"),k) for k in ('near','mid','far')]==expected
 print('Montante native paired tiers, shared training slots, passive and cleave profiles verified')
+looks=['tier1_spearman_sco','tier2_spearman_sco','earlsguard_3_lan','earlsguard_4_lan']
+for age in range(1,5):
+    for prefix in ('pt_', 'pt_reward_') if age>=3 else ('pt_',):
+        body=local[ref('ebps',f'{prefix}ordenanca_{age}')]
+        tiers=ext(body,'tier_ext').findall(".//instance_reference[@name='attachments']")
+        assert [canonical(t.get('value')) for t in tiers]==looks[age-1:],(age,prefix)
+charter=local[ref('upgrade','pt_light_cavalry_charter')]
+slots=charter.findall(".//group[@name='ui_position']")
+assert slots and all((value(s,'ui_position_row'),value(s,'ui_position_column'))==(3,1) for s in slots)
+assert charter.find(".//string[@name='hotkey_name']").get('value')=='Z'
+assert canonical(charter.find(".//instance_reference[@name='hotkey_binding']").get('value'))=='tech_upgrade_cavalry_chivalry_fre'
+print('Checked Feitoria art, Ordenanca age appearances, Palmela rewards and Stable Charter slot.')
 print('Checked',len(local),'local instances and',len(parents),'official ancestors, prices, ages, gates and landmark state.')
 

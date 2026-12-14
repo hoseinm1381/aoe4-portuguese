@@ -33,8 +33,9 @@ local function receiver(p, worker, target)
         if (not target or target == id) and Entity_IsValid(id) then
             local name = PT_Name(e)
             if name == "pt_feitoria" or name == "pt_aveiro" then
-                -- Four-tile footprint plus one tile for the approach.
-                if ready(e) and atBuilding(pos, e, 12) and Entity_GetPlayerOwner(e) == p.player then
+                -- Allow a one-tile approach beyond this particular building's edge.
+                local reach = PT_Catalog.fortHalfWidth[name] + 4
+                if ready(e) and atBuilding(pos, e, reach) and Entity_GetPlayerOwner(e) == p.player then
                     if found then return nil end
                     found = id
                 end
