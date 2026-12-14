@@ -1,0 +1,191 @@
+-- Offline SCAR simulation. Run from the project root with Lua 5.1 or later.
+local time, owner, ui, registered = 0, {}, nil, {}
+local entities, resources, upgrades, spawned = {}, {gold=0,food=0,wood=0}, {}, 0
+local p = {player=owner, id=1, age=1, entities={}}
+PT_Match = {players={p}}
+PT_GUID, ST_ENTITY, PITEM_Spawn = "pt:", "entity", "spawn"
+GE_UpgradeStart, GE_UpgradeComplete, GE_BuildItemComplete = 1,2,3
+RT_Gold, RT_Food, RT_Wood = "gold","food","wood"
+MUT_Addition, MUT_Multiplication, MUT_Enable = "add","mul","enable"
+MAT_Entity, MAT_Weapon = "entity","weapon"
+function import() end
+function PT_Name(e) return e.name end
+function PT_Has(_,key) return upgrades[key] == true end
+function PT_Upgrade(_,key) return key end
+function PT_Spawn(_,key) assert(key=="ordenanca"); spawned=spawned+1; return true end
+function PT_Active(e,key) assert(key=="bell_of_the_feitoria"); return e.bell end
+function Entity_GetID(e) return e.id end
+function Entity_FromID(id) return entities[id] end
+function Entity_IsValid(id) return entities[id]~=nil end
+function Entity_IsAlive(e) return e.health>0 end
+function Entity_GetHealth(e) return e.health end
+function Entity_GetBuildingProgress(e) return e.progress end
+function Entity_IsUnderConstruction(e) return e.progress<1 end
+function Entity_GetPosition(e) return e end
+function Entity_GetPlayerOwner() return owner end
+function Entity_GetStateModelFloat(e,key) return assert(e[key]) end
+function Entity_HasProductionQueue() return true end
+function Entity_GetProductionQueueSize(e) return #e.queue end
+function Entity_GetProductionQueueItemType(e,i) return e.queue[i+1]=="tech" and "tech" or "spawn" end
+function Entity_GetProductionQueueItem(e,i) return e.queue[i+1] end
+function Entity_CancelProductionQueueItem(e,i) table.remove(e.queue,i+1) end
+function Entity_HasUpgrade(e,key) return e[key]==true end
+function Entity_CompleteUpgrade(e,key) e[key]=true end
+function Entity_RemoveUpgrade(e,key) e[key]=false end
+function Entity_IsOfType(e,key) return key=="economy_building" and e.name=="pt_mill" end
+function World_OwnsEntity() return false end
+function World_GetGameTime() return time end
+function Player_HasUpgrade(_,key) return upgrades[key]==true end
+function Player_CompleteUpgrade(_,key) upgrades[key]=true end
+function Player_RemoveUpgrade(_,key) upgrades[key]=false end
+function Player_GetUpgradeTimeCost(bp) return bp=="instant" and 0 or 30 end
+function Player_AddResource(who,key,amount) assert(who==owner);resources[key]=resources[key]+amount end
+function scartype() return ST_ENTITY end
+function BP_IsUpgradeOfType(bp) return bp=="age" end
+function BP_GetName(bp) return bp end
+function Rule_AddGlobalEvent(fn,event) assert(not registered[fn]);registered[fn]=event end
+function Rule_RemoveGlobalEvent(fn) assert(registered[fn]);registered[fn]=nil end
+function Game_GetLocalPlayer() return owner end
+function Misc_IsEntitySelected(e) return e.selected end
+function Loc_GetString(s) return s end
+function UI_CreateDataContext(data) return data end
+function UI_AddChild(_,_,_,config) assert(not ui);ui=config.DataContext end
+function UI_SetDataContext(_,ctx) ui=ctx end
+function UI_Remove() assert(ui);ui=nil end
+function Modifier_Create(_,prop,usage,_,amount,slot)
+    return {prop=prop..(slot or ""),usage=usage,amount=amount}
+end
+function Modifier_ApplyToEntity(mod,e)
+    assert(not e.fx[mod.prop], "stacked "..mod.prop)
+    mod.target=e
+    e.fx[mod.prop]=mod
+    return mod
+end
+function Modifier_Remove(handle)
+    if not handle.prop then for _, child in ipairs(handle) do Modifier_Remove(child) end;return end
+    local fx=handle.target.fx
+    assert(fx[handle.prop]==handle)
+    fx[handle.prop]=nil
+end
+local function add(name,x)
+    local id=#p.entities+1
+    local e={id=id,name="pt_"..name,health=1,progress=1,x=x or 0,z=0,fx={},queue={},
+        total_resources_deposited=0,Relic_Count=0}
+    entities[id]=e
+    p.entities[id]=e
+    return e
+end
+local function tick(n)
+    for i=1,n or 1 do time=time+1;PT_EconTick(p,time) end
+end
+dofile("mod/Portuguese/assets/scar/pt/economy.scar")
+PT_EconInit(p)
+PT_EconInit(p)
+local site=add("feitoria")
+site.total_resources_deposited=700
+site.progress=0.2
+tick()
+assert(upgrades.cap_reached and resources.gold==0)
+site.progress,site.selected=1,true
+tick(60)
+PT_EconTick(p,time)
+local book=p.econ.books[site.id]
+assert(book.base==20 and ui.rate:find("20.00",1,true))
+assert(resources.gold==10 and resources.food==5 and resources.wood==5)
+assert(site.fx.enable_weapon_modifierhardpoint_09 and site.ordenanca_ready)
+local guard="pt:pt_ordenanca_1"
+site.queue={guard,"tech",guard,guard}
+tick()
+assert(#site.queue==2 and site.queue[2]=="tech" and book.base==8 and not site.ordenanca_ready)
+table.remove(site.queue,1)
+tick()
+assert(book.base==20 and site.ordenanca_ready)
+site.total_resources_deposited=709
+tick()
+assert(book.base==20)
+for tier,total in ipairs({600,1600,2600}) do
+    site.total_resources_deposited=700+total
+    tick()
+    assert(book.tier==tier and book.base==tier*50)
+    assert(not site.fx["enable_weapon_modifier"..string.format("hardpoint_%02d",tier+8)])
+end
+site.queue={guard}
+tick()
+assert(book.base==138 and book.tier==3)
+site.queue={}
+PT_EconTrainingComplete({player=owner,pbg=guard})
+tick()
+assert(book.base==138 and book.tier==3)
+site.total_resources_deposited=6600
+site.bell=true
+tick(2)
+assert(book.base==150 and site.fx.damage_weapon_modifierhardpoint_11.amount==1.5)
+site.bell=false
+site.selected=false
+local salt=add("aveiro",25)
+local guardUnit=add("ordenanca_2",12)
+local archer=add("archer_3",12)
+local crossbow=add("crossbowman_3",12)
+local trader=add("trade_ship",100)
+local mill=add("mill",12)
+p.age=2
+upgrades.aljubarrota_marksmen,upgrades.feitoria_trade_routes=true,true
+tick(3)
+assert(not ui and not site.fx.sight_radius_modifier and spawned==1 and not upgrades.cap_reached)
+assert(p.econ.books[salt.id].rate==40 and trader.fx.speed_maximum_modifier.amount==1.10)
+assert(mill.fx.health_maximum_modifier.amount==1.4)
+assert(guardUnit.fx.damage_weapon_modifierhardpoint_01.amount==4)
+assert(archer.fx.armor_scalar_for_ranged_damage.amount==2)
+local bowTime=0.75+0.75*archer.fx.reload_weapon_modifierhardpoint_01.amount
+local crossbowTime=0.25+1.75*crossbow.fx.reload_weapon_modifierhardpoint_01.amount
+assert(math.abs(1.5/bowTime-1.15)<0.00001 and math.abs(2/crossbowTime-1.15)<0.00001)
+site.queue={guard}
+salt.queue={guard}
+tick()
+salt.queue={}
+PT_EconTrainingComplete({player=owner,pbg=guard})
+site.queue={} -- simultaneous cancellation at another site must refund that site
+tick()
+assert(p.econ.books[salt.id].base==28 and book.base==150)
+salt.queue={guard}
+tick()
+salt.total_resources_deposited=440
+tick()
+assert(p.econ.books[salt.id].base==38 and p.econ.books[salt.id].tier==0)
+salt.queue={}
+tick()
+assert(p.econ.books[salt.id].base==50 and p.econ.books[salt.id].tier==1)
+guardUnit.x,archer.x,mill.x=70,70,70
+tick()
+assert(not next(guardUnit.fx) and not next(archer.fx) and not next(mill.fx))
+for _,name in ipairs({"manual","age","instant"}) do
+    local event={executer=site,upgrade=name}
+    PT_EconResearchStart(event)
+    PT_EconResearchComplete(event)
+    PT_EconResearchComplete(event)
+end
+local abbey=add("alcobaca")
+abbey.Relic_Count=4
+tick()
+assert(book.rate==172.5)
+add("sintra")
+tick()
+assert(book.rate==174 and p.econ.researched==1)
+abbey.Relic_Count=0
+salt.progress=0.5
+tick()
+assert(book.rate==151.5 and trader.fx.speed_maximum_modifier.amount==1.05)
+salt.progress=1
+tick()
+assert(spawned==1)
+p.age=3
+add("feitoria",100)
+add("feitoria",150)
+tick()
+assert(upgrades.cap_reached)
+upgrades.royal_charters=true
+tick()
+assert(not upgrades.cap_reached)
+PT_EconCleanup(p)
+assert(not next(registered) and not next(trader.fx))
+print("Portuguese economy simulation passed")

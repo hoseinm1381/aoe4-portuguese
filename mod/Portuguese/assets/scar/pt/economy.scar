@@ -1,0 +1,388 @@
+-- Portuguese Feitorias. Simulation state belongs to each player's economy.
+import("modifiers.scar")
+
+local TILE = 4
+local COST = 12
+local arrowSlots = {"hardpoint_09", "hardpoint_10", "hardpoint_11"}
+
+local function owner(player)
+    for _, p in ipairs(PT_Match.players) do
+        if p.player == player and p.econ then return p.econ end
+    end
+end
+
+-- Match starts and finishes at the researching building. Scripted instant
+-- upgrades, age transitions and the private production gates earn no credit.
+local function research(context, start)
+    if not context.upgrade or scartype(context.executer) ~= ST_ENTITY then return end
+    local e = context.executer
+    if World_OwnsEntity(e) then return end
+    local state = owner(Entity_GetPlayerOwner(e))
+    if not state or BP_IsUpgradeOfType(context.upgrade, "wonder_age_upgrade") then return end
+    local key = Entity_GetID(e)
+    if start then
+        if Player_GetUpgradeTimeCost(context.upgrade) > 0 then
+            state.researching[key] = BP_GetName(context.upgrade)
+        end
+    elseif state.researching[key] == BP_GetName(context.upgrade) then
+        state.researching[key] = nil
+        state.researched = state.researched + 1
+    end
+end
+
+function PT_EconResearchStart(context)
+    research(context, true)
+end
+
+function PT_EconResearchComplete(context)
+    research(context, false)
+end
+
+local function isGuard(bp)
+    return bp and string.match(BP_GetName(bp), "pt_ordenanca_[1-4]$") ~= nil
+end
+
+local function toggleGate(p, e, allowed)
+    local gate = PT_Upgrade(p, "ordenanca_ready")
+    if gate and gate ~= 0 and Entity_HasUpgrade(e, gate) ~= allowed then
+        if allowed then Entity_CompleteUpgrade(e, gate) else Entity_RemoveUpgrade(e, gate) end
+    end
+end
+
+local function orders(e)
+    local queue = {}
+    if Entity_HasProductionQueue(e) then
+        for i = 0, Entity_GetProductionQueueSize(e) - 1 do
+            if Entity_GetProductionQueueItemType(e, i) == PITEM_Spawn
+                and isGuard(Entity_GetProductionQueueItem(e, i)) then
+                queue[#queue + 1] = i
+            end
+        end
+    end
+    return queue
+end
+
+-- GE_BuildItemComplete supplies a player and squad blueprint, not a producer.
+-- Match at event time, before another command can refill the slot. If the
+-- engine has not dequeued yet, prefer the oldest outstanding reservation.
+function PT_EconTrainingComplete(context)
+    local state = owner(context.player)
+    if not state or not isGuard(context.pbg) then return end
+    local best, rank
+    for _, id in ipairs(state.producers) do
+        local book = state.books[id]
+        if book and book.reserved > 0 and Entity_IsValid(id) then
+            local e = Entity_FromID(id)
+            if Entity_IsAlive(e) and Entity_GetPlayerOwner(e) == context.player then
+                local score = #orders(e) < book.reserved and 1 or 0
+                if not best or score > rank or (score == rank and book.started < best.started) then
+                    best, rank = book, score
+                end
+            end
+        end
+    end
+    if best then
+        best.reserved = best.reserved - 1
+        best.started = best.reserved > 0 and World_GetGameTime() or nil
+    end
+end
+
+local function raiseBase(book, amount)
+    book.base = math.min(150, book.base + amount)
+    local tier = book.base >= 150 and 3 or book.base >= 100 and 2 or book.base >= 50 and 1 or 0
+    book.tier = math.max(book.tier, tier)
+end
+
+-- Each order immediately reserves 12/min at the issuing building, including
+-- shift batches. Reconcile only guard slots, leaving interleaved research alone.
+local function reconcile(p, e, book, now)
+    local queue = orders(e)
+    local removed = book.reserved - #queue
+    if removed > 0 then
+        raiseBase(book, removed * COST)
+        book.reserved = #queue
+    end
+    if #queue > book.reserved then
+        local count = math.min(#queue - book.reserved, math.floor(book.base / COST))
+        book.base = book.base - count * COST
+        book.reserved = book.reserved + count
+        for i = #queue, book.reserved + 1, -1 do
+            Entity_CancelProductionQueueItem(e, queue[i])
+        end
+    end
+    if book.reserved > 0 and not book.started then book.started = now end
+    if removed > 0 or book.reserved == 0 then book.started = book.reserved > 0 and now or nil end
+    toggleGate(p, e, book.base >= COST)
+end
+
+local function apply(e, property, usage, amount, hardpoint)
+    local mod = Modifier_Create(hardpoint and MAT_Weapon or MAT_Entity,
+        property, usage, false, amount, hardpoint)
+    return Modifier_ApplyToEntity(mod, e, 0)
+end
+
+local function clearBook(id, book)
+    if Entity_IsValid(id) then
+        for i = 1, 3 do
+            if book.locks[i] then Modifier_Remove(book.locks[i]) end
+        end
+        if book.bell then Modifier_Remove(book.bell) end
+    end
+    book.locks, book.bell = {}, nil
+end
+
+local function defenses(e, book)
+    -- The first eight hardpoints belong exclusively to the native garrison.
+    for tier, slot in ipairs(arrowSlots) do
+        if tier > book.tier and not book.locks[tier] then
+            book.locks[tier] = apply(e, "enable_weapon_modifier", MUT_Enable, -1, slot)
+        elseif tier <= book.tier and book.locks[tier] then
+            Modifier_Remove(book.locks[tier])
+            book.locks[tier] = nil
+        end
+    end
+    if PT_Active(e, "bell_of_the_feitoria") then
+        if book.bell then return end
+        local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30)}
+        for _, slot in ipairs(arrowSlots) do
+            handles[#handles+1] = apply(e, "range_weapon_modifier", MUT_Multiplication, 1.30, slot)
+            handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot)
+        end
+        book.bell = handles
+    elseif book.bell then
+        Modifier_Remove(book.bell)
+        book.bell = nil
+    end
+end
+
+local function deposit(book, total)
+    local delta = total - book.total
+    book.total = total
+    if delta <= 0 then return end
+    local amount = delta + book.remainder
+    local bundles = math.floor(amount / 10)
+    book.remainder = amount - bundles * 10
+    raiseBase(book, bundles * 0.5)
+end
+
+local function operational(e)
+    return Entity_GetHealth(e) > 0 and not Entity_IsUnderConstruction(e)
+        and Entity_GetBuildingProgress(e) >= 1
+end
+
+local function scan(p)
+    local state, sites, seen = p.econ, {}, {}
+    local built, relics = 0, 0
+    state.producers = {}
+    for _, e in ipairs(p.entities) do
+        local name, id = PT_Name(e), Entity_GetID(e)
+        if name == "pt_feitoria" or name == "pt_aveiro" then
+            local aveiro = name == "pt_aveiro"
+            if not aveiro then built = built + 1 end -- reserve foundations too
+            local book = state.books[id]
+            local total = Entity_GetStateModelFloat(e, "total_resources_deposited")
+            if not book then
+                book = {base = aveiro and 40 or 20, total = total, tier = 0,
+                    remainder = 0, reserved = 0, locks = {}}
+                state.books[id] = book
+            end
+            seen[id] = true
+            if operational(e) then
+                if aveiro and not state.freeGuard then state.freeGuard = PT_Spawn(p, "ordenanca", e) end
+                state.producers[#state.producers+1] = id
+                deposit(book, total)
+                sites[#sites+1] = {e = e, book = book, pos = Entity_GetPosition(e)}
+            else
+                book.total = total
+            end
+        elseif name == "pt_alcobaca" and operational(e) then
+            relics = relics + Entity_GetStateModelFloat(e, "Relic_Count")
+        elseif name == "pt_sintra" and operational(e) then
+            state.sintra = true
+        end
+    end
+    for id, book in pairs(state.books) do
+        if not seen[id] then
+            clearBook(id, book)
+            -- A destroyed landmark can return under the same ID after repair.
+            if not Entity_IsValid(id) then state.books[id] = nil end
+        end
+    end
+    local cap = p.age + (PT_Has(p, "royal_charters") and 2 or 0)
+    local gate = PT_Upgrade(p, "cap_reached")
+    if gate and gate ~= 0 and (built >= cap) ~= Player_HasUpgrade(p.player, gate) then
+        if built >= cap then Player_CompleteUpgrade(p.player, gate) else Player_RemoveUpgrade(p.player, gate) end
+    end
+    local bonus = 5 * math.min(3, relics) + (state.sintra and state.researched or 0)
+    return sites, 100 + bonus
+end
+
+-- Measure building influence from the edge of the four-tile footprint. A
+-- center-only two-tile test would put every valid neighboring mill out of range.
+local function nearby(sites, e, tiles, building)
+    local pos = Entity_GetPosition(e)
+    local edge = building and 2 * TILE or 0
+    local radius = tiles * TILE
+    for _, site in ipairs(sites) do
+        local dx = math.max(0, math.abs(pos.x - site.pos.x) - edge)
+        local dz = math.max(0, math.abs(pos.z - site.pos.z) - edge)
+        if dx * dx + dz * dz <= radius * radius then return true end
+    end
+    return false
+end
+
+local function setAura(e, kind, trade)
+    if kind == "health" then
+        return {apply(e, "health_maximum_modifier", MUT_Multiplication, 1.4)}
+    elseif kind == "trade" then
+        return {apply(e, "speed_maximum_modifier", MUT_Multiplication, 1 + trade * 0.05)}
+    elseif kind == "guard" then
+        return {
+            apply(e, "armor_scalar_for_melee_damage", MUT_Addition, 1),
+            apply(e, "armor_scalar_for_ranged_damage", MUT_Addition, 1),
+            apply(e, "damage_weapon_modifier", MUT_Addition, 4, "hardpoint_01")
+        }
+    else
+        -- The common archer has 0.25s aim, 0.5s wind-down and 0.75s reload.
+        -- The crossbow has 0.25s aim and 1.75s reload. Only reload varies.
+        local bow = string.match(PT_Name(e), "^pt_archer_")
+        local reload, fixed = bow and 0.75 or 1.75, bow and 0.75 or 0.25
+        local ratio = ((fixed + reload) / 1.15 - fixed) / reload
+        return {
+            apply(e, "armor_scalar_for_ranged_damage", MUT_Addition, 2),
+            apply(e, "reload_weapon_modifier", MUT_Multiplication, ratio, "hardpoint_01")
+        }
+    end
+end
+
+local function auras(p, sites)
+    local marks = #sites > 0 and PT_Has(p, "aljubarrota_marksmen")
+    local trade = PT_Has(p, "feitoria_trade_routes") and #sites or 0
+    local old, current = p.econ.auras, {}
+    for _, e in ipairs(p.entities) do
+        local id, name = Entity_GetID(e), PT_Name(e)
+        local kind
+        if trade > 0 and (name == "pt_trader" or name == "pt_trade_ship") then
+            kind = "trade"
+        elseif #sites > 0 and string.match(name, "^pt_ordenanca_") then
+            if nearby(sites, e, 6, false) then kind = "guard" end
+        elseif marks and (string.match(name, "^pt_archer_") or string.match(name, "^pt_crossbowman_")) then
+            if nearby(sites, e, 6, false) then kind = "marks" end
+        elseif #sites > 0 and name ~= "pt_feitoria" and name ~= "pt_aveiro"
+            and Entity_IsOfType(e, "economy_building") and operational(e)
+            and nearby(sites, e, 2, true) then
+            kind = "health"
+        end
+        -- A single record per recipient prevents stacking across overlaps.
+        local fx = old[id]
+        local scale = kind == "trade" and trade or 0
+        if fx and (kind ~= fx.kind or fx.name ~= name or fx.scale ~= scale) then
+            Modifier_Remove(fx.handles)
+            fx = nil
+        end
+        if kind then
+            current[id] = fx or {kind = kind, name = name, scale = scale, handles = setAura(e, kind, scale)}
+        end
+        old[id] = nil
+    end
+    for id, fx in pairs(old) do
+        if Entity_IsValid(id) then Modifier_Remove(fx.handles) end
+    end
+    p.econ.auras = current
+end
+
+local hudName, hud = "PortugueseFeitoriaHUD", nil
+local panel = [[
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,357"
+        Background="#EF102436" BorderBrush="#B19B6D" BorderThickness="1" Padding="12,6">
+    <StackPanel>
+        <TextBlock Foreground="#FFE0A1" FontSize="16" Text="{Binding rate}"/>
+        <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding defenses}"/>
+    </StackPanel>
+</Border>]]
+
+local function hide()
+    if hud then UI_Remove(hudName) end
+    hud = nil
+end
+
+local function show(p, sites)
+    if p.player ~= Game_GetLocalPlayer() then return end
+    for _, site in ipairs(sites) do
+        if Misc_IsEntitySelected(site.e) then
+            local rate = Loc_GetString("$" .. PT_GUID .. "9809") .. string.format("   +%.2f/min", site.book.rate)
+            local info = Loc_GetString("$" .. PT_GUID .. "9810") .. "   " .. site.book.tier .. "/3"
+            if not hud then
+                hud = {rate = rate, defenses = info}
+                UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
+                    {IsHitTestVisible = false, Xaml = panel, DataContext = UI_CreateDataContext(hud)})
+            elseif hud.rate ~= rate or hud.defenses ~= info then
+                hud.rate, hud.defenses = rate, info
+                UI_SetDataContext(hudName, hud)
+            end
+            return
+        end
+    end
+    hide()
+end
+
+function PT_EconRestore()
+    hud = nil
+end
+
+function PT_EconInit(p)
+    if p.econ then return end
+    p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0}
+    if not PT_Match.econEvents then
+        Rule_AddGlobalEvent(PT_EconResearchStart, GE_UpgradeStart)
+        Rule_AddGlobalEvent(PT_EconResearchComplete, GE_UpgradeComplete)
+        Rule_AddGlobalEvent(PT_EconTrainingComplete, GE_BuildItemComplete)
+        PT_Match.econEvents = true
+    end
+end
+
+function PT_EconTick(p, now)
+    local state = p.econ
+    if state.last == now then return end
+    state.last = now
+    local sites, percent = scan(p)
+    for _, site in ipairs(sites) do
+        local e, book = site.e, site.book
+        reconcile(p, e, book, now)
+        defenses(e, book)
+        -- Fixed-point pool, in 1/200 of a resource per minute. Keep fractions
+        -- after a building is lost and pay out exact 2:1:1 bundles.
+        local units = book.base * 2 * percent
+        book.rate = units / 200
+        state.balance = state.balance + units
+    end
+    local share = math.floor(state.balance / 48000)
+    if share > 0 then
+        state.balance = state.balance - share * 48000
+        Player_AddResource(p.player, RT_Gold, 2 * share, RES_Resourcing)
+        Player_AddResource(p.player, RT_Food, share, RES_Resourcing)
+        Player_AddResource(p.player, RT_Wood, share, RES_Resourcing)
+    end
+    auras(p, sites)
+    show(p, sites)
+end
+
+function PT_EconCleanup(p)
+    if not p.econ then return end
+    for id, book in pairs(p.econ.books) do clearBook(id, book) end
+    for id, fx in pairs(p.econ.auras) do
+        if Entity_IsValid(id) then Modifier_Remove(fx.handles) end
+    end
+    p.econ = nil
+    if p.player == Game_GetLocalPlayer() then hide() end
+    for _, other in ipairs(PT_Match.players) do
+        if other.econ then return end
+    end
+    if PT_Match.econEvents then
+        Rule_RemoveGlobalEvent(PT_EconResearchStart)
+        Rule_RemoveGlobalEvent(PT_EconResearchComplete)
+        Rule_RemoveGlobalEvent(PT_EconTrainingComplete)
+        PT_Match.econEvents = nil
+    end
+end
