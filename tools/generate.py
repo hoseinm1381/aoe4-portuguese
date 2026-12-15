@@ -20,7 +20,7 @@ def bind():
         part=ext(building(key),'ui_ext')
         for k,value in zip(('screen_name','extra_text','help_text'),B[key]):
             if part.find(f"locstring[@name='{k}']") is None:
-                ET.SubElement(part,'locstring',name=k,value=loc(value),mod=GUID,overrideParent='True')
+                texts.bind_label(ET.SubElement(part,'locstring',name=k),value)
     for civ in ['hre','tem','mal']:
         for base in ['ram_3','siege_tower_3']:
             link('ebps','unit_'+base+'_'+civ,base)

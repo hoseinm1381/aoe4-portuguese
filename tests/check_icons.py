@@ -1,5 +1,6 @@
 """Audit the authored Portuguese icon-to-menu links. Run after tools/generate.py."""
 import csv
+from landmark_labels import LANDMARK_LABELS
 from functools import lru_cache
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -171,6 +172,10 @@ def ui(kind, name, title, icon):
         check(fields, f'{kind}/{name}: missing {key}')
         for field in fields:
             ident = field.get('value')
+            if kind == 'ebps' and name in LANDMARK_LABELS and key == 'extra_text':
+                check(not field.get('mod') and ident == str(LANDMARK_LABELS[name][0]),
+                      f'{name}: incorrect official landmark class {ident}')
+                continue
             text = en.get(ident, {}).get('Text', '')
             second = es.get(ident, {})
             check(field.get('mod') == GUID and text.strip(), f'{kind}/{name}: invalid {key} {ident}')

@@ -12,14 +12,18 @@ U={
 'espingardeiro':('Espingardeiro','Light Ranged Gunpowder Infantry',r'Gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n+ Effective against armored units\r\n- Short range\r\n- No armor'),
 'organ_gun':('Organ Gun','Gunpowder Siege Engine',r'Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n+ High melee armor\r\n- Short range\r\n- Long reload'),
 'war_nau':('War Nau','Gunpowder Warship',r'Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings\r\n+ Anchored Broadside increases range by 25%\r\n- Moves 30% slower while anchored')}
+# Official UI extra_text IDs. The game resolves these in the player's locale.
+ECONOMIC_II, MILITARY_II = 11191387, 11202513
+RELIGIOUS_III, DEFENSIVE_III = 11195006, 11185348
+MILITARY_IV, TECHNOLOGY_IV = 11185349, 11185325
 B={
 'feitoria':('Feitoria','Economic Building',r'Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Queuing an Ordenança reduces base income by 12 per minute. Cancel to recover the cost.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks.'),
-'aveiro':('Aveiro Saltworks','Feudal Age Landmark',r'Acts as a Feitoria, provides 10 Population and starts at 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 3 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias.'),
-'guimaraes':('Guimarães Armory','Feudal Age Landmark','Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.'),
-'alcobaca':('Alcobaça Monastery','Castle Age Landmark','Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.'),
-'palmela':('Palmela Castle','Castle Age Landmark',r'Acts as a Keep. Choose a unit to train for free through Reconquista.\r\nEarn 1 point for every 10 resources worth of enemy units you kill. Once enough points are earned, the chosen unit trains in 3 seconds when queue space and Population allow.'),
-'foundry':('Portas da Cruz Foundry','Imperial Age Landmark','Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.'),
-'sintra':('Sintra Palace','Imperial Age Landmark',r'Acts as a University. Each technology you research increases income and maximum income at Feitorias and Aveiro Saltworks by 1%.\r\nIncludes earlier research. Excludes Age advancements and emplacements.'),
+'aveiro':('Aveiro Saltworks',ECONOMIC_II,r'Acts as a Feitoria, provides 10 Population and starts at 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 3 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias.'),
+'guimaraes':('Guimarães Armory',MILITARY_II,'Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.'),
+'alcobaca':('Alcobaça Monastery',RELIGIOUS_III,'Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.'),
+'palmela':('Palmela Castle',DEFENSIVE_III,r'Acts as a Keep. Choose a unit to train for free through Reconquista.\r\nEarn 1 point for every 10 resources worth of enemy units you kill. Once enough points are earned, the chosen unit trains in 3 seconds when queue space and Population allow.'),
+'foundry':('Portas da Cruz Foundry',MILITARY_IV,'Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.'),
+'sintra':('Sintra Palace',TECHNOLOGY_IV,r'Acts as a University. Each technology you research increases income and maximum income at Feitorias and Aveiro Saltworks by 1%.\r\nIncludes earlier research. Excludes Age advancements and emplacements.'),
 'batalha':('Batalha Monastery','Wonder','Build and defend this Wonder to win when Wonder Victory is enabled.')}
 BIC=dict(zip(B,['feitoria','aveiro_saltworks','guimaraes_armory','alcobaca_monastery','palmela_castle','portas_da_cruz_foundry','sintra_palace','batalha_monastery']))
 T={
@@ -39,14 +43,24 @@ A={
 'healing_strike':('Healing Strike',0,'Each successful melee strike restores 1 Health to all friendly land units within 2 tiles, including workers and siege engines. Does not heal this Knight. Vow of the Order doubles the healing.'),
 'montante_passive':('Montante',0,'Greatsword attacks deal +3 melee damage. Additional enemies caught in the swing take 30%, 20% or 10% damage at increasing distances. Does not affect torches.')}
 def loc(s):
-    if s not in TEXT.values():TEXT[100+len(TEXT)]=s
+    if s not in TEXT.values():
+        # Retire the three old age labels without renumbering later strings.
+        key=next(i for i in range(100+len(TEXT),9801) if i not in TEXT and i not in (183,188,192))
+        TEXT[key]=s
     return str(next(i for i in TEXT if TEXT[i]==s))
+def bind_label(node,text):
+    if isinstance(text,int):
+        node.attrib.pop('mod',None)
+        node.attrib.update(value=str(text),overrideParent='True')
+    else:
+        node.attrib.update(value=loc(text),mod=GUID,overrideParent='True')
+
 def ui(part,triple,icon):
     keys=dict(zip(('screen_name','extra_text','help_text'),triple))
     for e in part.iter():
         k=e.get('name')
         if e.tag=='locstring' and k in keys:
-            e.attrib.update(value=loc(keys[k]),mod=GUID,overrideParent='True')
+            bind_label(e,keys[k])
         if e.tag=='file' and k=='icon_name' and icon:
             e.attrib.update(value=icon,overrideParent='True')
 def write():

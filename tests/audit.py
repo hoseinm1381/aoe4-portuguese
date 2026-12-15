@@ -629,6 +629,7 @@ for stem in sorted(districts):
 print('Verified grid hotkeys, ability positions, group cast flags, 2 influence sources and 14 receivers.')
 from roster import BUILDINGS
 from texts import B
+from landmark_labels import LANDMARK_LABELS
 economy=(ASSETS/'scar/pt/economy.scar').read_text(encoding='utf-8')
 civilians=economy.split('local civilian = {',1)[1].split('}',1)[0]
 assert set(re.findall(r'(pt_\w+)\s*=\s*true',civilians))==receivers
@@ -647,7 +648,13 @@ for key in [*BUILDINGS,'feitoria']:
                        panel.findall("template_reference[@name='help_text_formatter']")),stem
         for field,expected in zip(('screen_name','extra_text','help_text'),B[key]):
             label=panels[0].find(f"locstring[@name='{field}']")
-            assert label.get('mod')==GUID and messages[label.get('value')]==expected,(stem,field)
+            if field=='extra_text' and key in LANDMARK_LABELS:
+                ident,donor=LANDMARK_LABELS[key]
+                official=ext(load('ebps',donor),'ui_ext').find("locstring[@name='extra_text']")
+                assert label.get('value')==official.get('value')==str(ident),stem
+                assert label.get('overrideParent')=='True' and not label.get('mod'),stem
+            else:
+                assert label.get('mod')==GUID and messages[label.get('value')]==expected,(stem,field)
     if key in ('wall','wall_bastion','palisade','palisade_bastion'):
         assert any(p.find("template_reference[@name='help_text_formatter']/locstring[@name='formatter']") is not None for p in panels),stem
     rows=[r for panel in panels for r in panel.findall("list[@name='ui_extra_infos']/template_reference")]

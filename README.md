@@ -1,8 +1,12 @@
 # Portuguese for Age of Empires IV
 
-**0.9.14 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.15 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.15 changes
+
+- The six age-up landmarks use the game's localized age and role labels. Aveiro is Economic, Guimarães Military, Alcobaça Religious, Palmela Defensive, Portas da Cruz Military and Sintra Technology.
 
 ## 0.9.14 changes
 

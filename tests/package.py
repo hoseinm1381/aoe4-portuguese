@@ -1,5 +1,6 @@
 """Read a local, unencrypted SGA 11. Verify runtime files against the build inputs."""
 from pathlib import Path
+from landmark_labels import LANDMARK_LABELS
 import hashlib,struct,zlib,sys
 from xml.etree import ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
@@ -62,6 +63,10 @@ for age in (2,3,4):
         assert contains(actor, f'wpn_range_javelin_{age}')
         assert contains(actor, f'wpn_melee_kanabo_{age}_2handmace_jpn_ha_sen')
         assert not contains(actor, f'wpn_melee_spearman_{age}')
+for name,(ident,_) in LANDMARK_LABELS.items():
+    block=members[f'attrib/ebps/portuguese/pt_{name}.rgd']
+    assert struct.pack('<I',ident) in block,(name,ident)
+print('Verified all six native landmark class strings in the compiled blueprints.')
 for lang in ('en','es'):
     strings=members[f'{lang}/{lang}.ucs']
     assert contains(strings,'Feitoria limit reached (+1 per Age, +2 with Royal Charters)')

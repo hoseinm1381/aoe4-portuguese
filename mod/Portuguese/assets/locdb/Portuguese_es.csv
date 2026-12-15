@@ -66,16 +66,13 @@ ID,SourceText,TranslatedText
 180,Must be at least 8 tiles from your Aveiro Saltworks.,Must be at least 8 tiles from your Aveiro Saltworks.
 181,"Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Queuing an Ordenança reduces base income by 12 per minute. Cancel to recover the cost.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks.","Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Queuing an Ordenança reduces base income by 12 per minute. Cancel to recover the cost.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks."
 182,Economic Building,Economic Building
-183,Feudal Age Landmark,Feudal Age Landmark
 184,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
 185,Guimarães Armory,Guimarães Armory
 186,Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.,Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.
 187,Alcobaça Monastery,Alcobaça Monastery
-188,Castle Age Landmark,Castle Age Landmark
 189,Palmela Castle,Palmela Castle
 190,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.
 191,Portas da Cruz Foundry,Portas da Cruz Foundry
-192,Imperial Age Landmark,Imperial Age Landmark
 193,Sintra Palace,Sintra Palace
 194,Build and defend this Wonder to win when Wonder Victory is enabled.,Build and defend this Wonder to win when Wonder Victory is enabled.
 195,Batalha Monastery,Batalha Monastery
