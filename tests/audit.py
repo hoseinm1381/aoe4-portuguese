@@ -35,6 +35,27 @@ for path,root in local.items():
         assert not dest.endswith(('market_passive_gold_generation_fre','inspired_infantry_hre','town_center_production_age1_fre')),path
 def value(t,key):
     return float(t.find(f".//*[@name='{key}']").get('value'))
+for name,base_unit,expected in (('pt_scout','unit_scout_1',53),('pt_fishing_boat','unit_naval_fishing_boat_2',45)):
+    unit=local[ref('ebps',name)]
+    assert unit.find("instance_reference[@name='parent_pbg']").get('value')==resolve('ebps',base_unit)
+    standard=ext(load('ebps',base_unit),'sight_ext')
+    sight=ext(unit,'sight_ext')
+    assert sight.get('List.ParentItemID')==standard.get('List.ItemID')
+    package,=sight
+    radius,=package
+    assert package.get('name')=='sight_package' and radius.get('name')=='outer_radius'
+    assert radius.get('overrideParent')=='True'
+    assert value(standard,'outer_radius')+12==value(sight,'outer_radius')==expected
+    assert ext(local[ref('sbps',name)],'squad_loadout_ext').find(".//instance_reference[@name='type']").get('value')==ref('ebps',name)
+base_moving=ext(load('ebps','unit_naval_fishing_boat_2'),'moving_ext')
+boat_moving=ext(local[ref('ebps','pt_fishing_boat')],'moving_ext')
+assert value(base_moving,'default_speed')*1.25==value(boat_moving,'default_speed')==7.5<=value(base_moving,'max_speed')
+assert sum(i.get('value')==ref('sbps','pt_fishing_boat') for i in
+           ext(local[ref('ebps','pt_dock')],'spawner_ext').findall(".//instance_reference[@name='squad']"))==1
+for producer in ('pt_capital','pt_town_center','pt_stable'):
+    assert any(row.get('value')==ref('sbps','pt_scout') for row in
+               local[ref('ebps',producer)].findall(".//instance_reference[@name='squad']")),producer
+print('Verified Scout and Fishing Boat sight, detection inheritance, producers and boat speed.')
 smith=local[ref('ebps','pt_blacksmith')]
 parent=smith.find("instance_reference[@name='parent_pbg']").get('value')
 assert parent==resolve('ebps','building_tech_unit_infantry')
@@ -193,7 +214,16 @@ for age in range(2,5):
     for suffix in ('','_charge','_throw'):
         label=local[ref('weapon',f'pt_monteiro_{age}'+suffix)].find("group/locstring[@name='ui_name']")
         assert label.get('mod')==GUID and label.get('value')!='0'
+saltworks=local[ref('ebps','pt_aveiro')]
+assert saltworks.find("instance_reference[@name='parent_pbg']").get('value')==resolve('ebps','building_wonder_age1')
+callbacks,=ext(saltworks,'construction_ext').findall("group[@name='on_construction_complete_state_tree_refs']")
+assert [(c.get('name'),c.get('value')) for c in callbacks if c.get('overrideParent')=='True']==[
+    ('while_construction_complete_entity_state_tree_ref',r'building_construction_complete\buildings\landmark_kings_palace_construction_complete')]
+assert saltworks.find(".//*[@name='death_action_tree']").get('value').endswith('common_landmark_shared_death')
 schema=local[ref('statemodel_schema','pt_aveiro_schema')]
+assert ext(saltworks,'statemodel_ext').find(".//*[@name='schema']").get('value')==ref('statemodel_schema','pt_aveiro_schema')
+housing,=schema.findall(".//enum[@value='population_cap_increase']/..")
+assert value(housing,'default')==10
 assert {'landmark_active','total_resources_deposited','population_cap_increase'}<={v.get('value') for v in schema.iter('enum')}
 for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'hohenzollern_castle')]:
     b=local[ref('ebps','pt_'+stem)]

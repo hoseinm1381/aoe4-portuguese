@@ -92,14 +92,6 @@ local function unit(p, handles, name, property, usage, value)
     apply(p, handles, MAT_EntityType, bp, property, usage, value)
 end
 
-local function discovery(p, handles)
-    -- Four world units per tile.
-    unit(p, handles, "scout", "sight_radius_modifier", MUT_Addition, 12)
-    unit(p, handles, "fishing_boat", "sight_radius_modifier", MUT_Addition, 12)
-    -- Native default_speed 6 / 4 = 1.5 tiles/s. Atlantic Mariners gives 1.875.
-    unit(p, handles, "fishing_boat", "speed_maximum_modifier", MUT_Multiplication, 1.25)
-end
-
 local function charter(p, handles)
     for _, tier in ipairs({"2", "3", "4"}) do
         unit(p, handles, "horseman_" .. tier, "resource_entity_cost_food", MUT_Addition, -10)
@@ -151,7 +143,7 @@ local function foundry(p, handles)
     end
 end
 
-local bonuses = {armory = armory, foundry = foundry, charter = charter, drill = drill, discovery = discovery,
+local bonuses = {armory = armory, foundry = foundry, charter = charter, drill = drill,
                  montante = montante}
 
 local function toggle(p, key, enabled)
@@ -172,7 +164,6 @@ function PT_EffectsInit(p)
         Rule_AddGlobalEvent(PortugueseMode_AbilityExecuted, GE_AbilityExecuted)
         PT_Match.abilityListening = true
     end
-    toggle(p, "discovery", true)
     PT_CombatInit(p)
 end
 
@@ -221,7 +212,7 @@ function PT_EffectsCleanup(p)
         if Entity_IsValid(id) then Rule_RemoveEntityEvent(PT_BuildingAbility, Entity_FromID(id)) end
     end
     PT_CombatCleanup(p)
-    for _, key in ipairs({"armory", "foundry", "charter", "drill", "discovery", "montante"}) do
+    for _, key in ipairs({"armory", "foundry", "charter", "drill", "montante"}) do
         toggle(p, key, false)
     end
     p.effects = nil

@@ -142,6 +142,11 @@ for effect in ('guard','marks'):
 for card in ('pt_info_health','pt_feitoria_influence'):
     assert contains(members['attrib/abilities/portuguese/'+card+'.rgd'],'influence_buff'),card
 notices=normalize(members['scar/pt/effects.scar'])
+assert struct.pack('<f',53) in members['attrib/ebps/portuguese/pt_scout.rgd']
+boat=members['attrib/ebps/portuguese/pt_fishing_boat.rgd']
+assert all(struct.pack('<f',v) in boat for v in (45,7.5))
+assert 'sight_radius_modifier' not in notices and 'speed_maximum_modifier' not in notices
+assert contains(members['attrib/ebps/portuguese/pt_aveiro.rgd'],'landmark_kings_palace_construction_complete')
 assert 'icons/influence_buff' not in notices and 'icons/ability/pt_' not in notices
 for skill in ('bell_of_the_feitoria','vow_of_the_order','anchored_broadside'):
     assert 'ui/icons/ability/pt_'+skill+'.rrtex' in members

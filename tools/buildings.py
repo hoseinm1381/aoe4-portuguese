@@ -120,6 +120,14 @@ def fort(root,key):
     defenses(native,root)
     from placement import placement
     placement(native,root)
+    if key=='aveiro':
+        # Use the shared housing landmark completion tree. Leave age-up,
+        # placement and death on the Feudal landmark and omit TC civ actions.
+        donor=ext(load('ebps','building_landmark_age2_westminster_palace_eng'),'construction_ext')
+        callbacks=donor.find("group[@name='on_construction_complete_state_tree_refs']")
+        construction=ext(root,'construction_ext')
+        assert construction.find("group[@name='on_construction_complete_state_tree_refs']") is None
+        construction.append(deepcopy(callbacks))
 def palmela_defenses(root):
     keep=load('ebps','building_defense_keep')
     units._set(ext(root,'health_ext'),'hitpoints',4000)

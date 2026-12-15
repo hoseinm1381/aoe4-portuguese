@@ -1,8 +1,14 @@
 # Portuguese for Age of Empires IV
 
-**0.9.13 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.14 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.14 changes
+
+- Age of Discovery adds 3 tiles of normal Scout sight in the tuning pack. The Portuguese Scout blueprint sets the outer radius to 53 metres (13.25 tiles), up from the standard 41 metres (10.25 tiles). Starting and trained Scouts share this blueprint.
+- Fishing Boats now get 11.25 tiles of sight (up from 8.25) and move at 1.875 tiles per second (+25%) through tuning. Both units inherit their normal detection settings. Removed the corresponding SCAR modifiers.
+- Aveiro Saltworks uses the native housing landmark completion tree to provide 10 Population when complete. The free Ordenança still occupies one population slot.
 
 ## 0.9.13 changes
 

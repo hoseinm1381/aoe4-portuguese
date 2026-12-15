@@ -49,6 +49,16 @@ def roster():
                 root.find("list[@name='extensions']").remove(ext(root,'interactive_object_ext'))
             link(cat,donor,name)
             link(cat,actual,name)
+    # Age of Discovery only extends normal sight. Keep native detection.
+    for name in ('pt_scout','pt_fishing_boat'):
+        unit=created['ebps',name]
+        parent=unit.find("instance_reference[@name='parent_pbg']").get('value')
+        sight=ext(load('ebps',parent),'sight_ext')
+        radius=sight.find("group[@name='sight_package']/float[@name='outer_radius']")
+        units._set(units._ext(native,unit,'sight'),'sight_package/outer_radius',float(radius.get('value'))+3*4)
+    moving=units._ext(native,created['ebps','pt_fishing_boat'],'moving')
+    scaling=units._path(moving,'speed_scaling_table','enum_table')
+    units._set(scaling,'default_speed',1.875*4)
     units.generate(native)
     for cat in ('ebps','sbps'):
         for donor,target in {'knight_2':'knight_of_christ_3','knight_3':'knight_of_christ_3',
