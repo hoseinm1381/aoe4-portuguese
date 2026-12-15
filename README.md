@@ -1,8 +1,14 @@
 # Portuguese for Age of Empires IV
 
-**0.9.16 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.17 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.17 changes
+
+- Feitoria and Aveiro Saltworks have 7 tiles of range for permanent arrows and 6 for garrison arrows before Bell. The first arrow uses the native naval Arrowslits action to activate slot 0 without adding the land version's extra tile. Town Centers keep their original weapons.
+- Within 6 tiles, Feitoria Guard grants Ordenança +1, +2, +3 or +4 damage in Ages I through IV. Both armor bonuses stay at +1. Training, passive and active descriptions follow the unit tier, including reward variants.
+- Aveiro now checks housing alongside income before queuing the free guard. A completed landmark at full health can grant housing even if its active flag is late. The next economy tick prints the cap before and after the grant under `PORTUGUESE_AVEIRO`. Confirm the cap in a fresh match.
 
 ## 0.9.16 changes
 

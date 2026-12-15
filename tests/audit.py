@@ -330,11 +330,18 @@ for count,(rule,expected) in enumerate(zip(cap_rules[1:],gates,strict=True),1):
         assert item.get('value')==r'requirements\required_player_upgrade'
         assert item.find("bool[@name='is_present']").get('value')=='False'
         assert item.find("instance_reference[@name='upgrade_name']").get('value')==path
-for i,kind in enumerate(('arrowslits','springald','cannon'),1):
+for suffix,weapon,metres in [('',ref('weapon','pt_fort_arrow'),28),
+        ('_garrison_non_capital_additional_tc',resolve('weapon','weapon_town_center_arrows_garrison_non_capital_additional_tc'),24)]:
+    path=ref('ebps','pt_wpn_range_town_center_arrows'+suffix)
+    assert {canonical(k) for k,v in local.items() if any(n.get('value')==path for n in v.iter('instance_reference'))}=={'pt_feitoria','pt_aveiro'}
+    assert ext(local[path],'weapon_ext').find("instance_reference[@name='weapon']").get('value')==weapon
+    shot=local[weapon] if weapon in local else load('weapon',weapon)
+    assert value(shot.find("group/group[@name='range']"),'max')==metres
+for i,kind in enumerate(('naval_arrowslits','outpost_springald','outpost_cannon'),1):
     bag=local[ref('upgrade',f'pt_fort_arrow_{i}')].find('group')
     assert bag.find("enum[@name='owner_type']").get('value')=='self'
     assert all(value(bag.find("group[@name='time_cost']"),key)==0 for key in ('food','wood','gold','stone','time_seconds'))
-    assert bag.find("group[@name='state_tree_references']/template_reference[@name='on_action_tree']/state_tree_node").get('value')==r'upgrade_outpost\upgrade_outpost_'+kind
+    assert bag.find("group[@name='state_tree_references']/template_reference[@name='on_action_tree']/state_tree_node").get('value')==r'upgrade_outpost\upgrade_'+kind
 print('Verified two forts, 15 dormant slots each, three arrow upgrades, three placement blockers and six native limits.')
 for stem,group in [('guimaraes','barracks'),('sintra','university'),('feitoria','pt_feitoria')]:
     ui=ext(local[ref('ebps','pt_'+stem)],'ui_ext')
@@ -542,8 +549,9 @@ for prefix in ('pt_','pt_reward_'):
             assert refs.count(ability)==expected,(kind,stem)
 print('Verified one hover-only Healing Strike reticule at 8 m on all four Knight variants.')
 cards={canonical(k):v.find('group') for k,v in local.items() if canonical(k).startswith('pt_info_')}
-assert len(cards)==17
+assert len(cards)==23
 dynamic={'pt_info_'+s for s in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order')}
+dynamic.update('pt_info_guard_'+str(age) for age in (2,3,4))
 assert dynamic <= set(cards)
 assert all('pt_info_'+s not in cards for s in ('palmela','sintra','guimaraes','alcobaca','foundry','espingardeiro','organ_gun','frontier_rider','war_nau'))
 for name,card in cards.items():
@@ -559,7 +567,7 @@ for name,card in cards.items():
     gates=card.find("list[@name='requirements']")
     if name in dynamic:
         gate,=gates
-        marker=ref('upgrade','pt_status_'+tech)
+        marker=ref('upgrade','pt_status_'+('guard' if tech.startswith('guard_') else tech))
         assert gate.get('value')==r'requirements\required_entity_upgrade'
         assert gate.find("instance_reference[@name='upgrade_name']").get('value')==marker
         assert gate.find("enum[@name='reason']").get('value')=='usage_and_display'
@@ -589,17 +597,25 @@ for k,unit in local.items():
     linked.update(refs)
     if k.startswith('sbps\\'):
         stem=canonical(k).replace('pt_reward_aveiro_','pt_').replace('pt_reward_','pt_')
-        if stem.startswith('pt_ordenanca_'): assert set(refs)=={'pt_info_ordenanca','pt_info_ordenanca_drill','pt_info_guard'},k
+        if stem.startswith('pt_ordenanca_'):
+            age=stem[-1]
+            suffix='' if age=='1' else '_'+age
+            passive,active='pt_info_ordenanca'+suffix,'pt_info_guard'+suffix
+            assert set(refs)=={passive,'pt_info_ordenanca_drill',active},k
+            for part in (cards[passive],cards[active],ext(unit,'squad_ui_ext')):
+                label=part.find(".//locstring[@name='help_text']").get('value')
+                assert '+'+age+' damage' in messages[label],(k,label)
         if stem.startswith('pt_monteiro_'): assert refs==['pt_info_monteiro'],k
         if stem.startswith(('pt_espingardeiro_', 'pt_frontier_rider_', 'pt_organ_gun_')): assert not refs,k
 assert linked==set(cards)
-print('Verified 6 dynamic effects, 6 research gates and 5 permanent info cards.')
+print('Verified 23 info cards, including 4 tiers of passive and active Feitoria Guard.')
 sources=expected_blockers-{'pt_capital'}
 receivers={'pt_capital','pt_town_center','pt_dock','pt_house','pt_mill','pt_farm',
            'pt_lumber_camp','pt_mining_camp','pt_market','pt_monastery','pt_university',
            'pt_alcobaca','pt_sintra','pt_batalha'}
 expected_cards={
-    'guard':{'pt_'+prefix+'ordenanca_'+str(t) for prefix in ('','reward_','reward_aveiro_') for t in range(1,5)},
+    **{('guard' if t==1 else f'guard_{t}'):{'pt_'+prefix+'ordenanca_'+str(t)
+       for prefix in ('','reward_','reward_aveiro_')} for t in range(1,5)},
     'marks':{'pt_archer_2','pt_archer_3','pt_archer_4','pt_crossbowman_3','pt_crossbowman_4'},
     'health':receivers, 'bell_of_the_feitoria':{'pt_feitoria','pt_aveiro'},
     'vow_of_the_order':{'pt_'+prefix+'knight_of_christ_'+str(t) for prefix in ('','reward_') for t in (3,4)},

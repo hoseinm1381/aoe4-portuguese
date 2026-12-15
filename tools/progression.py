@@ -292,6 +292,7 @@ def set_units():
             s=created['sbps',stem]
             e=created['ebps',stem]
             title,kind,desc=U[key]
+            if key=='ordenanca':desc=desc.format(age=i)
             if i>first and key!='ordenanca':title=('Veteran ' if i==3 else 'Elite ')+title
             unit_cards(s,e,key,stem,(title,kind,desc))
             # HRE Knights inherit the entire extension. Resolve the real

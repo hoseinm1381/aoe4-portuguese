@@ -1,6 +1,6 @@
 """Generate the editor inputs locally. Do not commit exported ReferenceAttributes."""
 from buildings import *
-from defenses import fort_upgrades
+from defenses import fort_ranges, fort_upgrades
 from dock import dock
 import texts
 import hashlib,json
@@ -24,6 +24,7 @@ def bind():
     for civ in ['hre','tem','mal']:
         for base in ['ram_3','siege_tower_3']:
             link('ebps','unit_'+base+'_'+civ,base)
+    fort_ranges(native)
     # Hardpoint actors have their own EBP identities independent of the unit.
     for root in list(created.values()):
         for n in root.iter('instance_reference'):

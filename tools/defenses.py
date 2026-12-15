@@ -7,13 +7,14 @@ FORTS = ("pt_feitoria", "pt_aveiro")
 def fort_upgrades(api):
     # Like the Japanese TC, complete a local upgrade per unlocked slot.
     # Its own tier trees include Daimyo effects and the third actor is a rocket.
-    # The common outpost trees instead enable indices 0, 1 and 2. All three
-    # actors on the receiving Portuguese building are ordinary TC arrows.
-    for level, name in enumerate(("arrowslits", "springald", "cannon"), 1):
-        donor = api.load("upgrade", "upgrade_outpost_" + name)
+    # The land Arrowslits action adds 4 m to every arrow when slot 0
+    # unlocks. Its naval counterpart enables that same slot without the bonus.
+    actions = ("naval_arrowslits", "outpost_springald", "outpost_cannon")
+    for level, name in enumerate(actions, 1):
+        donor = api.load("upgrade", "upgrade_" + name)
         path = "./group/group[@name='state_tree_references']/template_reference[@name='on_action_tree']/state_tree_node"
         branch = donor.find(path).get("value")
-        assert branch == "upgrade_outpost\\upgrade_outpost_" + name
+        assert branch == "upgrade_outpost\\upgrade_" + name
         source = ("upgrade", "pt_ordenanca_ready")
         key = ("upgrade", "pt_fort_arrow_" + str(level))
         root = deepcopy(api.created[source])
@@ -22,6 +23,18 @@ def fort_upgrades(api):
             root.find(f".//*[@name='{name}']").attrib.update(value=value, overrideParent="True")
         api.created[key] = root
         api.sources[key] = api.sources[source]
+
+
+def fort_ranges(api):
+    from units import _clone, _set
+    # Only the two forts use this mount. The garrison already has a native
+    # 24 m weapon, so keep its original tuning and leave Town Centers alone.
+    mount = _clone(api, "ebps", "wpn_range_town_center_arrows", "pt_wpn_range_town_center_arrows")
+    weapon = api.ext(mount, "weapon_ext").find("instance_reference[@name='weapon']")
+    assert weapon.get("value") == api.resolve("weapon", "weapon_town_center_arrows")
+    shot = _clone(api, "weapon", weapon.get("value"), "pt_fort_arrow")
+    _set(shot.find("group"), "range/max", 7 * 4)
+    weapon.attrib.update(value=api.ref("weapon", "pt_fort_arrow"), overrideParent="True")
 
 
 def defenses(api, root):

@@ -1,5 +1,5 @@
 -- Portuguese Feitorias. Simulation state belongs to each player's economy.
-import("modifiers.scar")
+import("game_modifiers.scar")
 import("UI.scar")
 
 local TILE = 4
@@ -343,9 +343,37 @@ local function sweep(state, now)
     end
 end
 
+-- Run before the free unit tests population. Use the same completed site
+-- as income. A landmark can reach full health before its active flag arrives.
+local function housing(p, site)
+    local state = p.econ
+    local record = state.housing
+    local id = site and Entity_GetID(site)
+    local active = site and Entity_GetStateModelBool(site, "landmark_active")
+    if record and record.id == id and active then record.confirmed = true end
+    local ready = active or (site and (Entity_GetHealthPercentage(site) == 1
+        or (record and record.id == id and not record.confirmed)))
+    if record and (record.id ~= id or not ready) then
+        Modifier_Remove(record.handle)
+        state.housing, record = nil, nil
+    end
+    if not ready then return end
+    if not record then
+        local before = Player_GetCurrentPopulationCap(p.player, CT_Personnel)
+        local handle = Modify_PlayerPopCap(p.player, 10, MUT_Addition)
+        state.housing = {id=id, handle=handle, confirmed=active, before=before}
+    elseif record.before then
+        -- Read back on the next tick. Never add a second grant at the cap.
+        print("PORTUGUESE_AVEIRO id=" .. id .. " before=" .. record.before ..
+            " after=" .. Player_GetCurrentPopulationCap(p.player, CT_Personnel) ..
+            " active=" .. tostring(active))
+        record.before = nil
+    end
+end
+
 local function scan(p)
     local state, sites, seen = p.econ, {}, {}
-    local palace
+    local palace, saltworks
     local built, relics = 0, 0
     state.producers = {}
     workers(p)
@@ -364,7 +392,7 @@ local function scan(p)
             end
             seen[id] = true
             if operational(e) then
-                if aveiro and not state.freeGuard then state.freeGuard = PT_QueueReward(p, e, "ordenanca") end
+                if aveiro then saltworks = e end
                 state.producers[#state.producers+1] = id
                 deposit(book, total, state.workers[id], state.events[id], state.loads[id], state.combined[id])
                 sites[#sites+1] = {id = id, e = e, book = book, pos = Entity_GetPosition(e),
@@ -390,6 +418,8 @@ local function scan(p)
             end
         end
     end
+    housing(p, saltworks)
+    if saltworks and not state.freeGuard then state.freeGuard = PT_QueueReward(p, saltworks, "ordenanca") end
     if #sites == 0 then state.cargo = {} end
     local cap = p.age + (PT_Has(p, "royal_charters") and 2 or 0)
     local gate = PT_Upgrade(p, "cap_reached")
@@ -413,16 +443,16 @@ local function nearby(sites, e, tiles, building)
     return false
 end
 
-local function setAura(e, kind, trade)
+local function setAura(e, kind, scale)
     if kind == "health" then
         return {apply(e, "health_maximum_modifier", MUT_Multiplication, 1.4)}
     elseif kind == "trade" then
-        return {apply(e, "speed_maximum_modifier", MUT_Multiplication, 1 + trade * 0.05)}
+        return {apply(e, "speed_maximum_modifier", MUT_Multiplication, 1 + scale * 0.05)}
     elseif kind == "guard" then
         return {
             apply(e, "armor_scalar_for_melee_damage", MUT_Addition, 1),
             apply(e, "armor_scalar_for_ranged_damage", MUT_Addition, 1),
-            apply(e, "damage_weapon_modifier", MUT_Addition, 4, "hardpoint_01")
+            apply(e, "damage_weapon_modifier", MUT_Addition, scale, "hardpoint_01")
         }
     else
         -- The common archer has 0.25s aim, 0.5s wind-down and 0.75s reload.
@@ -514,7 +544,8 @@ local function auras(p, sites)
             if nearby(sites, e, 6, false) then kind = "marks" end
         end
         local fx = old[id]
-        local scale = kind == "trade" and trade or 0
+        -- Refresh stationary guards on age-up, even before the tier swap.
+        local scale = kind == "guard" and p.age or kind == "trade" and trade or 0
         if fx and (kind ~= fx.kind or fx.name ~= name or fx.scale ~= scale) then
             clearAura(state, id, fx)
             fx = nil
@@ -704,6 +735,7 @@ end
 
 function PT_EconCleanup(p)
     if not p.econ then return end
+    housing(p, nil)
     for id, book in pairs(p.econ.books) do
         clearBook(id, book)
     end

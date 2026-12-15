@@ -24,7 +24,15 @@ function Entity_GetStateModelEntityTarget(e,key)
 end
 function PT_Has(_,key) return upgrades[key] == true end
 function PT_Upgrade(_,key) return key end
+local housingHandle
+function Player_GetCurrentPopulationCap() return housingHandle and 30 or 20 end
+function Modify_PlayerPopCap(player, amount, usage)
+    assert(not housingHandle and player==owner and amount==10 and usage==MUT_Addition)
+    housingHandle={housing=true}
+    return housingHandle
+end
 function PT_QueueReward(_,e,key)
+    assert(Player_GetCurrentPopulationCap()==30)
     assert(key=="ordenanca" and e.name=="pt_aveiro")
     spawned=spawned+1
     e.queue[#e.queue+1]="pt:pt_reward_aveiro_ordenanca_2"
@@ -141,6 +149,7 @@ function Modifier_ApplyToEntity(mod,e,duration)
     return mod
 end
 function Modifier_Remove(handle)
+    if handle==housingHandle and handle then housingHandle=nil; return end
     if not handle.prop then for _, child in ipairs(handle) do Modifier_Remove(child) end;return end
     local fx=handle.target.fx
     assert(fx[handle.prop]==handle)
@@ -240,6 +249,7 @@ assert(not site.fx.damage_weapon_modifierhardpoint_10 and site.fx.sight_radius_m
 site.bell=false
 site.selected=false
 local salt=add("aveiro",25)
+salt.landmark_active=false
 local guardUnit=add("ordenanca_2",12)
 local archer=add("archer_3",12)
 local crossbow=add("crossbowman_3",12)
@@ -258,6 +268,8 @@ p.age=2
 upgrades.aljubarrota_marksmen,upgrades.feitoria_trade_routes=true,true
 tick(3)
 assert(not ui and not site.fx.sight_radius_modifier and spawned==1 and not upgrades.cap_reached)
+assert(housingHandle)
+salt.landmark_active=true
 assert(salt.queue[1]=="pt:pt_reward_aveiro_ordenanca_2" and p.econ.books[salt.id].reserved==0)
 salt.queue={}
 assert(p.econ.books[salt.id].rate==40 and trader.fx.speed_maximum_modifier.amount==1.10)
@@ -270,7 +282,7 @@ salt.selected=true
 tick()
 assert(ui.rate=="Aveiro Saltworks   +40 / 150 per min" and ui.gold=="+20")
 salt.selected=false
-assert(guardUnit.fx.damage_weapon_modifierhardpoint_01.amount==4)
+assert(guardUnit.fx.damage_weapon_modifierhardpoint_01.amount==2)
 assert(guardUnit["pt:pt_status_guard"] and mill["pt:pt_status_health"])
 assert(archer["pt:pt_status_marks"] and crossbow["pt:pt_status_marks"])
 assert(not farFarm["pt:pt_status_health"] and not trader["pt:pt_status_trade"])
@@ -324,6 +336,7 @@ tick()
 assert(edge["pt:pt_status_health"])
 salt.progress=0
 tick()
+assert(not housingHandle)
 assert(not edge["pt:pt_status_health"] and not next(edge.fx))
 assert(mill["pt:pt_status_health"])
 salt.progress=1
@@ -656,6 +669,23 @@ local converted=add("ordenanca_2",12)
 PT_Refresh(p)
 tick()
 assert(converted["pt:pt_status_guard"])
+-- One stationary guard, two overlapping sources and all four Ages.
+local overlap=add("feitoria",24)
+for age,tech in ipairs({"dark_age","feudal_age","castle_age","imperial_age"}) do
+    upgrades[tech]=true
+    PT_Refresh(p)
+    tick()
+    assert(p.age==age and converted.fx.damage_weapon_modifierhardpoint_01.amount==age)
+    converted.name="pt_ordenanca_"..age
+    PT_Refresh(p)
+    tick(2)
+    assert(converted.fx.damage_weapon_modifierhardpoint_01.amount==age)
+    assert(converted.fx.armor_scalar_for_melee_damage.amount==1)
+    assert(converted.fx.armor_scalar_for_ranged_damage.amount==1)
+    assert(converted["pt:pt_status_guard"])
+end
+table.remove(p.entities)
+entities[overlap.id]=nil
 local incoming={player={},econ={auras={[converted.id]={kind="guard"}}}}
 PT_Match.players[2]=incoming
 function Entity_GetPlayerOwner(e) return e==converted and incoming.player or owner end
@@ -671,4 +701,5 @@ source.progress=0
 tick()
 assert(not next(source.fx) and not source["pt:pt_status_bell_of_the_feitoria"])
 PT_EconCleanup(p)
+assert(not housingHandle)
 print("Portuguese economy simulation passed")

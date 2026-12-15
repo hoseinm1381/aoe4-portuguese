@@ -33,7 +33,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 147,,,,,,Upgrade all Organ Gun units to Elite Organ Gun.
 148,,,,,,Elite Organ Gun
 149,,,,,,Passive Ability
-150,,,,,,"Buildings marked with the Influence icon gain +40% maximum Health within 2 tiles.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from Feitorias and Aveiro Saltworks do not stack."
+150,,,,,,"Buildings marked with the Influence icon gain +40% maximum Health within 2 tiles.\r\nWithin 6 tiles, Ordenança gain +1/+2/+3/+4 damage by Age and +1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from Feitorias and Aveiro Saltworks do not stack."
 151,,,,,,Feitoria Influence
 152,,,,,,Active Ability
 153,,,,,,"For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor."
@@ -43,70 +43,79 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 157,,,,,,Healing Strike
 158,,,,,,"Greatsword attacks deal +3 melee damage. Additional enemies caught in the swing take 30%, 20% or 10% damage at increasing distances. Does not affect torches."
 159,,,,,,Heavy Melee Infantry
-160,,,,,,Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains damage and armor near Feitorias\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen
-161,,,,,,Light Ranged Cavalry
-162,,,,,,Mounted skirmisher armed with javelins.\r\n+ Bonus damage against ranged units\r\n+ High ranged armor\r\n- Short range\r\n- Vulnerable to Spearmen
-163,,,,,,Light Melee Infantry
-164,,,,,,Fast infantry that throw a javelin before closing in with a two-handed club.\r\n+ Opening throw slows the target by 15% for 3 seconds\r\n+ Throw deals bonus damage to cavalry\r\n- Cannot brace against charges\r\n- No armor
-165,,,,,,Heavy Melee Cavalry
-166,,,,,,Armored cavalry that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n+ Vow of the Order doubles healing and increases armor\r\n- Cannot heal itself\r\n- Vulnerable to Spearmen and Crossbowmen
-167,,,,,,Light Ranged Gunpowder Infantry
-168,,,,,,Gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n+ Effective against armored units\r\n- Short range\r\n- No armor
-169,,,,,,Gunpowder Siege Engine
-170,,,,,,Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n+ High melee armor\r\n- Short range\r\n- Long reload
-171,,,,,,Organ Gun
-172,,,,,,Gunpowder Warship
-173,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings\r\n+ Anchored Broadside increases range by 25%\r\n- Moves 30% slower while anchored
-174,,,,,,War Nau
-175,,,,,,Two-Handed Club
-176,,,,,,Javelin
-177,,,,,,"Feitoria limit reached (+1 per Age, +2 with Royal Charters)"
-178,,,,,,Must be at least 8 tiles from your Capital Town Center.
-179,,,,,,Must be at least 8 tiles from your Feitoria.
-180,,,,,,Must be at least 8 tiles from your Aveiro Saltworks.
-181,,,,,,"Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Queuing an Ordenança reduces base income by 12 per minute. Cancel to recover the cost.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks."
-182,,,,,,Economic Building
-184,,,,,,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
-185,,,,,,Guimarães Armory
-186,,,,,,Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.
-187,,,,,,Alcobaça Monastery
-189,,,,,,Palmela Castle
-190,,,,,,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.
-191,,,,,,Portas da Cruz Foundry
-193,,,,,,Sintra Palace
-194,,,,,,Build and defend this Wonder to win when Wonder Victory is enabled.
-195,,,,,,Batalha Monastery
-196,,,,,,Select Frontier Rider as the next Reconquista reward. Accumulated points are kept.
-197,,,,,,Select Monteiro as the next Reconquista reward. Accumulated points are kept.
-198,,,,,,Select Ordenança as the next Reconquista reward. Accumulated points are kept.
-199,,,,,,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.
-200,,,,,,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
-201,,,,,,"Acts as a Feitoria, provides 10 Population and starts at 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 45 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias."
-202,,,,,,"Acts as a Keep. Choose a unit to train for free through Reconquista.\r\nEarn 1 point for every 10 resources worth of enemy units you kill. Once enough points are earned, the chosen unit trains in 3 seconds when queue space and Population allow."
-203,,,,,,Acts as a University. Each technology you research increases income and maximum income at Feitorias and Aveiro Saltworks by 1%.\r\nIncludes earlier research. Excludes Age advancements and emplacements.
-204,,,,,,Wonder
-205,,,,,,Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.
-206,,,,,,Atlantic Mariners
-207,,,,,,Active Effect
-208,,,,,,Vow of the Order (Active)
-209,,,,,,Anchored Broadside (Active)
-210,,,,,,Bell of the Feitoria (Active)
-211,,,,,,"+4 damage, +1 melee armor and +1 ranged armor. Within range of a Feitoria or Aveiro Saltworks."
-212,,,,,,Feitoria Guard (Active)
-213,,,,,,+2 ranged armor and +15% attack speed. Within range of a Feitoria or Aveiro Saltworks.
-214,,,,,,Aljubarrota Marksmen (Active)
-215,,,,,,+40% maximum Health. Within range of a Feitoria or Aveiro Saltworks.
-216,,,,,,Feitoria Influence (Active)
-217,,,,,,"Starts at 20 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income."
-218,,,,,,Feitoria Income
-219,,,,,,"Starts at 40 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income."
-220,,,,,,Scouts and Fishing Boats gain 3 tiles of sight.
-221,,,,,,Age of Discovery
-222,,,,,,"Within 6 tiles of a Feitoria or Aveiro Saltworks, gains 4 damage and 1 melee and ranged armor. This bonus does not stack. Advances automatically each Age."
-223,,,,,,Feitoria Guard
-224,,,,,,Opens combat with a javelin that deals bonus damage against cavalry and slows the target by 15% for 3 seconds. Further hits refresh the duration. The slow does not stack.
-225,,,,,,Opening Javelin
-226,,,,,,Gains +40% maximum Health within 2 tiles of a Feitoria or Aveiro Saltworks.
+160,,,,,,Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains +1 damage and +1 melee and ranged armor near a Feitoria or Aveiro Saltworks\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen
+161,,,,,,Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains +2 damage and +1 melee and ranged armor near a Feitoria or Aveiro Saltworks\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen
+162,,,,,,Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains +3 damage and +1 melee and ranged armor near a Feitoria or Aveiro Saltworks\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen
+163,,,,,,Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains +4 damage and +1 melee and ranged armor near a Feitoria or Aveiro Saltworks\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen
+164,,,,,,Light Ranged Cavalry
+165,,,,,,Mounted skirmisher armed with javelins.\r\n+ Bonus damage against ranged units\r\n+ High ranged armor\r\n- Short range\r\n- Vulnerable to Spearmen
+166,,,,,,Light Melee Infantry
+167,,,,,,Fast infantry that throw a javelin before closing in with a two-handed club.\r\n+ Opening throw slows the target by 15% for 3 seconds\r\n+ Throw deals bonus damage to cavalry\r\n- Cannot brace against charges\r\n- No armor
+168,,,,,,Heavy Melee Cavalry
+169,,,,,,Armored cavalry that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n+ Vow of the Order doubles healing and increases armor\r\n- Cannot heal itself\r\n- Vulnerable to Spearmen and Crossbowmen
+170,,,,,,Light Ranged Gunpowder Infantry
+171,,,,,,Gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n+ Effective against armored units\r\n- Short range\r\n- No armor
+172,,,,,,Gunpowder Siege Engine
+173,,,,,,Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n+ High melee armor\r\n- Short range\r\n- Long reload
+174,,,,,,Organ Gun
+175,,,,,,Gunpowder Warship
+176,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings\r\n+ Anchored Broadside increases range by 25%\r\n- Moves 30% slower while anchored
+177,,,,,,War Nau
+178,,,,,,Two-Handed Club
+179,,,,,,Javelin
+180,,,,,,"Feitoria limit reached (+1 per Age, +2 with Royal Charters)"
+181,,,,,,Must be at least 8 tiles from your Capital Town Center.
+182,,,,,,Must be at least 8 tiles from your Feitoria.
+184,,,,,,Must be at least 8 tiles from your Aveiro Saltworks.
+185,,,,,,"Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Queuing an Ordenança reduces base income by 12 per minute. Cancel to recover the cost.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks."
+186,,,,,,Economic Building
+187,,,,,,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
+189,,,,,,Guimarães Armory
+190,,,,,,Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.
+191,,,,,,Alcobaça Monastery
+193,,,,,,Palmela Castle
+194,,,,,,Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.
+195,,,,,,Portas da Cruz Foundry
+196,,,,,,Sintra Palace
+197,,,,,,Build and defend this Wonder to win when Wonder Victory is enabled.
+198,,,,,,Batalha Monastery
+199,,,,,,Select Frontier Rider as the next Reconquista reward. Accumulated points are kept.
+200,,,,,,Select Monteiro as the next Reconquista reward. Accumulated points are kept.
+201,,,,,,Select Ordenança as the next Reconquista reward. Accumulated points are kept.
+202,,,,,,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.
+203,,,,,,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
+204,,,,,,"Acts as a Feitoria, provides 10 Population and starts at 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 45 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias."
+205,,,,,,"Acts as a Keep. Choose a unit to train for free through Reconquista.\r\nEarn 1 point for every 10 resources worth of enemy units you kill. Once enough points are earned, the chosen unit trains in 3 seconds when queue space and Population allow."
+206,,,,,,Acts as a University. Each technology you research increases income and maximum income at Feitorias and Aveiro Saltworks by 1%.\r\nIncludes earlier research. Excludes Age advancements and emplacements.
+207,,,,,,Wonder
+208,,,,,,Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.
+209,,,,,,Atlantic Mariners
+210,,,,,,Active Effect
+211,,,,,,Vow of the Order (Active)
+212,,,,,,Anchored Broadside (Active)
+213,,,,,,Bell of the Feitoria (Active)
+214,,,,,,+2 ranged armor and +15% attack speed. Within range of a Feitoria or Aveiro Saltworks.
+215,,,,,,Aljubarrota Marksmen (Active)
+216,,,,,,+40% maximum Health. Within range of a Feitoria or Aveiro Saltworks.
+217,,,,,,Feitoria Influence (Active)
+218,,,,,,"Starts at 20 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income."
+219,,,,,,Feitoria Income
+220,,,,,,"Starts at 40 resources per minute. Every 10 resources deposited add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter Food and a quarter Wood. Permanently gains an arrow at 50, 100 and 150 base income."
+221,,,,,,Scouts and Fishing Boats gain 3 tiles of sight.
+222,,,,,,Age of Discovery
+223,,,,,,Opens combat with a javelin that deals bonus damage against cavalry and slows the target by 15% for 3 seconds. Further hits refresh the duration. The slow does not stack.
+224,,,,,,Opening Javelin
+225,,,,,,"+1 damage, +1 melee armor and +1 ranged armor. Within range of a Feitoria or Aveiro Saltworks."
+226,,,,,,Feitoria Guard (Active)
+227,,,,,,"Within 6 tiles of a Feitoria or Aveiro Saltworks, gains +1 damage, +1 melee armor and +1 ranged armor. This bonus does not stack. Advances automatically each Age."
+228,,,,,,Feitoria Guard
+229,,,,,,"+2 damage, +1 melee armor and +1 ranged armor. Within range of a Feitoria or Aveiro Saltworks."
+230,,,,,,"Within 6 tiles of a Feitoria or Aveiro Saltworks, gains +2 damage, +1 melee armor and +1 ranged armor. This bonus does not stack. Advances automatically each Age."
+231,,,,,,"+3 damage, +1 melee armor and +1 ranged armor. Within range of a Feitoria or Aveiro Saltworks."
+232,,,,,,"Within 6 tiles of a Feitoria or Aveiro Saltworks, gains +3 damage, +1 melee armor and +1 ranged armor. This bonus does not stack. Advances automatically each Age."
+233,,,,,,"+4 damage, +1 melee armor and +1 ranged armor. Within range of a Feitoria or Aveiro Saltworks."
+234,,,,,,"Within 6 tiles of a Feitoria or Aveiro Saltworks, gains +4 damage, +1 melee armor and +1 ranged armor. This bonus does not stack. Advances automatically each Age."
+235,,,,,,Gains +40% maximum Health within 2 tiles of a Feitoria or Aveiro Saltworks.
 9801,,,,,,Reconquista
 9802,,,,,,Frontier Rider
 9803,,,,,,Monteiro

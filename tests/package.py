@@ -123,8 +123,10 @@ for tag in ('building_wonder_age1','ott_landmark_a_01','ott_lan_a_01','ott_const
     assert contains(fort,tag),tag
 assert not contains(fort,'tier1_town_center_control_fre')
 assert not contains(fort,'building_rogue_vassal_settlement_west')
-for i,kind in enumerate(('arrowslits','springald','cannon'),1):
-    assert contains(members[f'attrib/upgrade/portuguese/pt_fort_arrow_{i}.rgd'],'upgrade_outpost_'+kind)
+assert contains(members['attrib/ebps/portuguese/pt_wpn_range_town_center_arrows.rgd'],'pt_fort_arrow')
+assert struct.pack('<f',28) in members['attrib/weapon/portuguese/pt_fort_arrow.rgd']
+for i,kind in enumerate(('naval_arrowslits','outpost_springald','outpost_cannon'),1):
+    assert contains(members[f'attrib/upgrade/portuguese/pt_fort_arrow_{i}.rgd'],'upgrade_'+kind)
 for age in range(1,5):
     aveiro=members['attrib/ebps/portuguese/pt_aveiro.rgd']
     guard=f'pt_reward_aveiro_ordenanca_{age}'
@@ -143,7 +145,14 @@ for prefix in ('pt_','pt_reward_'):
         assert contains(members[f'attrib/ebps/portuguese/{prefix}knight_of_christ_{tier}.rgd'],'pt_healing_strike')
         assert not contains(members[f'attrib/sbps/portuguese/{prefix}knight_of_christ_{tier}.rgd'],'pt_healing_strike')
 cards={k for k in members if k.startswith('attrib/abilities/portuguese/pt_info_')}
-assert len(cards)==17
+assert len(cards)==23
+for age in range(1,5):
+    suffix='' if age==1 else f'_{age}'
+    status=members[f'attrib/abilities/portuguese/pt_info_guard{suffix}.rgd']
+    assert contains(status,'pt_status_guard') and contains(status,'pt_aura_guard')
+    for prefix in ('','reward_','reward_aveiro_'):
+        guard=members[f'attrib/sbps/portuguese/pt_{prefix}ordenanca_{age}.rgd']
+        assert all(contains(guard,'pt_info_'+key+suffix) for key in ('guard','ordenanca'))
 for effect in ('guard','marks'):
     icon='pt_aura_'+effect
     block=members['attrib/abilities/portuguese/pt_info_'+effect+'.rgd']
@@ -157,8 +166,10 @@ boat=members['attrib/ebps/portuguese/pt_fishing_boat.rgd']
 assert all(struct.pack('<f',v) in boat for v in (45,7.5))
 assert 'sight_radius_modifier' not in notices and 'speed_maximum_modifier' not in notices
 assert not contains(members['attrib/ebps/portuguese/pt_aveiro.rgd'],'landmark_kings_palace_construction_complete')
-assert '"personnel_cap_player_modifier", MUT_Addition, 10' in notices
-assert 'max_personnel_cap_player_modifier' not in notices
+economy=normalize(members['scar/pt/economy.scar'])
+assert 'Modify_PlayerPopCap(p.player, 10, MUT_Addition)' in economy
+assert 'max_personnel_cap_player_modifier' not in economy+notices
+assert 'personnel_cap_player_modifier' not in notices
 assert 'icons/influence_buff' not in notices and 'icons/ability/pt_' not in notices
 for skill in ('bell_of_the_feitoria','vow_of_the_order','anchored_broadside'):
     assert 'ui/icons/ability/pt_'+skill+'.rrtex' in members
@@ -173,6 +184,8 @@ for locale in ('en','es'):
     assert contains(strings,'Two-Handed Club') and not contains(strings,'Hunting Javelin')
     assert not contains(strings,'Early Gunpowder')
     assert contains(strings,'30%, 20% or 10% damage')
+    for age in range(1,5):
+        assert contains(strings,f'+{age} damage, +1 melee armor and +1 ranged armor.')
 for age in range(1,5):
     for suffix in ('','_charge','_brace'):
         attack=members[f'attrib/weapon/portuguese/pt_ordenanca_{age}{suffix}.rgd']

@@ -2,7 +2,7 @@
 import native
 from native import ET, created, deepcopy, ext, load, ref, sources
 from texts import A, T, BIC, ui
-from units import ROSTER, _ext
+from units import _ext
 
 
 def _card(key, title, description, icon, kind='Passive Ability'):
@@ -66,6 +66,11 @@ def researched_cards():
             _attach('ebps', producer, card)
 
 
+def _tier_card(key, tier):
+    # Reuse the original Age I card IDs. Higher tiers have their own localization.
+    return key if tier == 1 else f'{key}_{tier}'
+
+
 def _status_cards():
     from influence import RECIPIENTS
     from progression import field, requirement
@@ -89,9 +94,13 @@ def _status_cards():
         gate = created[marker] = deepcopy(created[source])
         for tag, value in (('ui_event_cue', 'False'), ('hotkey_binding', ''), ('hotkey_name', '')):
             field(gate, tag, value)
-        card = ('abilities', 'pt_info_' + key)
-        req = created[card].find("group/list[@name='requirements']")
-        req[:] = [requirement(ref(*marker), entity=True)]
+        cards = {}
+        for tier in tiers:
+            label = _tier_card(key, tier) if key == 'guard' else key
+            card = ('abilities', 'pt_info_' + label)
+            req = created[card].find("group/list[@name='requirements']")
+            req[:] = [requirement(ref(*marker), entity=True)]
+            cards[tier] = ref(*card)
         for name in names:
             for tier in tiers:
                 if name == 'crossbowman' and tier == 2:
@@ -102,7 +111,7 @@ def _status_cards():
                     if not any(ext(parent, 'upgrade_ext') is not None
                                for parent in native.lineage('ebps', sources['ebps', 'pt_' + stem])):
                         actor.find("list[@name='extensions']").append(deepcopy(empty))
-                _attach(category, stem, ref(*card))
+                _attach(category, stem, cards[tier])
 
 
 def info_cards():
@@ -114,7 +123,6 @@ def info_cards():
         title, _, description = A[key]
         _card(key, title + ' (Active)', description, 'ability\\pt_' + key, 'Active Effect')
     for key, title, description in (
-        ('guard', 'Feitoria Guard', '+4 damage, +1 melee armor and +1 ranged armor.'),
         ('marks', 'Aljubarrota Marksmen', '+2 ranged armor and +15% attack speed.'),
         ('health', 'Feitoria Influence', '+40% maximum Health.'),
     ):
@@ -132,23 +140,23 @@ def info_cards():
     _attach('sbps', 'scout', _card('scout', 'Age of Discovery',
                                    'Scouts and Fishing Boats gain 3 tiles of sight.',
                                    r'races\common\units\scout'))
-    attacks = {
-        'monteiro': ('Opening Javelin', 'Opens combat with a javelin that deals bonus damage against '
+    monteiro = _card('monteiro', 'Opening Javelin',
+                     'Opens combat with a javelin that deals bonus damage against '
                      'cavalry and slows the target by 15% for 3 seconds. Further hits refresh '
-                     'the duration. The slow does not stack.'),
-        'ordenanca': ('Feitoria Guard', 'Within 6 tiles of a Feitoria or Aveiro Saltworks, gains '
-                      '4 damage and 1 melee and ranged armor. This bonus does not stack. '
-                      'Advances automatically each Age.'),
-    }
-    for unit, (_, _, _, first, tiers) in ROSTER.items():
-        if unit not in attacks:
-            continue
-        cards = [_card(unit, *attacks[unit], f'unit\\pt_{unit}_{first}')]
-        for tier in range(first, first + len(tiers)):
-            stem = f'{unit}_{tier}'
-            _attach('sbps', stem, *cards)
-            for prefix in ('reward_', 'reward_aveiro_'):
-                if ('sbps', 'pt_' + prefix + stem) in created:
-                    _attach('sbps', prefix + stem, *cards)
+                     'the duration. The slow does not stack.', r'unit\pt_monteiro_2')
+    for tier in range(2, 5):
+        for prefix in ('', 'reward_'):
+            _attach('sbps', f'{prefix}monteiro_{tier}', monteiro)
+    for tier in range(1, 5):
+        bonus = f'+{tier} damage, +1 melee armor and +1 ranged armor.'
+        _card(_tier_card('guard', tier), 'Feitoria Guard (Active)',
+              bonus + ' Within range of a Feitoria or Aveiro Saltworks.',
+              r'ability\pt_aura_guard', 'Active Effect')
+        passive = _card(_tier_card('ordenanca', tier), 'Feitoria Guard',
+                        'Within 6 tiles of a Feitoria or Aveiro Saltworks, gains '
+                        + bonus + ' This bonus does not stack. Advances automatically each Age.',
+                        f'unit\\pt_ordenanca_{tier}')
+        for prefix in ('', 'reward_', 'reward_aveiro_'):
+            _attach('sbps', f'{prefix}ordenanca_{tier}', passive)
     researched_cards()
     _status_cards()

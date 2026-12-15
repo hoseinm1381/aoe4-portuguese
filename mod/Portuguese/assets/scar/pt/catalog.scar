@@ -103,6 +103,7 @@ PT_Catalog = {
         "pt_palisade_bastion",
         "pt_palisade_gate",
         "pt_palmela",
+        "pt_projectile_arrow_town_center",
         "pt_projectile_javelin_fire_mounted",
         "pt_projectile_javelin_mounted",
         "pt_ram_3",

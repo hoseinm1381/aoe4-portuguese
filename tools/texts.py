@@ -5,7 +5,7 @@ TEXT={1:'Portuguese',2:'Choose English as a human player to command the Portugue
 for i,s in enumerate(['Reconquista','Frontier Rider','Monteiro','Ordenança','Knight of Christ','Espingardeiro','Choose the reward at Palmela Castle. Earn one point per 10 resources of enemy units killed.','Population limit','Feitoria','Arrows'],9801): TEXT[i]=s
 TEXT.update({9811:'Aveiro Saltworks',9812:'+1',9813:'+2',9814:'Vow of the Order',9815:'Anchored Broadside',9816:'Bell of the Feitoria'})
 U={
-'ordenanca':('Ordenança','Heavy Melee Infantry',r'Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains damage and armor near Feitorias\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen'),
+'ordenanca':('Ordenança','Heavy Melee Infantry',r'Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains +{age} damage and +1 melee and ranged armor near a Feitoria or Aveiro Saltworks\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen'),
 'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry that throw a javelin before closing in with a two-handed club.\r\n+ Opening throw slows the target by 15% for 3 seconds\r\n+ Throw deals bonus damage to cavalry\r\n- Cannot brace against charges\r\n- No armor'),
 'frontier_rider':('Frontier Rider','Light Ranged Cavalry',r'Mounted skirmisher armed with javelins.\r\n+ Bonus damage against ranged units\r\n+ High ranged armor\r\n- Short range\r\n- Vulnerable to Spearmen'),
 'knight_of_christ':('Knight of Christ','Heavy Melee Cavalry',r'Armored cavalry that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n+ Vow of the Order doubles healing and increases armor\r\n- Cannot heal itself\r\n- Vulnerable to Spearmen and Crossbowmen'),
@@ -36,7 +36,7 @@ T={
 'nau_broadsides':('Nau Broadsides','dock',4,150,0,350,'Gunpowder warships attack 15% faster and gain 20% Health.')}
 FISHING_BOATS=('Atlantic Mariners','Passive Ability','Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.')
 A={
-'feitoria_influence':('Feitoria Influence',0,r'Buildings marked with the Influence icon gain +40% maximum Health within 2 tiles.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from Feitorias and Aveiro Saltworks do not stack.'),
+'feitoria_influence':('Feitoria Influence',0,r'Buildings marked with the Influence icon gain +40% maximum Health within 2 tiles.\r\nWithin 6 tiles, Ordenança gain +1/+2/+3/+4 damage by Age and +1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from Feitorias and Aveiro Saltworks do not stack.'),
 'vow_of_the_order':('Vow of the Order',45,'For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor.'),
 'anchored_broadside':('Anchored Broadside',90,'Increases range by 25% and reduces movement speed by 30% for 15 seconds.'),
 'bell_of_the_feitoria':('Bell of the Feitoria',60,'For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%.'),

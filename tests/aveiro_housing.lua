@@ -1,19 +1,35 @@
--- Drive the live landmark effects with two independent Portuguese players.
+-- Exercise the production economy scan and native cap contract for two players.
 function import() end
-dofile("mod/Portuguese/assets/scar/pt/effects.scar")
-
+dofile("mod/Portuguese/assets/scar/pt/economy.scar")
+PT_Catalog = {fortHalfWidth={pt_aveiro=8}}
 local function player(id)
-    return {player=id, index={effects={}, names={}}}
+    return {player=id, age=2, entities={}, econ={books={}, workers={}, events={}, loads={},
+        combined={}, balance=0, auras={}, observations={}, carriers={}, resourceKinds={},
+        cargo={}, researched=0, researching={}, nextSweep=1000}}
 end
 local a, b = player(1), player(2)
 PT_Match = {players={a,b}}
 local entities = {}
-local function add(p, id, name)
+local function add(p,id)
     local e = {id=id, progress=1, active=true, hp=5000, building=false}
-    entities[id], p.index.names[id] = e, name
-    table.insert(p.index.effects, e)
+    entities[id]=e
+    table.insert(p.entities,e)
     return e
 end
+function PT_Name() return "pt_aveiro" end
+function PT_Active() return false end
+function PT_Remaining() return 0 end
+function PT_Upgrade() end
+function PT_QueueReward(p)
+    assert(Player_GetCurrentPopulationCap(p.player, CT_Personnel) == 30)
+    return true
+end
+function Entity_GetHealthPercentage(e) return e.hp/5000 end
+function Entity_GetStateModelFloat() return 0 end
+function Entity_HasProductionQueue() return false end
+function Entity_GetPosition() return {x=0,z=0} end
+function Game_GetLocalPlayer() end
+function Player_AddResource() end
 function Entity_GetID(e) return e.id end
 function Entity_IsValid(id) return entities[id] ~= nil end
 function Entity_FromID(id) return entities[id] end
@@ -25,24 +41,16 @@ function Entity_GetStateModelBool(e, key)
     return e.active
 end
 function PT_Has() return false end
-function PT_CombatInit() end
-function PT_CombatTick() end
-function PT_CombatCleanup() end
-function Rule_AddGlobalEvent() end
-function Rule_RemoveGlobalEvent() end
-function Rule_AddEntityEvent() end
-function Rule_RemoveEntityEvent() end
-
-MAT_Player, MUT_Addition = "player", "addition"
+MUT_Addition, CT_Personnel = "addition", "personnel"
 local handles, active, applied = {}, {0,0}, {0,0}
-function Modifier_Create(kind, property, usage, exclusive, amount, target)
-    assert(kind == MAT_Player and property == "personnel_cap_player_modifier")
-    assert(usage == MUT_Addition and exclusive == false and amount == 10 and target == "")
-    return {amount=amount}
+function Player_GetCurrentPopulationCap(id, kind)
+    assert(kind==CT_Personnel)
+    return 20+active[id]
 end
-function Modifier_ApplyToPlayer(modifier, id, duration)
-    assert(duration == 0 and active[id] == 0, "stacked Aveiro housing")
-    active[id], applied[id] = modifier.amount, applied[id]+1
+function Modify_PlayerPopCap(id,amount,usage)
+    assert(usage==MUT_Addition and amount==10 and active[id]==0)
+    local modifier={amount=amount}
+    active[id], applied[id] = amount, applied[id]+1
     handles[modifier] = id
     return modifier
 end
@@ -54,28 +62,28 @@ end
 local now = 0
 local function tick(first, second)
     now = now+1
-    PT_EffectsTick(a, now)
-    PT_EffectsTick(b, now)
+    PT_EconTick(a, now)
+    PT_EconTick(b, now)
     assert(active[1] == first and active[2] == second, "incorrect housing at tick "..now)
 end
-PT_EffectsInit(a)
-PT_EffectsInit(b)
-add(a, 1, "pt_feitoria")
-local salt = add(a, 2, "pt_aveiro")
-add(b, 3, "pt_aveiro")
+local salt = add(a, 2)
+add(b, 3)
 salt.building = true
 tick(0, 10)
 salt.building, salt.progress = false, 0.99
 tick(0, 10)
-salt.progress = 1
+salt.progress, salt.active = 1, false
 tick(10, 10)
+salt.hp=3000
+tick(10, 10)
+salt.active=true
 for i=1,10 do tick(10, 10) end
 salt.hp = 700
 tick(10, 10)
 salt.hp = 5000
 tick(10, 10)
 assert(applied[1] == 1, "repair re-applied housing")
-salt.active = false
+salt.active, salt.hp = false, 1
 tick(0, 10)
 salt.hp, salt.active = 0, true
 tick(0, 10)
@@ -85,13 +93,13 @@ salt.hp, salt.building, salt.progress = 5000, false, 1
 tick(10, 10)
 tick(10, 10)
 assert(applied[1] == 2, "rebuild should restore housing exactly once")
-entities[2], a.index.names[2], a.index.effects[2] = nil, nil, nil
+entities[2], a.entities = nil, {}
 tick(0, 10)
-add(a, 4, "pt_aveiro")
+add(a, 4)
 tick(10, 10)
-PT_EffectsCleanup(a)
-PT_EffectsCleanup(a)
+PT_EconCleanup(a)
+PT_EconCleanup(a)
 assert(active[1] == 0 and active[2] == 10 and applied[2] == 1)
-PT_EffectsCleanup(b)
+PT_EconCleanup(b)
 assert(active[2] == 0 and next(handles) == nil)
 print("Aveiro housing lifecycle and player isolation passed")
