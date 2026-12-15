@@ -1,5 +1,5 @@
 -- Shared listener for successful combat hits. All changes are synchronized.
--- The owner refreshes p.entities before each combat tick.
+-- The owner refreshes the combat index before each combat tick.
 import("modifiers.scar")
 
 local function valid(e)
@@ -13,15 +13,43 @@ local function mobile(e)
 end
 
 -- Only the local viewer sees kickers. HP and target eligibility are synchronized.
-local lastHeal = {}
+local lastHeal, nextPrune = {}, 0
+local indicatorDelay = 0.65
 function PT_HealIndicator(unit, amount)
     local viewer = Game_GetLocalPlayer()
     if not viewer or (viewer ~= Entity_GetPlayerOwner(unit) and not Player_CanSeeEntity(viewer, unit)) then return end
     local id, now = Entity_GetID(unit), World_GetGameTime()
-    if lastHeal[id] and now >= lastHeal[id] and now - lastHeal[id] < 0.65 then return end
+    if lastHeal[id] and now >= lastHeal[id] and now - lastHeal[id] < indicatorDelay then return end
     lastHeal[id] = now
     UI_CreateEntityKickerMessage(unit, "$" .. PT_GUID .. (amount > 1 and "9813" or "9812"),
         "icons/races/common/abilities/heal", "", 1, 0, 8)
+end
+
+-- One scratch group per Portuguese player, separate from the buff records.
+-- Saved groups may survive restore even if the Lua handle did not.
+local function bindHealGroup(p)
+    if not World_GetEntitiesNearPoint or OT_Player == nil or not EGroup_Create or not EGroup_Destroy then return end
+    local name = "eg_pt_heal_" .. p.id
+    if not (EGroup_Exists and EGroup_FromName) and p.healGroup then return end
+    if EGroup_Exists and EGroup_FromName and EGroup_Exists(name) then
+        p.healGroup = EGroup_FromName(name)
+    else
+        p.healGroup = EGroup_Create(name)
+    end
+    if p.healGroup == 0 then p.healGroup = nil end
+end
+
+local function healTarget(unit, pos, amount)
+    local target = Entity_GetPosition(unit)
+    local dx, dz = target.x - pos.x, target.z - pos.z
+    if dx * dx + dz * dz > 64 then return false end
+    local hp, cap = Entity_GetHealth(unit), Entity_GetHealthMax(unit)
+    if hp <= 0 or hp >= cap then return false end
+    Entity_SetHealth(unit, math.min(cap, hp + amount) / cap)
+    local gained = Entity_GetHealth(unit) - hp
+    if gained <= 0 then return false end
+    PT_HealIndicator(unit, math.min(amount, math.ceil(gained - 0.001)))
+    return true
 end
 
 local function heal(p, knight)
@@ -30,24 +58,23 @@ local function heal(p, knight)
     local healed = 0
     for _, info in ipairs(PLAYERS) do
         if info.id == p.player or Player_ObserveRelationship(p.player, info.id) == R_ALLY then
-            local group = Player_GetAllEntities(info.id)
+            local group = p.healGroup
+            if group and World_GetEntitiesNearPoint and OT_Player ~= nil then
+                -- The engine clears the group. Include the rim even with a strict
+                -- native radius comparison, then enforce exactly two tiles in XZ.
+                World_GetEntitiesNearPoint(info.id, group, pos, 8.1, OT_Player)
+            else
+                group = Player_GetAllEntities(info.id)
+            end
             for i = 1, EGroup_Count(group) do
                 local unit = EGroup_GetEntityAt(group, i)
                 if valid(unit) and Entity_GetID(unit) ~= source and mobile(unit)
+                    and Entity_GetPlayerOwner(unit) == info.id
                     and (Entity_IsOfType(unit, "military") or Entity_IsOfType(unit, "worker")
                         or Entity_IsOfType(unit, "siege") or Entity_IsOfType(unit, "knight"))
-                    and not Entity_IsOfType(unit, "ship") and not Entity_IsOfType(unit, "naval_unit") then
-                    local target = Entity_GetPosition(unit)
-                    local dx, dz = target.x - pos.x, target.z - pos.z
-                    local hp, cap = Entity_GetHealth(unit), Entity_GetHealthMax(unit)
-                    if dx * dx + dz * dz <= 64 and hp > 0 and hp < cap then
-                        Entity_SetHealth(unit, math.min(cap, hp + amount) / cap)
-                        local gained = Entity_GetHealth(unit) - hp
-                        if gained > 0 then
-                            healed = healed + 1
-                            PT_HealIndicator(unit, math.min(amount, math.ceil(gained - 0.001)))
-                        end
-                    end
+                    and not Entity_IsOfType(unit, "ship") and not Entity_IsOfType(unit, "naval_unit")
+                    and healTarget(unit, pos, amount) then
+                    healed = healed + 1
                 end
             end
         end
@@ -171,7 +198,10 @@ function PT_CombatActivated(e, skill)
 end
 
 function PT_CombatRestore()
-    lastHeal = {}
+    lastHeal, nextPrune = {}, 0
+    for _, p in ipairs(PT_Match.players) do
+        if p.combat then bindHealGroup(p) end
+    end
     PT_Match.combatSlows = PT_Match.combatSlows or {}
     if not Rule_Exists(PT_CombatDamage) then
         Rule_AddGlobalEvent(PT_CombatDamage, GE_DamageReceived)
@@ -180,20 +210,29 @@ end
 
 function PT_CombatInit(p)
     p.combat = p.combat or {vow = {}, anchor = {}, broadsides = {}}
+    if not p.healGroup then bindHealGroup(p) end
     if not PT_Match.combatSlows then
         PT_Match.combatSlows = {}
-        lastHeal = {}
+        lastHeal, nextPrune = {}, 0
         Rule_AddGlobalEvent(PT_CombatDamage, GE_DamageReceived)
     end
 end
 
 function PT_CombatTick(p, now)
+    -- Local UI timestamps only. Sweep once per second across all players.
+    if now >= nextPrune then
+        for id, at in pairs(lastHeal) do
+            if now - at >= indicatorDelay or now < at then lastHeal[id] = nil end
+        end
+        nextPrune = now + 1
+    end
     local broadsides = PT_Has(p, "nau_broadsides")
+    local index = p.index
     local seen = {}
-    for _, e in ipairs(p.entities) do
+    for _, e in ipairs(index and index.combat or p.entities) do
         if valid(e) and Entity_IsAlive(e) and not World_OwnsEntity(e)
             and Entity_GetPlayerOwner(e) == p.player then
-            local name = PT_Name(e)
+            local name = index and index.names and index.names[Entity_GetID(e)] or PT_Name(e)
             if name == "pt_knight_of_christ_3" or name == "pt_knight_of_christ_4" then
                 seen[Entity_GetID(e)] = "knight"
                 refreshBuff(p, e, "vow", PT_Active(e, "vow_of_the_order"))
@@ -240,6 +279,10 @@ function PT_ExpireTimedEffects(now)
 end
 
 function PT_CombatCleanup(p)
+    if p.healGroup then
+        EGroup_Destroy(p.healGroup)
+        p.healGroup = nil
+    end
     if not p.combat then return end
     for _, records in pairs(p.combat) do
         for _, record in pairs(records) do clear(record) end
@@ -256,5 +299,5 @@ function PT_CombatCleanup(p)
     end
     Rule_RemoveGlobalEvent(PT_CombatDamage)
     PT_Match.combatSlows = nil
-    lastHeal = {}
+    lastHeal, nextPrune = {}, 0
 end

@@ -1,8 +1,16 @@
 # Portuguese for Age of Empires IV
 
-**0.9.5 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.6 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.6 changes
+
+- Bell applies its gameplay effects immediately. Its status card and static world label appear on the next 125 ms update. The selected building keeps the same UI panel throughout the 10-second countdown. This addresses the suspected crash path. Confirm in a fresh match.
+- Healing Strike queries nearby units per friendly player and rechecks the exact two-tile radius. It excludes only the attacking Knight among eligible Knights. The original scan remains available if the native group query is unavailable.
+- A sorted snapshot shared across systems reads each live entity blueprint once per second. Events still check live identities. Direct delivery targets resolve by ID. Ambiguous unloads check the list of drop-off buildings.
+- Workers check the last carried resource first, retain the hint while empty and switch on a new positive reading. The 125 ms sampling interval is unchanged.
+- Civilian Influence reuses distance results until a source or recipient changes. Moving units still have their position checked each second. A 30-second sweep retires invalid worker and research records while preserving site totals and credit.
 
 ## 0.9.5 changes
 
@@ -112,7 +120,7 @@ python -B tests/package.py
 
 The Python generators read the locally installed ReferenceAttributes archive and regenerate editable XML under the mod's attrib/instances directory. Change the generators for persistent tuning edits. Keep existing keys in tools/ids.json stable across updates. The build writes a single playable archive under `output/editor-build/extension/Portuguese/Portuguese.sga`. No Garrison installation is needed.
 
-For the deterministic economy tests run `lua tests/economy.lua` and `lua tests/palmela_ui.lua` from this directory. The archive audit compares every packaged SCAR file to its source and checks compiled paths. It cannot establish what happens in a live match.
+From the repository root, run `lua tests/index.lua`, `lua tests/deliveries.lua`, `lua tests/economy.lua`, `lua tests/combat.lua`, `lua tests/palmela_ui.lua` and `lua tests/montante.lua`. The archive audit compares every packaged SCAR file to its source and checks compiled paths. It cannot establish what happens in a live match.
 
 ## Playtest coverage
 

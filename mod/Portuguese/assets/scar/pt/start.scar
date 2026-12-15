@@ -23,11 +23,14 @@ local function stem(bp)
     return string.match(BP_GetName(bp), "[^:]+$")
 end
 
--- Keep production, population limits and Bell tied to one building identity.
-function PT_Name(entity)
-    local name = stem(Entity_GetBlueprint(entity))
+local function unitName(name)
     -- Command cost wrappers must never mask the unit during its first simulation tick.
     return (string.gsub(name, "^pt_reward_", "pt_"))
+end
+
+-- Events can arrive between snapshots, including before a reward is normalized.
+function PT_Name(entity)
+    return unitName(stem(Entity_GetBlueprint(entity)))
 end
 
 function PT_Upgrade(p, name)
@@ -46,8 +49,34 @@ local function age(player)
     return 1
 end
 
-local function alive(e)
-    return e ~= nil and e ~= 0 and Entity_IsValid(Entity_GetID(e)) and Entity_IsAlive(e)
+local combat = {
+    pt_knight_of_christ_3=true, pt_knight_of_christ_4=true,
+    pt_war_nau_3=true, pt_naval_combat_warship_4=true
+}
+
+local function classify(index, id, e, name)
+    index.names[id] = name
+    local fort = name == "pt_feitoria" or name == "pt_aveiro"
+    if fort then index.fortsByID[id] = e end
+    if fort or Entity_IsOfType(e, "resource_drop_off") then
+        index.dropoffs[#index.dropoffs + 1] = e
+    end
+    if fort or name == "pt_alcobaca" or name == "pt_monastery" or name == "pt_sintra" then
+        index.sites[#index.sites + 1] = e
+    end
+    if fort or name == "pt_palmela" or name == "pt_guimaraes" or name == "pt_foundry" then
+        index.effects[#index.effects + 1] = e
+    end
+    if name == "pt_palmela" and not index.palmela then index.palmela = e end
+    if combat[name] then index.combat[#index.combat + 1] = e end
+    if name == "pt_villager" or name == "pt_fishing_boat" then
+        index.workers[#index.workers + 1] = e
+    end
+    if name == "pt_trader" or name == "pt_trade_ship" or string.match(name, "^pt_ordenanca_")
+        or string.match(name, "^pt_archer_") or string.match(name, "^pt_crossbowman_") then
+        index.auraUnits[#index.auraUnits + 1] = e
+    end
+    if PT_IsCivilian and PT_IsCivilian(name) then index.civilian[#index.civilian + 1] = e end
 end
 
 -- Player_GetAllEntities returns an engine-owned observer.
@@ -55,19 +84,33 @@ end
 function PT_Refresh(p)
     p.age = age(p.player)
     local owned = Player_GetAllEntities(p.player)
-    local entities = {}
+    local ids, byID = {}, {}
     for i = 1, EGroup_Count(owned) do
         local e = EGroup_GetEntityAt(owned, i)
-        if alive(e) then entities[#entities + 1] = e end
-    end
-    table.sort(entities, function(a, b) return Entity_GetID(a) < Entity_GetID(b) end)
-    p.entities = entities
-    if p.palmela and (p.palmela.castle or (p.econ and p.econ.freeGuard)) then
-        for _, e in ipairs(entities) do
-            local reward = string.match(stem(Entity_GetBlueprint(e)), "^pt_reward_(.+)_[1-4]$")
-            if reward then PT_NormalizeReward(p, e, reward) end
+        if e and e ~= 0 then
+            local id = Entity_GetID(e)
+            if Entity_IsValid(id) and Entity_IsAlive(e) then
+                ids[#ids + 1], byID[id] = id, e
+            end
         end
     end
+    table.sort(ids)
+    local entities, index = {}, {
+        names = {}, combat = {}, dropoffs = {}, fortsByID = {}, workers = {},
+        sites = {}, auraUnits = {}, civilian = {}, effects = {}
+    }
+    local normalize = p.palmela and (p.palmela.castle or (p.econ and p.econ.freeGuard))
+    for i, id in ipairs(ids) do
+        local e = byID[id]
+        entities[i] = e
+        local name = stem(Entity_GetBlueprint(e))
+        if string.sub(name, 1, 10) == "pt_reward_" then
+            local reward = normalize and string.match(name, "^pt_reward_(.+)_[1-4]$")
+            name = (reward and PT_NormalizeReward(p, e, reward)) or unitName(name)
+        end
+        classify(index, id, e, name)
+    end
+    p.entities, p.index = entities, index
 end
 
 local replacements = {unit_villager_1_eng = "pt_villager", unit_scout_1_eng = "pt_scout"}
@@ -76,7 +119,7 @@ local function planStart(p)
     local plan = {}
     PT_Refresh(p)
     for _, e in ipairs(p.entities) do
-        if PT_Name(e) == "building_town_center_capital_eng" then
+        if p.index.names[Entity_GetID(e)] == "building_town_center_capital_eng" then
             if #plan > 0 or Entity_IsUnderConstruction(e) or Entity_GetFilledHoldSquadSlots(e) ~= 0 then
                 return nil, "ambiguous or occupied capital"
             end
@@ -87,7 +130,7 @@ local function planStart(p)
 
     local villagers, scouts = 0, 0
     for _, e in ipairs(p.entities) do
-        local source = PT_Name(e)
+        local source = p.index.names[Entity_GetID(e)]
         local name = replacements[source]
         if name then
             local squad = Entity_GetSquad(e)

@@ -152,7 +152,7 @@ end
 local bellHints, refreshBell = {}, nil
 local function removeHint(id)
     if bellHints[id] then
-        HintPoint_Remove(bellHints[id].handle)
+        HintPoint_Remove(bellHints[id])
         bellHints[id] = nil
     end
 end
@@ -160,7 +160,10 @@ end
 local function clearBook(id, book, refreshing)
     -- The economy tick can expire the effect before the fast rule sees it.
     -- Once the handles are gone that rule no longer visits this building.
-    if not refreshing then removeHint(id) end
+    if not refreshing then
+        removeHint(id)
+        book.bellCard = nil
+    end
     if book.bell and Entity_IsValid(id) then
         Modifier_Remove(book.bell)
         if not refreshing then PT_StatusCard(Entity_FromID(id), "bell_of_the_feitoria", false) end
@@ -171,7 +174,13 @@ end
 function PT_ExpireBells(p, now)
     for id, book in pairs(p.econ.books) do
         if book.bell then
-            if now >= book.bellUntil or not Entity_IsValid(id) then clearBook(id, book) end
+            if now >= book.bellUntil or not Entity_IsValid(id) then
+                clearBook(id, book)
+            elseif not book.bellCard then
+                -- Do not mutate the caster's ability list during GE_AbilityExecuted.
+                PT_StatusCard(Entity_FromID(id), "bell_of_the_feitoria", true)
+                book.bellCard = true
+            end
             refreshBell(p.player, id, book)
         end
     end
@@ -212,7 +221,6 @@ local function defenses(e, book)
             handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot)
         end
         book.bell, book.bellGarrison = handles, garrison
-        PT_StatusCard(e, "bell_of_the_feitoria", true)
     elseif book.bell then
         clearBook(Entity_GetID(e), book)
     end
@@ -223,7 +231,8 @@ function PT_BellStarted(e)
     local book = state and state.books[Entity_GetID(e)]
     if book then
         defenses(e, book)
-        refreshBell(Entity_GetPlayerOwner(e), Entity_GetID(e), book)
+        -- Only gameplay modifiers are immediate. Publish the card and the
+        -- local marker together on the next 125 ms rule, outside the cast.
         print("PORTUGUESE_BELL site=" .. Entity_GetID(e) .. " arrows=" .. book.tier .. " garrison=" .. book.bellGarrison)
     end
 end
@@ -265,14 +274,11 @@ end
 -- made to the capital or a mining camp cannot later be credited to a site.
 local function workers(p)
     local state, current = p.econ, {}
-    state.gatherers = {}
-    state.carrier = nil
-    for _, e in ipairs(p.entities) do
-        local name = PT_Name(e)
-        if name == "pt_monk_3" and not state.carrier and Entity_GetStateModelBool(e, "is_carrying_entity") then
-            state.carrier = e
-        elseif name == "pt_villager" or name == "pt_fishing_boat" then
-            state.gatherers[#state.gatherers + 1] = e
+    state.gatherers = p.index and p.index.workers or {}
+    for _, e in ipairs(p.index and p.index.workers or p.entities) do
+        local name = not p.index and PT_Name(e)
+        if p.index or name == "pt_villager" or name == "pt_fishing_boat" then
+            if not p.index then state.gatherers[#state.gatherers + 1] = e end
             local id = Entity_GetID(e)
             local total = Entity_GetStateModelFloat(e, "total_resources_deposited")
             local delta = total - (state.carriers[id] or 0)
@@ -318,26 +324,22 @@ function PT_EconDroppedOff(context)
     end
 end
 
--- Compare the native target gates on a carrying Monk without issuing an order.
--- Only report changes, including the first time a building becomes operational.
-local function inspectRelics(p, e, name, count)
-    local state, id = p.econ, Entity_GetID(e)
-    local active = name ~= "pt_alcobaca" or Entity_GetStateModelBool(e, "landmark_active")
-    local capacity = Entity_GetStateModelFloat(e, "Relic_Capacity")
-    local status = "type=" .. name .. " monastery=" .. tostring(Entity_IsOfType(e, "monastery"))
-        .. " active=" .. tostring(active) .. " held=" .. count .. " capacity=" .. capacity
-    if state.carrier and type(Squad_CanCastAbilityOnEntity) == "function" then
-        local squad = Entity_GetSquad(state.carrier)
-        if squad and squad ~= 0 then
-            local bp = BP_GetAbilityBlueprint("monk_statetree_deposit_relic")
-            if bp and bp ~= 0 then
-                status = status .. " canDeposit=" .. tostring(Squad_CanCastAbilityOnEntity(squad, bp, e))
-            end
-        end
+-- Only prune retired IDs. A worker can leave the roster temporarily.
+-- The corresponding amounts already belong to the site's cumulative
+-- totals and must never be subtracted or credited a second time.
+local function sweep(state, now)
+    if state.nextSweep and now < state.nextSweep then return end
+    state.nextSweep = now + 30
+    for id in pairs(state.researching) do
+        if not Entity_IsValid(id) then state.researching[id] = nil end
     end
-    if state.relicStatus[id] ~= status then
-        state.relicStatus[id] = status
-        print("PORTUGUESE_RELIC id=" .. id .. " " .. status)
+    for id in pairs(state.resourceKinds or {}) do
+        if not state.carriers[id] and not Entity_IsValid(id) then state.resourceKinds[id] = nil end
+    end
+    for _, group in pairs(state.observations) do
+        for id in pairs(group) do
+            if not state.carriers[id] and not Entity_IsValid(id) then group[id] = nil end
+        end
     end
 end
 
@@ -347,8 +349,9 @@ local function scan(p)
     local built, relics = 0, 0
     state.producers = {}
     workers(p)
-    for _, e in ipairs(p.entities) do
-        local name, id = PT_Name(e), Entity_GetID(e)
+    for _, e in ipairs(p.index and p.index.sites or p.entities) do
+        local id = Entity_GetID(e)
+        local name = p.index and p.index.names[id] or PT_Name(e)
         if name == "pt_feitoria" or name == "pt_aveiro" then
             local aveiro = name == "pt_aveiro"
             if not aveiro then built = built + 1 end -- reserve foundations too
@@ -364,15 +367,13 @@ local function scan(p)
                 if aveiro and not state.freeGuard then state.freeGuard = PT_QueueReward(p, e, "ordenanca") end
                 state.producers[#state.producers+1] = id
                 deposit(book, total, state.workers[id], state.events[id], state.loads[id], state.combined[id])
-                sites[#sites+1] = {e = e, book = book, pos = Entity_GetPosition(e),
+                sites[#sites+1] = {id = id, e = e, book = book, pos = Entity_GetPosition(e),
                                   halfWidth = PT_Catalog.fortHalfWidth[name]}
             else
                 book.total = total
             end
-        elseif (name == "pt_alcobaca" or name == "pt_monastery") and operational(e) then
-            local count = Entity_GetStateModelFloat(e, "Relic_Count")
-            inspectRelics(p, e, name, count)
-            if name == "pt_alcobaca" then relics = relics + count end
+        elseif name == "pt_alcobaca" and operational(e) then
+            relics = relics + Entity_GetStateModelFloat(e, "Relic_Count")
         elseif name == "pt_sintra" and operational(e) then
             state.sintra = true
             palace = e
@@ -441,6 +442,10 @@ local civilian = {
     pt_dock=true, pt_alcobaca=true, pt_sintra=true, pt_batalha=true
 }
 
+function PT_IsCivilian(name)
+    return civilian[name] == true
+end
+
 local function clearAura(id, fx)
     if Entity_IsValid(id) then
         Modifier_Remove(fx.handles)
@@ -448,24 +453,56 @@ local function clearAura(id, fx)
     end
 end
 
+-- Site order is stable (sorted entity IDs). Remember both positive and
+-- negative tests. A repaired landmark may re-enter with its original ID.
+local function updateFootprints(state, sites)
+    local previous = state.footprints
+    local changed = not previous or #previous ~= #sites
+    if not changed then
+        for i, site in ipairs(sites) do
+            local f = previous[i]
+            if f.id ~= site.id or f.x ~= site.pos.x or f.z ~= site.pos.z or f.width ~= site.halfWidth then
+                changed = true
+                break
+            end
+        end
+    end
+    if changed then
+        state.influence, state.footprints = {}, {}
+        for i, site in ipairs(sites) do
+            state.footprints[i] = {id=site.id, x=site.pos.x, z=site.pos.z, width=site.halfWidth}
+        end
+    end
+end
+
 local function auras(p, sites)
     local marks = #sites > 0 and PT_Has(p, "aljubarrota_marksmen")
-    local trade = PT_Has(p, "feitoria_trade_routes") and #sites or 0
-    local old, current = p.econ.auras, {}
-    for _, e in ipairs(p.entities) do
-        local id, name = Entity_GetID(e), PT_Name(e)
+    local trade = #sites > 0 and PT_Has(p, "feitoria_trade_routes") and #sites or 0
+    local state, index = p.econ, p.index
+    local old, current = state.auras, {}
+    updateFootprints(state, sites)
+
+    local function visit(e, building)
+        local id = Entity_GetID(e)
+        local name = index and index.names[id] or PT_Name(e)
         local kind
-        if trade > 0 and (name == "pt_trader" or name == "pt_trade_ship") then
+        if building then
+            if operational(e) then
+                local cached = state.influence[id]
+                if not cached or cached.name ~= name then
+                    cached = {name=name, inside=nearby(sites, e, 2, true)}
+                    state.influence[id] = cached
+                end
+                cached.seen = state.last
+                if cached.inside then kind = "health" end
+            end
+        elseif trade > 0 and (name == "pt_trader" or name == "pt_trade_ship") then
             kind = "trade"
-        elseif #sites > 0 and string.match(name, "^pt_ordenanca_") then
+        elseif string.match(name, "^pt_ordenanca_") then
             if nearby(sites, e, 6, false) then kind = "guard" end
         elseif marks and (string.match(name, "^pt_archer_") or string.match(name, "^pt_crossbowman_")) then
             if nearby(sites, e, 6, false) then kind = "marks" end
-        elseif #sites > 0 and civilian[name] and operational(e)
-            and nearby(sites, e, 2, true) then
-            kind = "health"
         end
-        -- A single record per recipient prevents stacking across overlaps.
         local fx = old[id]
         local scale = kind == "trade" and trade or 0
         if fx and (kind ~= fx.kind or fx.name ~= name or fx.scale ~= scale) then
@@ -478,10 +515,19 @@ local function auras(p, sites)
         end
         old[id] = nil
     end
-    for id, fx in pairs(old) do
-        clearAura(id, fx)
+    if #sites > 0 then
+        if index then
+            for _, e in ipairs(index.civilian) do visit(e, true) end
+            for _, e in ipairs(index.auraUnits) do visit(e, false) end
+        else
+            for _, e in ipairs(p.entities) do visit(e, PT_IsCivilian(PT_Name(e))) end
+        end
     end
-    p.econ.auras = current
+    for id, cached in pairs(state.influence) do
+        if cached.seen ~= state.last then state.influence[id] = nil end
+    end
+    for id, fx in pairs(old) do clearAura(id, fx) end
+    state.auras = current
 end
 
 local hudName, hud, hudOwner, hudSite = "PortugueseFeitoriaHUD", nil, nil, nil
@@ -509,20 +555,11 @@ local panel = frame .. [[
         </StackPanel>
         <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding [defenses]}"/>
 ]]
-local bellRow = [[
-        <Border Background="#BD432F14" BorderBrush="#E7B757" BorderThickness="1" Padding="7,4" Margin="0,5,0,1">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <Path Fill="#FFDA7C" VerticalAlignment="Center" Data="M 0,15 L 3,11 3,8 Q 3,3 8,2 L 8,0 11,0 11,2 Q 16,3 16,8 L 16,11 19,15 Z M 7,16 Q 9,22 12,16 Z"/>
-                    <TextBlock Foreground="#FFE098" FontSize="17" Margin="7,0,0,0" Text="{Binding [bell]}"/>
-                </StackPanel>
-                <Border Background="#2A1D10" Width="220" Height="4" Margin="0,4,0,0">
-                    <Border Background="#FFD470" HorizontalAlignment="Left" Width="{Binding [bellWidth]}"/>
-                </Border>
-            </StackPanel>
-        </Border>
-]]
 local panelEnd = [[
+        <StackPanel Visibility="{Binding [showBell], Converter={StaticResource BoolToVis}}">
+            <TextBlock Foreground="#FFE098" FontSize="16" Margin="0,4,0,2" Text="{Binding [bell]}"/>
+            <Border Background="#FFD470" Height="4" HorizontalAlignment="Left" Width="{Binding [bellWidth]}"/>
+        </StackPanel>
     </StackPanel>
 </Border>]]
 
@@ -555,7 +592,7 @@ local function show(p, sites, palace)
         if Misc_IsEntitySelected(site.e) and (p.player == viewer or Player_CanSeeEntity(viewer, site.e)) then
             local seconds = site.book.bell and math.ceil(PT_Remaining(site.e, "bell_of_the_feitoria")) or 0
             local bell = seconds > 0 and Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9816")) .. "   " .. seconds .. "s" or ""
-            if hud and (hud.research or (hud.bell == "") ~= (bell == "")) then hide() end
+            if hud and hud.research then hide() end
             hudOwner, hudSite = p.player, Entity_GetID(site.e)
             local title = PT_Name(site.e) == "pt_aveiro" and "9811" or "9809"
             local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. title)) .. string.format("   +%.9g / %.9g per min", site.book.rate, site.book.limit)
@@ -563,11 +600,11 @@ local function show(p, sites, palace)
             if not hud or hud.rate ~= rate or hud.defenses ~= info or hud.bell ~= bell then
                 local first = not hud
                 local quarter = string.format("+%.4g", site.book.rate / 4)
-                hud = {rate=rate, defenses=info, bell=bell, seconds=seconds, bellWidth=22*seconds, food=quarter, wood=quarter,
+                hud = {rate=rate, defenses=info, bell=bell, showBell=seconds > 0, seconds=seconds, bellWidth=22*seconds, food=quarter, wood=quarter,
                        gold=string.format("+%.4g", site.book.rate / 2)}
                 if first then
                     UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
-                        {IsHitTestVisible = false, Xaml = panel .. (seconds > 0 and bellRow or "") .. panelEnd,
+                        {IsHitTestVisible = false, Xaml = panel .. panelEnd,
                          DataContext = UI_CreateDataContext(hud)})
                 else
                     UI_SetDataContext(hudName, hud)
@@ -586,19 +623,16 @@ refreshBell = function(player, id, book)
         and Entity_GetPlayerOwner(e) == player and (viewer == player or Player_CanSeeEntity(viewer, e))
     local seconds = visible and book.bell and math.ceil(PT_Remaining(e, "bell_of_the_feitoria")) or 0
     if seconds > 0 then
-        -- Native hint points have no text setter. Replace once per displayed
-        -- second, keeping only one local, fog-aware marker per active site.
-        if not bellHints[id] or bellHints[id].seconds ~= seconds then
-            removeHint(id)
-            local label = "$" .. PT_GUID .. tostring(9820 + seconds)
-            local handle = HintPoint_Add(e, true, label, 5, HPAT_Hint, "icons/xbox/bell", 1, false)
-            if handle then bellHints[id] = {handle=handle, seconds=seconds} end
+        -- One static world label per visible activation. The persistent
+        -- selection panel owns the changing countdown, as on Palmela.
+        if not bellHints[id] then
+            bellHints[id] = HintPoint_Add(e, true, "$" .. PT_GUID .. "9816", 8, HPAT_Hint, nil, 1, false)
         end
     else
         removeHint(id)
     end
     if visible and book.rate and Misc_IsEntitySelected(e) then
-        if hudSite ~= id or hud.seconds ~= seconds then
+        if hudSite ~= id or not hud or hud.seconds ~= seconds then
             show({player=player}, {{e=e, book=book}})
         end
     elseif hudSite == id then hide() end
@@ -612,7 +646,7 @@ end
 function PT_EconInit(p)
     if p.econ then return end
     p.econ = {books = {}, researching = {}, researched = 0, auras = {}, producers = {}, balance = 0,
-        carriers = {}, workers = {}, events = {}, cargo = {}, loads = {}, combined = {}, observations = {}, relicStatus = {}}
+        carriers = {}, workers = {}, events = {}, cargo = {}, loads = {}, combined = {}, observations = {}, resourceKinds = {}}
     if not PT_Match.econEvents then
         -- Listed in Essence_Constants.api, but absent from some match runtimes.
         -- Worker and building totals are polled independently of this event.
@@ -636,6 +670,7 @@ function PT_EconTick(p, now)
     if state.last == now then return end
     state.last = now
     local sites, percent, palace = scan(p)
+    sweep(state, now)
     for _, site in ipairs(sites) do
         local e, book = site.e, site.book
         reconcile(p, e, book, now)

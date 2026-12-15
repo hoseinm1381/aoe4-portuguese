@@ -1,6 +1,6 @@
 -- Run from the project root with Lua 5.1 or later. Cargo is sampled per worker.
 local owner, opponent, time = {}, {}, 0
-local p, entities
+local p, entities, reads
 ST_ENTITY = "entity"
 RT_Food, RT_Wood, RT_Gold, RT_Stone = "food", "wood", "gold", "stone"
 function PT_Name(e) return e.name end
@@ -23,6 +23,7 @@ function World_OwnsEntity(e) return e.owner == nil end
 function World_GetGameTime() return time end
 function Entity_GetResource(e, resource)
     assert(resource == RT_Food or resource == RT_Wood or resource == RT_Gold or resource == RT_Stone)
+    reads[#reads + 1] = resource
     return e.cargo[resource] or 0
 end
 function Entity_GetStateTreeTargeting_EntityTarget(e, kind, key)
@@ -53,9 +54,14 @@ local function setup()
     worker.target, worker.cargo = site, {wood = 10}
     return worker, site, salt
 end
-local function sample()
+local function sample(expected)
     time = time + 0.25
+    reads = {}
     PT_SampleCargo(p)
+    if expected then
+        local actual = table.concat(reads, " ")
+        assert(actual == expected, "expected resource reads " .. expected .. ", got " .. actual)
+    end
 end
 local function expect(site, amount, label)
     local actual = p.econ.loads[site.id] or 0
@@ -105,7 +111,8 @@ local second, boat = add("villager", -9), add("fishing_boat", 59)
 second.target, second.cargo = site, {stone = 12}
 boat.target, boat.cargo = salt, {food = 40}
 p.econ.gatherers = {worker, second, boat}
-sample()
+sample("food wood food wood gold stone food")
+sample("wood stone food")
 worker.cargo, second.cargo, boat.cargo = {}, {}, {}
 sample()
 expect(site, 22, "two workers")
@@ -113,6 +120,57 @@ expect(salt, 40, "boat")
 sample()
 expect(site, 22, "no repeat site credit")
 expect(salt, 40, "no repeat boat credit")
+
+-- A zero in the cached kind may be a job change, not a delivery. Empty
+-- workers still get sampled and can resume the same resource in one read.
+worker, site, salt = setup()
+worker.cargo = {}
+sample("food wood gold stone")
+assert(p.econ.resourceKinds[worker.id] == nil)
+worker.cargo = {gold = 3}
+sample("food wood gold")
+worker.cargo.gold = 6
+sample("gold")
+worker.cargo = {stone = 7.5}
+sample("gold food wood stone")
+expect(site, 0, "job change while carrying")
+sample("stone")
+worker.cargo = {}
+sample("stone food wood gold")
+sample("stone food wood gold")
+expect(site, 7.5, "only the final load counts")
+PT_ObserveDelivery(p.econ, site.id, worker.id, "counter", 7.5)
+assert(p.econ.combined[site.id] == 7.5)
+worker.cargo = {stone = 5}
+sample("stone")
+worker.cargo = {}
+sample("stone food wood gold")
+expect(site, 12.5, "resumed after empty samples")
+assert(p.econ.combined[site.id] == 12.5)
+
+local function indexReceivers(e, site, salt)
+    p.econ.gatherers = {e}
+    p.index = {dropoffs = {site, salt}, fortsByID = {[site.id] = site, [salt.id] = salt}}
+    p.entities = nil -- Neither indexed path should traverse the full list.
+end
+worker, site, salt = setup()
+mill = add("mill", 14)
+indexReceivers(worker, site, salt)
+p.index.dropoffs[3] = mill
+sample()
+worker.target, worker.cargo = nil, {}
+sample()
+expect(site, 10, "explicit indexed target beside a mill")
+worker.cargo = {wood = 4}
+sample()
+worker.cargo = {}
+sample()
+expect(site, 10, "indexed mill makes targetless unload ambiguous")
+worker.x, worker.cargo = 59, {wood = 8}
+sample()
+worker.cargo = {}
+sample()
+expect(salt, 8, "indexed unique targetless unload")
 
 local function reject(label, before, after)
     local e, dest = setup()
@@ -148,5 +206,40 @@ reject("closer mill with no target", function(e)
     e.target = nil
     add("mill", 14)
 end)
+
+local function rejectIndexed(label, change, targetless)
+    local e, dest, other = setup()
+    indexReceivers(e, dest, other)
+    if targetless then e.target = nil end
+    sample()
+    change(e, dest, other)
+    e.cargo = {}
+    sample()
+    assert(next(p.econ.loads) == nil and next(p.econ.combined) == nil, label)
+end
+rejectIndexed("unknown explicit target", function(e) e.target = {id = 999} end)
+rejectIndexed("changed owner", function(_, dest) dest.owner = opponent end)
+rejectIndexed("renamed receiver", function(_, dest) dest.name = "pt_mill" end)
+rejectIndexed("destroyed receiver", function(_, dest) entities[dest.id] = nil end)
+rejectIndexed("unfinished receiver", function(_, dest) dest.progress = 0.9 end)
+rejectIndexed("remote receiver", function(e) e.x = 13 end)
+rejectIndexed("two forts without a target", function(_, _, other) other.x = 18 end, true)
+
+-- Each player has an independent cache and receives only their own loads.
+worker, site, salt = setup()
+local rival = add("villager", 59)
+rival.owner, salt.owner, rival.target, rival.cargo = opponent, opponent, salt, {food = 6}
+local other = {player = opponent, entities = {rival, salt},
+    econ = {gatherers = {rival}, producers = {salt.id}, cargo = {}, loads = {}, observations = {}, combined = {}}}
+p.econ.gatherers, p.econ.producers = {worker}, {site.id}
+PT_Match = {players = {p, other}}
+PT_DeliveryTick()
+assert(p.econ.resourceKinds[worker.id] == RT_Wood and not other.econ.resourceKinds[worker.id])
+assert(other.econ.resourceKinds[rival.id] == RT_Food and not p.econ.resourceKinds[rival.id])
+worker.cargo, rival.cargo = {}, {}
+PT_DeliveryTick()
+expect(site, 10, "first player")
+expect(salt, 0, "other player's receiver")
+assert(other.econ.loads[salt.id] == 6 and not other.econ.loads[site.id])
 
 print("Portuguese delivery tests passed")

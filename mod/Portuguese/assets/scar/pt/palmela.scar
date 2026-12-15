@@ -63,12 +63,13 @@ local function findOwner(player)
     end
 end
 
-local function castle(p)
+local function castle(p, index)
     local id = p.palmela.castle
     if not id or not Entity_IsValid(id) then return end
     local e = Entity_FromID(id)
     if Entity_IsAlive(e) and not World_OwnsEntity(e) and Entity_GetPlayerOwner(e) == p.player
-        and PT_Name(e) == "pt_palmela" and Entity_GetHealth(e) > 0 and not Entity_IsUnderConstruction(e)
+        and (index and index.names[id] or PT_Name(e)) == "pt_palmela"
+        and Entity_GetHealth(e) > 0 and not Entity_IsUnderConstruction(e)
         and Entity_GetBuildingProgress(e) >= 1 and Entity_GetStateModelBool(e, "landmark_active") then
         return e
     end
@@ -148,12 +149,14 @@ end
 function PT_NormalizeReward(p, e, name)
     local squad = Entity_GetSquad(e)
     if not squad or squad == 0 or Squad_GetFirstEntity(squad) ~= e then return end
-    local key = PT_GUID .. "pt_" .. name .. "_" .. currentTier(p, name)
+    local target = "pt_" .. name .. "_" .. currentTier(p, name)
+    local key = PT_GUID .. target
     if not EBP_Exists(key) or not SBP_Exists(key) then return end
     local health = Entity_GetHealthPercentage(e)
     Entity_ConvertBlueprint(e, BP_GetEntityBlueprint(key))
     Squad_ConvertBlueprint(squad, BP_GetSquadBlueprint(key))
     if Entity_GetHealthPercentage(e) ~= health then Entity_SetHealth(e, health) end
+    return target
 end
 
 function PT_QueueReward(p, e, name)
@@ -177,11 +180,15 @@ end
 function PT_PalmelaTick(p, now)
     local state = p.palmela
     if not state.castle or not Entity_IsValid(state.castle) then
-        for _, e in ipairs(p.entities) do
-            if PT_Name(e) == "pt_palmela" then state.castle = Entity_GetID(e) break end
+        if p.index then
+            if p.index.palmela then state.castle = Entity_GetID(p.index.palmela) end
+        else
+            for _, e in ipairs(p.entities) do
+                if PT_Name(e) == "pt_palmela" then state.castle = Entity_GetID(e) break end
+            end
         end
     end
-    local e = castle(p)
+    local e = castle(p, p.index)
     local reward = rewards[state.index]
     local blocked = false
     if e and state.value >= reward.cost then

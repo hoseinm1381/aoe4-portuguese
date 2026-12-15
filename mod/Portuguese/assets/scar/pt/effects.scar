@@ -179,11 +179,12 @@ function PT_EffectsTick(p, now)
     for id in pairs(watched) do
         if not Entity_IsValid(id) then watched[id] = nil end
     end
-    for _, e in ipairs(p.entities) do
-        if Entity_IsBuilding(e) then
-            local name = PT_Name(e)
+    local index = p.index
+    for _, e in ipairs(index and index.effects or p.entities) do
+        if index or Entity_IsBuilding(e) then
+            local id = Entity_GetID(e)
+            local name = index and index.names[id] or PT_Name(e)
             if name == "pt_feitoria" or name == "pt_aveiro" or name == "pt_palmela" then
-                local id = Entity_GetID(e)
                 if not watched[id] then
                     Rule_AddEntityEvent(PT_BuildingAbility, e, GE_AbilityExecuted, {id=id})
                     watched[id] = true

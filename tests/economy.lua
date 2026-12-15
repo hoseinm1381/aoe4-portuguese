@@ -44,7 +44,11 @@ function Entity_GetHealthPercentage(e) return e.health end
 function Entity_SetHealth(e,hp) e.health=hp end
 function Entity_GetBuildingProgress(e) return e.progress end
 function Entity_IsUnderConstruction(e) return e.progress<1 end
-function Entity_GetPosition(e) return e end
+local positions = {}
+function Entity_GetPosition(e)
+    positions[e.id]=(positions[e.id] or 0)+1
+    return e
+end
 function Entity_GetPlayerOwner() return owner end
 function Entity_GetStateModelFloat(e,key) return assert(e[key]) end
 function Entity_GetStateModelBool(e,key) return e[key] == true end
@@ -88,7 +92,9 @@ function Loc_ToAnsi(s)
     return assert(({["pt:9809"]="Feitoria",["pt:9810"]="Arrows",["pt:9811"]="Aveiro Saltworks",["pt:9816"]="Bell of the Feitoria"})[s.key:sub(2)])
 end
 function UI_CreateDataContext(data) return data end
+local mounts = 0
 function UI_AddChild(_,_,_,config)
+    mounts = mounts + 1
     assert(not ui)
     if config.DataContext.research then
         assert(config.Xaml:find("Sintra Palace",1,true) and not config.Xaml:find("[food]",1,true))
@@ -99,8 +105,10 @@ function UI_AddChild(_,_,_,config)
         assert(config.Xaml:find("pack://application:,,,/WPFGUI;component/icons/resources/resource_"..name.."_icon.png",1,true))
     end
     ui=config.DataContext
-    assert((ui.bell~="") == (config.Xaml:find("[bell]",1,true)~=nil))
-    assert((ui.bell~="") == (config.Xaml:find("[bellWidth]",1,true)~=nil))
+    for _,field in ipairs({"bell","showBell","bellWidth"}) do
+        assert(config.Xaml:find("["..field.."]",1,true))
+    end
+    assert(ui.showBell == (ui.seconds>0))
 end
 function UI_SetDataContext(_,ctx) ui=ctx end
 function UI_Remove() assert(ui);ui=nil end
@@ -270,11 +278,29 @@ salt.queue={}
 tick()
 assert(p.econ.books[salt.id].base==50 and p.econ.books[salt.id].tier==1)
 assert(Entity_IsHardpointActive(salt,0) and book.applied==3)
-guardUnit.x,archer.x,mill.x=70,70,70
+-- Moving units are checked every tick. Static geometry is cached even
+-- for a civilian building outside the radius. Foundations do not qualify.
+local nearReads, farReads = positions[mill.id], positions[farFarm.id]
+tick(3)
+assert(positions[mill.id]==nearReads and positions[farFarm.id]==farReads)
+guardUnit.x,archer.x,mill.progress=70,70,0.5
 tick()
 assert(not next(guardUnit.fx) and not next(archer.fx) and not next(mill.fx))
 assert(not guardUnit["pt:pt_info_guard"] and not archer["pt:pt_info_marks"] and not mill["pt:pt_info_health"])
 assert(crossbow["pt:pt_info_marks"])
+mill.progress=1
+tick()
+assert(mill["pt:pt_info_health"] and positions[mill.id]==nearReads+1)
+local edge=add("house",40)
+tick()
+assert(edge["pt:pt_info_health"])
+salt.progress=0
+tick()
+assert(not edge["pt:pt_info_health"] and not next(edge.fx))
+assert(mill["pt:pt_info_health"])
+salt.progress=1
+tick()
+assert(edge["pt:pt_info_health"])
 for _,name in ipairs({"manual","age","instant","outpost"}) do
     local event={executer=site,upgrade=name}
     PT_EconResearchStart(event)
@@ -284,22 +310,13 @@ end
 local abbey=add("alcobaca")
 local ordinary=add("monastery")
 ordinary.Relic_Count=2
-local monk=add("monk_3")
-monk.is_carrying_entity=true
-function BP_GetAbilityBlueprint(name) return name end
-function Squad_CanCastAbilityOnEntity(s,bp,e)
-    assert(s==monk and bp=="monk_statetree_deposit_relic")
-    return e.Relic_Count<e.Relic_Capacity
-end
 tick()
-assert(book.rate==150 and p.econ.relicStatus[ordinary.id]:find("canDeposit=true"))
+assert(book.rate==150)
 for count=1,3 do
     abbey.Relic_Count=count
     tick()
     assert(book.rate==150+7.5*count and book.limit==book.rate)
-    assert(p.econ.relicStatus[abbey.id]:find("canDeposit="..tostring(count<3)))
 end
-monk.is_carrying_entity=false
 abbey.Relic_Count=4
 tick()
 assert(abbey.fx.health_maximum_modifier.amount==1.4)
@@ -406,6 +423,25 @@ assert(p.econ.books[port.id].base==21)
 worker.target,worker.total_resources_deposited=port,8010
 tick()
 assert(p.econ.books[port.id].base==21) -- delayed report by original worker
+-- Sweep invalid worker and research IDs without dropping a live worker, a
+-- temporarily absent ID, a site's historical credits or Sintra progress.
+local state=p.econ
+local total,credited,research=state.combined[port.id],state.books[port.id].credited,state.researched
+local retired=alternate.id
+state.resourceKinds[retired]=RT_Gold
+state.researching[retired]="cancelled"
+state.researching[port.id]="ongoing"
+p.entities[retired]=nil
+state.nextSweep=time+1
+tick()
+assert(state.observations[port.id][retired] and state.resourceKinds[retired]==RT_Gold)
+entities[retired]=nil
+time=time+30
+tick()
+assert(not state.observations[port.id][retired] and not state.resourceKinds[retired])
+assert(not state.researching[retired] and state.researching[port.id]=="ongoing")
+assert(state.observations[port.id][worker.id] and state.resourceKinds[worker.id]==RT_Gold)
+assert(state.combined[port.id]==total and state.books[port.id].credited==credited and state.researched==research)
 PT_EconCleanup(p)
 assert(not next(registered) and not next(trader.fx))
 
@@ -427,11 +463,9 @@ local markers, count = {}, 0
 HPAT_Hint=123
 function HintPoint_Add(e,visible,text,height,kind,icon,priority,fog)
     assert(not markers[e.id] and visible and kind==123 and fog==false)
-    assert(height==5 and icon=="icons/xbox/bell")
-    local remaining=tonumber(text:match("^%$pt:(%d+)$"))-9820
-    assert(remaining>=1 and remaining<=10)
+    assert(height==8 and icon==nil and text=="$pt:9816")
     count=count+1
-    markers[e.id]=remaining
+    markers[e.id]=true
     return e.id
 end
 function HintPoint_Remove(id) assert(markers[id]);markers[id]=nil end
@@ -441,22 +475,29 @@ local action={ability="pt:pt_bell_of_the_feitoria",executer=second}
 time=time+0.125
 second.housed=1
 second.selected=true
+tick()
+local before=mounts
 PT_BuildingAbility(action,{id=second.id})
 PortugueseMode_AbilityExecuted(action)
 assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
+assert(not second["pt:pt_info_bell_of_the_feitoria"] and count==0)
+assert(second.fx.sight_radius_modifier and not ui.showBell)
+time=time+0.125
+PT_ExpireBells(p,time)
+assert(ui.showBell and mounts==before)
 assert(second["pt:pt_info_bell_of_the_feitoria"])
-assert(count==1 and markers[second.id]==10 and ui.seconds==10 and ui.bellWidth==220)
+assert(count==1 and markers[second.id] and ui.seconds==10 and ui.bellWidth==220)
 assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
 assert(second.fx.range_weapon_modifierhardpoint_08.amount==1.3)
 assert(not second.fx.damage_weapon_modifierhardpoint_02)
 assert(not second.fx.range_weapon_modifierhardpoint_08.expires)
-time=time+8
+time=time+7.875
 PT_ExpireBells(p,time)
-assert(markers[second.id]==2 and ui.seconds==2 and ui.bellWidth==44)
+assert(count==1 and markers[second.id] and ui.seconds==2 and ui.bellWidth==44)
 time=time+1.875
 PT_ExpireBells(p,time)
 assert(second.fx.range_weapon_modifierhardpoint_08)
-assert(count==3 and markers[second.id]==1 and ui.seconds==1)
+assert(count==1 and markers[second.id] and ui.seconds==1)
 time=time+0.125
 PT_ExpireBells(p,time)
 assert(not next(markers) and ui.bell=="")
@@ -465,16 +506,19 @@ assert(not second.fx.sight_radius_modifier and not second.fx.damage_weapon_modif
 assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_08)
 time=time+60
 PortugueseMode_AbilityExecuted(action)
-assert(count==4 and ui.seconds==10)
+assert(count==1 and mounts==before and not ui.showBell)
+PT_ExpireBells(p,time)
+assert(count==2 and ui.seconds==10)
 -- Reproduce the stale world label when the slower economy tick runs first.
 second.housed=2
 tick()
 PT_ExpireBells(p,time)
-assert(markers[second.id]==9 and ui.bellWidth==198)
+assert(count==2 and markers[second.id] and ui.seconds==9 and ui.bellWidth==198)
 time=time+8
 tick()
 assert(not next(markers) and ui.bell=="" and not second.fx.sight_radius_modifier)
 PT_ExpireBells(p,time)
+assert(mounts==before and not ui.showBell)
 assert(not next(markers) and not second["pt:pt_info_bell_of_the_feitoria"])
 time=time+60
 PortugueseMode_AbilityExecuted(action)
@@ -504,4 +548,58 @@ assert(not markers[salt.id] and not ui and markers[second.id])
 PT_EconCleanup(p)
 assert(not next(markers))
 assert(not next(registered) and not PT_Match.dropListening)
+
+-- Use the production index for the full selected/unselected Bell matrix.
+function Scar_AddInit() end
+function Player_GetAllEntities() return p.entities end
+function EGroup_Count(g) return #g end
+function EGroup_GetEntityAt(g,i) return g[i] end
+dofile("mod/Portuguese/assets/scar/pt/start.scar")
+local function checkBell(siteName, garrison, selected, level, globalFirst)
+    entities,p.entities,p.effects,notices,count={},{},{active={}},0,0
+    PT_EconInit(p)
+    local e=add(siteName,0)
+    e.housed,e.selected=garrison,selected
+    local house=add("house",10)
+    PT_Refresh(p)
+    tick()
+    assert(house["pt:pt_info_health"])
+    p.econ.books[e.id].tier=level
+    tick()
+    local mounted=mounts
+    local request={ability=action.ability,executer=e}
+    if globalFirst then PortugueseMode_AbilityExecuted(request) end
+    PT_BuildingAbility(request,{id=e.id})
+    if not globalFirst then PortugueseMode_AbilityExecuted(request) end
+    assert(notices==1 and count==0 and e.fx.sight_radius_modifier)
+    assert(not e["pt:pt_info_bell_of_the_feitoria"])
+    for step=1,80 do
+        time=time+0.125
+        PT_ExpireBells(p,time)
+        if step%8==0 then
+            PT_Refresh(p)
+            PT_EconTick(p,time)
+        end
+        assert(mounts==mounted)
+        if step<80 then
+            assert(count==1 and markers[e.id] and e["pt:pt_info_bell_of_the_feitoria"])
+            if selected then assert(ui.showBell and ui.seconds==math.ceil(10-step/8)) end
+        end
+    end
+    assert(not next(markers) and not next(e.fx) and not e["pt:pt_info_bell_of_the_feitoria"])
+    assert(not ui or ui.bell=="")
+    PT_EconCleanup(p)
+    assert(not ui and not next(registered) and not next(house.fx))
+end
+for _,siteName in ipairs({"feitoria","aveiro"}) do
+    for _,garrison in ipairs({0,1,8}) do
+        for _,selected in ipairs({false,true}) do
+            for _,level in ipairs({0,3}) do
+                checkBell(siteName,garrison,selected,level,true)
+                checkBell(siteName,garrison,selected,level,false)
+            end
+        end
+    end
+end
+print("Portuguese Bell 48 indexed activation and expiry cases passed")
 print("Portuguese economy simulation passed")

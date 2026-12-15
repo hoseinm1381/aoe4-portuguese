@@ -15,7 +15,7 @@ local function destination(e)
 end
 
 local function ready(e)
-    return Entity_IsValid(Entity_GetID(e)) and Entity_IsAlive(e)
+    return Entity_IsAlive(e)
         and not Entity_IsUnderConstruction(e) and Entity_GetBuildingProgress(e) >= 1
         and Entity_GetHealth(e) > 0
 end
@@ -25,17 +25,34 @@ local function atBuilding(pos, e, reach)
     return math.abs(pos.x - center.x) <= reach and math.abs(pos.z - center.z) <= reach
 end
 
+local function isFort(name)
+    return name == "pt_feitoria" or name == "pt_aveiro"
+end
+
+local function accepts(p, pos, e, name)
+    -- Allow a one-tile approach beyond this particular building's edge.
+    return ready(e) and atBuilding(pos, e, PT_Catalog.fortHalfWidth[name] + 4)
+        and Entity_GetPlayerOwner(e) == p.player
+end
+
 local function receiver(p, worker, target)
     local pos = Entity_GetPosition(worker)
+    if target and p.index then
+        -- An explicit non-fort target rules out nearby forts.
+        local e = p.index.fortsByID[target]
+        if e and Entity_IsValid(target) and Entity_GetID(e) == target then
+            local name = PT_Name(e)
+            if isFort(name) and accepts(p, pos, e, name) then return target end
+        end
+        return nil
+    end
     local found
-    for _, e in ipairs(p.entities) do
+    for _, e in ipairs(p.index and p.index.dropoffs or p.entities) do
         local id = Entity_GetID(e)
         if (not target or target == id) and Entity_IsValid(id) then
             local name = PT_Name(e)
-            if name == "pt_feitoria" or name == "pt_aveiro" then
-                -- Allow a one-tile approach beyond this particular building's edge.
-                local reach = PT_Catalog.fortHalfWidth[name] + 4
-                if ready(e) and atBuilding(pos, e, reach) and Entity_GetPlayerOwner(e) == p.player then
+            if isFort(name) then
+                if accepts(p, pos, e, name) then
                     if found then return nil end
                     found = id
                 end
@@ -61,6 +78,28 @@ function PT_ObserveDelivery(state, site, worker, channel, amount)
     state.combined[site] = (state.combined[site] or 0) + (math.max(record.counter, record.cargo) - before)
 end
 
+-- Workers carry one kind at a time. Keep that hint through empty samples,
+-- but check every other kind before treating a zero as an unload.
+local resourceTypes
+local function carried(kinds, id, e)
+    local last = kinds[id]
+    if last ~= nil then
+        local amount = Entity_GetResource(e, last)
+        if amount > 0 then return amount end
+    end
+    resourceTypes = resourceTypes or {RT_Food, RT_Wood, RT_Gold, RT_Stone}
+    for _, kind in ipairs(resourceTypes) do
+        if kind ~= last then
+            local amount = Entity_GetResource(e, kind)
+            if amount > 0 then
+                kinds[id] = kind
+                return amount
+            end
+        end
+    end
+    return 0
+end
+
 local function sample(p, e)
     local state, id = p.econ, Entity_GetID(e)
     if not Entity_IsValid(id) or not Entity_IsAlive(e) or not Entity_IsSpawned(e)
@@ -68,8 +107,7 @@ local function sample(p, e)
         state.cargo[id] = nil
         return
     end
-    local amount = Entity_GetResource(e, RT_Food) + Entity_GetResource(e, RT_Wood)
-        + Entity_GetResource(e, RT_Gold) + Entity_GetResource(e, RT_Stone)
+    local amount = carried(state.resourceKinds, id, e)
     local prev = state.cargo[id]
     if amount > 0 then
         local target = destination(e)
@@ -98,6 +136,7 @@ end
 -- The owner refreshes the list once a second. Sample only workers between
 -- economy ticks. This rule never pays income or modifies resource balances.
 function PT_SampleCargo(p)
+    p.econ.resourceKinds = p.econ.resourceKinds or {}
     if p.econ.gatherers then
         for _, e in ipairs(p.econ.gatherers) do sample(p, e) end
     else

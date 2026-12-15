@@ -18,7 +18,7 @@ local function release(p)
     PT_PalmelaCleanup(p)
     PT_EffectsCleanup(p)
     PT_EconCleanup(p)
-    p.entities = {}
+    p.entities, p.index = {}, nil
 end
 
 function PortugueseMode_FastTick()
