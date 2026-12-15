@@ -494,6 +494,7 @@ for name,card in cards.items():
     for tag in ('screen_name','help_text'):
         assert messages[card.find(f".//locstring[@name='{tag}']").get('value')]
     icon=card.find(".//file[@name='icon_name']").get('value')
+    assert (icon=='influence_buff') == (name=='pt_info_health'),name
     if not icon.startswith('races\\') and icon!='influence_buff':assert (ASSETS/'ui/icons'/(icon+'.png')).is_file(),icon
     tech=name.removeprefix('pt_info_')
     gates=card.find("list[@name='requirements']")

@@ -498,7 +498,10 @@ function HintPoint_Add(e,visible,text,height,kind,icon,priority,fog)
 end
 function HintPoint_Remove(id) assert(markers[id]);markers[id]=nil end
 function BP_GetAbilityBlueprint(key) return key end
-function UI_CreateEntityKickerMessage() notices=notices+1 end
+function UI_CreateEntityKickerMessage(e, message, icon)
+    assert(icon=="icons/ability/pt_bell_of_the_feitoria")
+    notices=notices+1
+end
 local action={ability="pt:pt_bell_of_the_feitoria",executer=second}
 time=time+0.125
 second.housed=1

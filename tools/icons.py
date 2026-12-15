@@ -127,8 +127,11 @@ def build(category, slug, ages=(None,)):
         yield path
 
 
-def upgrade_icon(unit, age):
-    """Original, supersampled equipment emblems with a common tier marker."""
+AURAS = ("guard", "marks")
+
+
+def emblem_icon(unit, age=None):
+    """Draw original gold emblems. Only equipment upgrades carry tier marks."""
     scale = 5
     layer = Image.new("RGBA", (96 * scale, 96 * scale))
     draw = ImageDraw.Draw(layer)
@@ -160,9 +163,36 @@ def upgrade_icon(unit, age):
             line(light, 1.3, (x, y), (x+dx*6, y+dy*6))
 
     # Tier indicator is independent of the emblem, just like the age bars.
-    shape(gold, (3, 17), (13, 4), (23, 17))
-    shape(gleam, (5, 16), (13, 6), (19, 13), (13, 10), edge=False)
-    if unit == "frontier-rider":
+    if age is not None:
+        shape(gold, (3, 17), (13, 4), (23, 17))
+        shape(gleam, (5, 16), (13, 6), (19, 13), (13, 10), edge=False)
+    if unit == "guard":
+        # A heater shield with the five Portuguese quinas.
+        shape(bronze, (9, 15), (48, 6), (87, 15), (84, 49), (77, 65),
+              (66, 78), (48, 90), (30, 78), (19, 65), (12, 49))
+        shape(gold, (10, 14), (48, 6), (86, 14), (82, 48), (75, 64),
+              (64, 76), (48, 86), (32, 76), (21, 64), (14, 48))
+        line(gleam, 3, (15, 16), (48, 9), (81, 16))
+        shape(ink, (18, 21), (48, 14), (78, 21), (75, 46), (68, 60),
+              (59, 70), (48, 77), (37, 70), (28, 60), (21, 46))
+        shape(light, (21, 23), (48, 17), (75, 23), (72, 46), (63, 62),
+              (48, 74), (33, 62), (24, 46), edge=False)
+        shape(amber, (48, 17), (75, 23), (72, 46), (63, 62), (48, 74), edge=False)
+        for x, y in ((48, 27), (32, 42), (48, 42), (64, 42), (48, 57)):
+            shape(ink, (x-6, y-6), (x+6, y-6), (x+5, y+3), (x, y+8), (x-5, y+3), edge=False)
+    elif unit == "marks":
+        # Two parallel arrows. Wide fletching stays visible at card size.
+        for dx, dy in ((-11, -11), (11, 11)):
+            def arrow(color, *points):
+                shape(color, *((x+dx, y+dy) for x, y in points))
+            arrow(gold, (18, 63), (40, 41), (55, 56), (33, 78), (18, 78))
+            arrow(bronze, (18, 78), (47, 49), (55, 56), (33, 78))
+            line(ink, 11, (20+dx, 76+dy), (62+dx, 34+dy))
+            line(gold, 7, (20+dx, 76+dy), (62+dx, 34+dy))
+            line(gleam, 2, (19+dx, 75+dy), (61+dx, 33+dy))
+            arrow(amber, (42, 33), (78, 18), (63, 54), (59, 37))
+            arrow(gleam, (42, 33), (78, 18), (59, 37))
+    elif unit == "frontier-rider":
         # Leather strap, fluted stirrup and a broad footplate.
         shape(bronze, (36, 18), (60, 18), (59, 38), (37, 38))
         line(gold, 3, (40, 19), (41, 36))
@@ -259,7 +289,8 @@ def upgrade_icon(unit, age):
     shadow.paste(emblem.getchannel("A"), (1, 2))
     canvas.putalpha(shadow.filter(ImageFilter.GaussianBlur(1.5)))
     canvas.alpha_composite(emblem)
-    draw_age(canvas, age)
+    if age is not None:
+        draw_age(canvas, age)
     return canvas
 
 
@@ -285,10 +316,14 @@ def main():
             continue
         for age in ages[1:]:
             path = DEST / "technology" / f"pt_upgrade_{slug.replace('-', '_')}_{age}.png"
-            upgrade_icon(slug, age).save(path)
+            emblem_icon(slug, age).save(path)
             paths.append(path)
-    if len(set(paths)) != 42:
-        raise ValueError("Expected 42 distinct icon paths")
+    for aura in AURAS:
+        path = DEST / "ability" / f"pt_aura_{aura}.png"
+        emblem_icon(aura).save(path)
+        paths.append(path)
+    if len(set(paths)) != 44:
+        raise ValueError("Expected 44 distinct icon paths")
     print(f"Verified {len(paths)} Portuguese icons under {DEST}")
 
 

@@ -119,7 +119,7 @@ def info_cards():
         ('health', 'Feitoria Influence', '+40% maximum Health.'),
     ):
         _card(key, title + ' (Active)', description + ' Within range of a Feitoria or Aveiro Saltworks.',
-              'influence_buff', 'Active Effect')
+              'influence_buff' if key == 'health' else 'ability\\pt_aura_' + key, 'Active Effect')
     for key, start in (('feitoria', 20), ('aveiro', 40)):
         description = (f'Starts at {start} resources per minute. Every 10 resources deposited '
                        'add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter '

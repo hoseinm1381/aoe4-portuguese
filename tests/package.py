@@ -133,6 +133,14 @@ for prefix in ('pt_','pt_reward_'):
         assert not contains(members[f'attrib/sbps/portuguese/{prefix}knight_of_christ_{tier}.rgd'],'pt_healing_strike')
 cards={k for k in members if k.startswith('attrib/abilities/portuguese/pt_info_')}
 assert len(cards)==17
+for effect in ('guard','marks'):
+    icon='pt_aura_'+effect
+    block=members['attrib/abilities/portuguese/pt_info_'+effect+'.rgd']
+    assert contains(block,icon) and not contains(block,'influence_buff'),effect
+    assert 'ui/icons/ability/'+icon+'.rrtex' in members
+for card in ('pt_info_health','pt_feitoria_influence'):
+    assert contains(members['attrib/abilities/portuguese/'+card+'.rgd'],'influence_buff'),card
+assert 'icons/influence_buff' not in normalize(members['scar/pt/effects.scar'])
 for effect in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order'):
     assert 'attrib/upgrade/portuguese/pt_status_'+effect+'.rgd' in members
     assert contains(members['attrib/abilities/portuguese/pt_info_'+effect+'.rgd'],'pt_status_'+effect)

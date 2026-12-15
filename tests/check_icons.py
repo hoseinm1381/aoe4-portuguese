@@ -105,6 +105,12 @@ def artwork(slug, category):
 def check_image(image, icon):
     # Compare artwork separately from the age marks to catch swapped unit portraits.
     category, slug = icon.split('/pt_')
+    if category == 'ability' and slug in ('aura_guard', 'aura_marks'):
+        alpha = image.getchannel('A')
+        check(alpha.getpixel((0, 0)) == 0, f'{icon}: expected a transparent background')
+        small = alpha.resize((24, 24), Image.Resampling.LANCZOS)
+        check(sum(small.histogram()[160:]) > 90, f'{icon}: missing card-size emblem')
+        return
     if category == 'technology' and slug.startswith('upgrade_'):
         age = int(slug[-1])
         bars = [image.getpixel((50 + 12 * k, 8))[0] > 180 for k in range(4)]
@@ -289,9 +295,14 @@ if __name__ == '__main__':
         research(key, title, 'technology/pt_' + key, age, producers, key)
     for key, unit in UNITS.items():
         check_unit(key, *unit)
+    ui('abilities', 'info_guard', 'Feitoria Guard (Active)', 'ability/pt_aura_guard')
+    ui('abilities', 'info_marks', 'Aljubarrota Marksmen (Active)', 'ability/pt_aura_marks')
+    with Image.open(ICONS / 'ability/pt_aura_guard.png') as guard, Image.open(ICONS / 'ability/pt_aura_marks.png') as marks:
+        masks = [im.getchannel('A').resize((24, 24), Image.Resampling.LANCZOS) for im in (guard, marks)]
+        check(ImageStat.Stat(ImageChops.difference(*masks)).mean[0] > 40, 'Indistinct aura silhouettes')
     actual = {f.relative_to(ICONS).as_posix() for f in ICONS.rglob('*.png')}
     flag = 'pt_five_shields.png'
-    check(len(icons) == 42 and icons | {flag} == actual, f'Unexpected icon difference: {actual ^ (icons | {flag})}')
+    check(len(icons) == 44 and icons | {flag} == actual, f'Unexpected icon difference: {actual ^ (icons | {flag})}')
     with Image.open(ICONS / flag) as im:
         check(im.mode == 'RGBA' and im.size == (220,124), 'Invalid five-shield flag texture')
     squads = list((INSTANCES / 'sbps/portuguese').glob('*.xml'))
@@ -308,5 +319,5 @@ if __name__ == '__main__':
     check(len(upgrades) == 7, 'Expected seven distinct upgrade emblems')
     if issues:
         raise SystemExit('\n'.join(issues))
-    print('PASS: 42 icons, 17 unit tiers, 7 tier upgrades, 7 technologies, 8 buildings, 3 abilities')
+    print('PASS: 44 icons, 17 unit tiers, 7 tier upgrades, 7 technologies, 8 buildings, 3 abilities, 2 aura emblems')
     print('Checked menu links, requirements, squad composition, transitions and both locdb files.')

@@ -1,8 +1,13 @@
 # Portuguese for Age of Empires IV
 
-**0.9.9 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.10 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.10 changes
+
+- Feitoria Guard shows a five-shield crest and Aljubarrota Marksmen shows paired arrows while active. Feitoria Influence keeps the gold plus on the source and on buildings receiving the Health bonus.
+- Vow of the Order, Bell of the Feitoria and Anchored Broadside use their own icons in activation notices. Check these floating icons in a fresh match.
 
 ## 0.9.9 changes
 
