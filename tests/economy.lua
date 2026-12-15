@@ -100,6 +100,7 @@ function UI_AddChild(_,_,_,config)
     end
     ui=config.DataContext
     assert((ui.bell~="") == (config.Xaml:find("[bell]",1,true)~=nil))
+    assert((ui.bell~="") == (config.Xaml:find("[bellWidth]",1,true)~=nil))
 end
 function UI_SetDataContext(_,ctx) ui=ctx end
 function UI_Remove() assert(ui);ui=nil end
@@ -425,9 +426,12 @@ local notices=0
 local markers, count = {}, 0
 HPAT_Hint=123
 function HintPoint_Add(e,visible,text,height,kind,icon,priority,fog)
-    assert(not markers[e.id] and visible and text=="$pt:9816" and kind==123 and fog==false)
+    assert(not markers[e.id] and visible and kind==123 and fog==false)
+    assert(height==5 and icon=="icons/xbox/bell")
+    local remaining=tonumber(text:match("^%$pt:(%d+)$"))-9820
+    assert(remaining>=1 and remaining<=10)
     count=count+1
-    markers[e.id]=count
+    markers[e.id]=remaining
     return e.id
 end
 function HintPoint_Remove(id) assert(markers[id]);markers[id]=nil end
@@ -441,15 +445,18 @@ PT_BuildingAbility(action,{id=second.id})
 PortugueseMode_AbilityExecuted(action)
 assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
 assert(second["pt:pt_info_bell_of_the_feitoria"])
-assert(count==1 and markers[second.id] and ui.seconds==10)
+assert(count==1 and markers[second.id]==10 and ui.seconds==10 and ui.bellWidth==220)
 assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
 assert(second.fx.range_weapon_modifierhardpoint_08.amount==1.3)
 assert(not second.fx.damage_weapon_modifierhardpoint_02)
 assert(not second.fx.range_weapon_modifierhardpoint_08.expires)
-time=time+9.875
+time=time+8
+PT_ExpireBells(p,time)
+assert(markers[second.id]==2 and ui.seconds==2 and ui.bellWidth==44)
+time=time+1.875
 PT_ExpireBells(p,time)
 assert(second.fx.range_weapon_modifierhardpoint_08)
-assert(count==1 and markers[second.id] and ui.seconds==1)
+assert(count==3 and markers[second.id]==1 and ui.seconds==1)
 time=time+0.125
 PT_ExpireBells(p,time)
 assert(not next(markers) and ui.bell=="")
@@ -458,7 +465,19 @@ assert(not second.fx.sight_radius_modifier and not second.fx.damage_weapon_modif
 assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_08)
 time=time+60
 PortugueseMode_AbilityExecuted(action)
-assert(count==2 and ui.seconds==10)
+assert(count==4 and ui.seconds==10)
+-- Reproduce the stale world label when the slower economy tick runs first.
+second.housed=2
+tick()
+PT_ExpireBells(p,time)
+assert(markers[second.id]==9 and ui.bellWidth==198)
+time=time+8
+tick()
+assert(not next(markers) and ui.bell=="" and not second.fx.sight_radius_modifier)
+PT_ExpireBells(p,time)
+assert(not next(markers) and not second["pt:pt_info_bell_of_the_feitoria"])
+time=time+60
+PortugueseMode_AbilityExecuted(action)
 second.selected=false
 local salt=add("aveiro",450)
 salt.selected=true

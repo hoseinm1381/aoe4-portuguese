@@ -152,12 +152,15 @@ end
 local bellHints, refreshBell = {}, nil
 local function removeHint(id)
     if bellHints[id] then
-        HintPoint_Remove(bellHints[id])
+        HintPoint_Remove(bellHints[id].handle)
         bellHints[id] = nil
     end
 end
 
 local function clearBook(id, book, refreshing)
+    -- The economy tick can expire the effect before the fast rule sees it.
+    -- Once the handles are gone that rule no longer visits this building.
+    if not refreshing then removeHint(id) end
     if book.bell and Entity_IsValid(id) then
         Modifier_Remove(book.bell)
         if not refreshing then PT_StatusCard(Entity_FromID(id), "bell_of_the_feitoria", false) end
@@ -378,7 +381,6 @@ local function scan(p)
     for id, book in pairs(state.books) do
         if not seen[id] then
             clearBook(id, book)
-            removeHint(id)
             -- A destroyed landmark can return under the same ID after repair.
             if not Entity_IsValid(id) then
                 state.books[id], state.workers[id], state.events[id] = nil, nil, nil
@@ -508,10 +510,17 @@ local panel = frame .. [[
         <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding [defenses]}"/>
 ]]
 local bellRow = [[
-        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-            <Path Fill="#FFDA7C" VerticalAlignment="Center" Data="M 0,15 L 3,11 3,8 Q 3,3 8,2 L 8,0 11,0 11,2 Q 16,3 16,8 L 16,11 19,15 Z M 7,16 Q 9,22 12,16 Z"/>
-            <TextBlock Foreground="#FFDA7C" FontSize="17" Margin="7,0,0,0" Text="{Binding [bell]}"/>
-        </StackPanel>
+        <Border Background="#BD432F14" BorderBrush="#E7B757" BorderThickness="1" Padding="7,4" Margin="0,5,0,1">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Path Fill="#FFDA7C" VerticalAlignment="Center" Data="M 0,15 L 3,11 3,8 Q 3,3 8,2 L 8,0 11,0 11,2 Q 16,3 16,8 L 16,11 19,15 Z M 7,16 Q 9,22 12,16 Z"/>
+                    <TextBlock Foreground="#FFE098" FontSize="17" Margin="7,0,0,0" Text="{Binding [bell]}"/>
+                </StackPanel>
+                <Border Background="#2A1D10" Width="220" Height="4" Margin="0,4,0,0">
+                    <Border Background="#FFD470" HorizontalAlignment="Left" Width="{Binding [bellWidth]}"/>
+                </Border>
+            </StackPanel>
+        </Border>
 ]]
 local panelEnd = [[
     </StackPanel>
@@ -554,7 +563,7 @@ local function show(p, sites, palace)
             if not hud or hud.rate ~= rate or hud.defenses ~= info or hud.bell ~= bell then
                 local first = not hud
                 local quarter = string.format("+%.4g", site.book.rate / 4)
-                hud = {rate=rate, defenses=info, bell=bell, seconds=seconds, food=quarter, wood=quarter,
+                hud = {rate=rate, defenses=info, bell=bell, seconds=seconds, bellWidth=22*seconds, food=quarter, wood=quarter,
                        gold=string.format("+%.4g", site.book.rate / 2)}
                 if first then
                     UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
@@ -577,8 +586,13 @@ refreshBell = function(player, id, book)
         and Entity_GetPlayerOwner(e) == player and (viewer == player or Player_CanSeeEntity(viewer, e))
     local seconds = visible and book.bell and math.ceil(PT_Remaining(e, "bell_of_the_feitoria")) or 0
     if seconds > 0 then
-        if not bellHints[id] then
-            bellHints[id] = HintPoint_Add(e, true, "$" .. PT_GUID .. "9816", 8, HPAT_Hint, nil, 1, false)
+        -- Native hint points have no text setter. Replace once per displayed
+        -- second, keeping only one local, fog-aware marker per active site.
+        if not bellHints[id] or bellHints[id].seconds ~= seconds then
+            removeHint(id)
+            local label = "$" .. PT_GUID .. tostring(9820 + seconds)
+            local handle = HintPoint_Add(e, true, label, 5, HPAT_Hint, "icons/xbox/bell", 1, false)
+            if handle then bellHints[id] = {handle=handle, seconds=seconds} end
         end
     else
         removeHint(id)
@@ -591,6 +605,7 @@ refreshBell = function(player, id, book)
 end
 
 function PT_EconRestore()
+    for id in pairs(bellHints) do removeHint(id) end
     hud, hudOwner, hudSite, bellHints = nil, nil, nil, {}
 end
 
@@ -647,7 +662,6 @@ function PT_EconCleanup(p)
     if not p.econ then return end
     for id, book in pairs(p.econ.books) do
         clearBook(id, book)
-        removeHint(id)
     end
     for id, fx in pairs(p.econ.auras) do
         clearAura(id, fx)

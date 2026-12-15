@@ -130,6 +130,16 @@ for weapon in ranged:
 print('Verified zero effective cooldown on all 17 ranged variants.')
 def combat_attachments(unit):
     return [n.get('value') for n in ext(unit,'combat_ext').findall(".//instance_reference[@name='animator_attachments']")]
+flight_path=ref('ebps','pt_monteiro_javelin_projectile')
+flight=local[flight_path]
+expected_flight=load('ebps','projectile_javelin')
+expected_flight.set('description',flight.get('description'))
+expected_flight.find('uniqueid').set('value',flight.find('uniqueid').get('value'))
+art_path="instance_reference[@name='animator_attachments']"
+flight_art=ext(expected_flight,'entity_blueprint_ext').find(art_path)
+flight_art.set('value',resolve('attachments','projectile_javelin_poison'))
+# Keep every projectile simulation field, including the original impact action.
+assert ET.canonicalize(ET.tostring(flight),strip_text=True)==ET.canonicalize(ET.tostring(expected_flight),strip_text=True)
 for age in range(2,5):
     throw=local[ref('weapon',f'pt_monteiro_{age}_throw')].find('group')
     damage=throw.find("group[@name='damage']")
@@ -142,14 +152,19 @@ for age in range(2,5):
             assert not any('spearwall' in n.get('value','') or '_brace' in n.get('value','') for n in item.iter()),key
         looks=[canonical(x.get('value')) for x in ext(actor,'tier_ext').findall(".//instance_reference[@name='attachments']")]
         assert looks==[f'spearman_{tier}_tem' for tier in range(age,5)],(key,looks)
-        donor=load('ebps',f'unit_spearman_{age}_mal')
-        expected=[v for v in combat_attachments(donor) if 'brace' not in v and 'spearwall' not in v]
-        assert combat_attachments(actor)==expected,key
-        held = [v for v in expected if 'wpn_melee_spearman_' in v]
-        assert len(held)==2
-        for path in held:
-            assert 'mal_javelin_held' in load('attachments',path).find(".//*[@name='parent_animator']").get('value')
-    assert throw.find("group[@name='projectile']/instance_reference[@name='projectile']") is None
+        held,=combat_attachments(load('ebps',f'unit_mansa_javelin_{age}_mal'))
+        expected={ref('weapon',f'pt_monteiro_{age}'+s):held for s in ('','_charge','_throw')}
+        expected[resolve('weapon','weapon_torch')]=resolve('attachments','wpn_siege_torch_mal')
+        hands=ext(actor,'combat_ext').findall(".//template_reference[@name='non_entity_weapon_wrapper']")
+        assert len(hands)==len(expected),key
+        for hand in hands:
+            path=hand.find("instance_reference[@name='non_entity_weapon_wrapper_pbg']").get('value')
+            assert hand.find(art_path).get('value')==expected.pop(path),(key,path)
+            assert hand.find("string[@name='marker_name_parent']").get('value')=='MetaRig_RArmPalmSocket',key
+    assert throw.find("group[@name='projectile']/instance_reference[@name='projectile']").get('value')==flight_path
+    mansa=load('weapon',f'weapon_mansa_javelin_{age}')
+    original=mansa.find("group/group[@name='projectile']/instance_reference[@name='projectile']").get('value')
+    assert ext(load('ebps',original),'entity_blueprint_ext').find(art_path).get('value')==flight_art.get('value')
     for suffix in ('','_charge','_throw'):
         label=local[ref('weapon',f'pt_monteiro_{age}'+suffix)].find("group/locstring[@name='ui_name']")
         assert label.get('mod')==GUID and label.get('value')!='0'
@@ -207,11 +222,15 @@ for name in forts:
         assert not any(n.get('value') for n in groups.iter('state_tree_node')),name
         markers=ext(b,'combat_ext').findall(".//list[@name='firing_offset_markers']")
         assert len(markers)==15 and all(len(r)==0 and r.get('overrideParent')=='True' for r in markers),name
-        cap=ext(b,'requirement_ext').find("list[@name='requirement_table']")[0]
+        limit,=ext(b,'requirement_ext').find("list[@name='requirement_table']")
+        assert limit.get('value')==r'requirements\required_all_in_list'
+        assert limit.find("enum[@name='reason']").get('value')=='usage'
+        assert requirement_message(limit)=='Feitoria limit reached (+1 per Age, +2 with Royal Charters)'
+        assert [x for x in limit.iter('locstring') if x.get('name')=='ui_name' and x.get('value')!='0']==[limit.find("locstring[@name='ui_name']")]
+        cap=limit.find("list[@name='requirements']")[0]
         assert cap.find("instance_reference[@name='upgrade_name']").get('value')==ref('upgrade','pt_cap_reached'),name
         assert cap.find("enum[@name='reason']").get('value')=='usage',name
         assert cap.find("bool[@name='is_present']").get('value')=='False',name
-        assert 'Feitoria build limit' in requirement_message(cap),name
     slots=ext(b,'combat_ext').find("list[@name='hardpoints']")
     assert len(slots)==15 and slots.get('overrideParent')=='True',name
     for i,slot in enumerate(slots,1):
@@ -238,13 +257,12 @@ for name in forts:
 from progression import AGES
 from texts import T
 fort=local[ref('ebps','pt_feitoria')]
-cap_rules=ext(fort,'requirement_ext').find("list[@name='requirement_table']")
+cap_rules=ext(fort,'requirement_ext').find("list[@name='requirement_table']/template_reference/list[@name='requirements']")
 charters=ref('upgrade','pt_royal_charters')
 gates=((AGES[2],),(AGES[3],),(AGES[4],charters),(charters,),(AGES[4],),())
 assert len(cap_rules)==7
 for count,(rule,expected) in enumerate(zip(cap_rules[1:],gates,strict=True),1):
     assert rule.get('value')==r'requirements\required_not'
-    assert requirement_message(rule)==requirement_message(cap_rules[0])
     both,=rule.find("list[@name='requirement_table']")
     assert both.get('value')==r'requirements\required_all_in_list'
     structure,*absent=both.find("list[@name='requirements']")

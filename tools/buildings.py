@@ -113,7 +113,7 @@ def fort(root,key):
         req=transplant(root,ext(base,'requirement_ext'))
         cap=requirement(ref('upgrade','pt_cap_reached'),False,False)
         cap.find("locstring[@name='ui_name']").attrib.update(
-            value=loc('Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters.'),
+            value=loc('Feitoria limit reached (+1 per Age, +2 with Royal Charters)'),
             mod=GUID,overrideParent='True')
         req.find("list[@name='requirement_table']")[:]=[cap]
     abilities(root,['bell_of_the_feitoria'],True)

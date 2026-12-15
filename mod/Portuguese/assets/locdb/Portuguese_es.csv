@@ -60,11 +60,11 @@ ID,SourceText,TranslatedText
 174,War Nau,War Nau
 175,Hunting Javelin,Hunting Javelin
 176,Javelin,Javelin
-177,"Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters.","Feitoria build limit reached. Limit of 1 per Age, plus 2 with Royal Charters."
+177,"Feitoria limit reached (+1 per Age, +2 with Royal Charters)","Feitoria limit reached (+1 per Age, +2 with Royal Charters)"
 178,Must be at least 8 tiles from your Capital Town Center.,Must be at least 8 tiles from your Capital Town Center.
 179,Must be at least 8 tiles from your Feitoria.,Must be at least 8 tiles from your Feitoria.
 180,Must be at least 8 tiles from your Aveiro Saltworks.,Must be at least 8 tiles from your Aveiro Saltworks.
-181,"Accepts all resources and trains Ordenança. Deposits raise income from 20 to 150 per minute and unlock extra arrows.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age.","Accepts all resources and trains Ordenança. Deposits raise income from 20 to 150 per minute and unlock extra arrows.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age."
+181,"Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Each Ordenança trained reduces base income by 12 per minute.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks.","Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Each Ordenança trained reduces base income by 12 per minute.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks."
 182,Economic Building,Economic Building
 183,Feudal Age Landmark,Feudal Age Landmark
 184,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
@@ -125,3 +125,13 @@ ID,SourceText,TranslatedText
 9814,Vow of the Order,Vow of the Order
 9815,Anchored Broadside,Anchored Broadside
 9816,Bell of the Feitoria,Bell of the Feitoria
+9821,Bell  ·  1s,Bell  ·  1s
+9822,Bell  ·  2s,Bell  ·  2s
+9823,Bell  ·  3s,Bell  ·  3s
+9824,Bell  ·  4s,Bell  ·  4s
+9825,Bell  ·  5s,Bell  ·  5s
+9826,Bell  ·  6s,Bell  ·  6s
+9827,Bell  ·  7s,Bell  ·  7s
+9828,Bell  ·  8s,Bell  ·  8s
+9829,Bell  ·  9s,Bell  ·  9s
+9830,Bell  ·  10s,Bell  ·  10s

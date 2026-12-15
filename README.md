@@ -1,8 +1,14 @@
 # Portuguese for Age of Empires IV
 
-**0.9.3 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.4 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.4 changes
+
+- Monteiro uses the Mansa Javelin Thrower's javelin in hand and in flight. The original impact, damage and slow are unchanged.
+- Bell now counts down over each active Feitoria and Aveiro. The selected building shows a gold timer bar. Both the economy and fast timers clear the marker when the 10-second effect ends.
+- The Feitoria tooltip explains how deposits raise income, when arrows unlock and what training costs. All seven capacity checks share one warning.
 
 ## 0.9.3 changes
 

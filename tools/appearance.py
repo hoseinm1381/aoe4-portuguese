@@ -55,12 +55,34 @@ def ordenanca():
 
 
 def monteiro():
-    # Despite their "spearman" attachment names, the melee and charge
-    # wrappers already use the native mal_javelin_held models at every age.
+    # Mansa's projectile has its own detonation action. Take only the art
+    # and keep the Donso projectile's simulation, including its impact tree.
+    projectile = "pt_monteiro_javelin_projectile"
+    flight = native.clone("ebps", "projectile_javelin", projectile)
+    mansa = native.load("ebps", "projectile_javelin_poison")
+    art = native.ext(mansa, "entity_blueprint_ext").find("instance_reference[@name='animator_attachments']")
+    native.ext(flight, "entity_blueprint_ext").find("instance_reference[@name='animator_attachments']").set(
+        "value", art.get("value"))
     for age in (2, 3, 4):
         stem = f"pt_monteiro_{age}"
+        # Use the Mansa throwing javelin in hand, including melee and charge.
+        # Its secondary melee attachment would give the Monteiro a dagger.
+        donor = native.load("ebps", f"unit_mansa_javelin_{age}_mal")
+        wrapper_path = ".//template_reference[@name='non_entity_weapon_wrapper']"
+        donor_hand, = native.ext(donor, "combat_ext").findall(wrapper_path)
+        palm = "string[@name='marker_name_parent']"
+        assert donor_hand.find(palm).get("value") == "MetaRig_RArmPalmSocket"
+        held = donor_hand.find("instance_reference[@name='animator_attachments']").get("value")
+        combat = native.ext(native.created["ebps", stem], "combat_ext")
+        wrappers = {w.find("instance_reference[@name='non_entity_weapon_wrapper_pbg']").get("value"): w
+                    for w in combat.findall(wrapper_path)}
         for suffix, label in (("", "Hunting Javelin"), ("_charge", "Hunting Javelin"), ("_throw", "Javelin")):
+            hand = wrappers[native.ref("weapon", stem + suffix)]
+            assert hand.find(palm).get("value") == "MetaRig_RArmPalmSocket"
+            _set(hand, "animator_attachments", held, "instance_reference")
             bag = native.created["weapon", stem + suffix].find("group")
+            if suffix == "_throw":
+                _set(bag, "projectile/projectile", native.ref("ebps", projectile), "instance_reference")
             _set(bag, "ui_name", loc(label), "locstring")
             bag.find("locstring[@name='ui_name']").set("mod", native.GUID)
 

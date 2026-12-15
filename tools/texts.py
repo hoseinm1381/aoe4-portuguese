@@ -13,7 +13,7 @@ U={
 'organ_gun':('Organ Gun','Gunpowder Siege Engine',r'Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n+ High melee armor\r\n- Short range\r\n- Long reload'),
 'war_nau':('War Nau','Gunpowder Warship',r'Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings\r\n+ Anchored Broadside increases range by 25%\r\n- Moves 30% slower while anchored')}
 B={
-'feitoria':('Feitoria','Economic Building',r'Accepts all resources and trains Ordenança. Deposits raise income from 20 to 150 per minute and unlock extra arrows.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks. Limit increases by 1 each Age.'),
+'feitoria':('Feitoria','Economic Building',r'Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Each Ordenança trained reduces base income by 12 per minute.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks.'),
 'aveiro':('Aveiro Saltworks','Feudal Age Landmark',r'Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and automatically queues one free Ordenança on completion. The unit trains in 3 seconds.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.'),
 'guimaraes':('Guimarães Armory','Feudal Age Landmark','Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.'),
 'alcobaca':('Alcobaça Monastery','Castle Age Landmark','Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.'),
@@ -50,6 +50,10 @@ def ui(part,triple,icon):
         if e.tag=='file' and k=='icon_name' and icon:
             e.attrib.update(value=icon,overrideParent='True')
 def write():
+    # Short world labels for the native hint point. Reserve fixed keys after
+    # assigning the regular strings so existing blueprint references stay stable.
+    for seconds in range(1,11):
+        TEXT[9820+seconds]=f'Bell  ·  {seconds}s'
     for lang in ('en','es'):
         f=ASSETS/f'locdb/Portuguese_{lang}.csv'
         with f.open(encoding='utf-8-sig',newline='') as stream: header=next(csv.reader(stream))

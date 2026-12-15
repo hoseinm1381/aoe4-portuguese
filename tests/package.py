@@ -53,6 +53,20 @@ assert len(option_keys)==22
 for prop in option_keys:
     assert contains(mode,prop.get('Value')),prop.get('Value')
 assert not any('pt_monteiro_' in k and '_brace.rgd' in k for k in members)
+flight='pt_monteiro_javelin_projectile'
+assert contains(members[f'attrib/ebps/portuguese/{flight}.rgd'],'projectile_javelin_poison')
+for age in (2,3,4):
+    assert contains(members[f'attrib/weapon/portuguese/pt_monteiro_{age}_throw.rgd'],flight)
+    for prefix in ('pt_', 'pt_reward_'):
+        actor=members[f'attrib/ebps/portuguese/{prefix}monteiro_{age}.rgd']
+        assert contains(actor, f'wpn_range_javelin_{age}')
+        assert not contains(actor, f'wpn_melee_spearman_{age}')
+for lang in ('en','es'):
+    strings=members[f'{lang}/{lang}.ucs']
+    assert contains(strings,'Feitoria limit reached (+1 per Age, +2 with Royal Charters)')
+    assert contains(strings,'For every 10 resources dropped off here')
+    for seconds in range(1,11):
+        assert contains(strings, f'Bell  ·  {seconds}s')
 assert not contains(members['attrib/ebps/portuguese/pt_blacksmith.rgd'],'blacksmith_construction_complete_fre')
 abbey=members['attrib/ebps/portuguese/pt_alcobaca.rgd']
 for field in ('pt_monk_3','produce_monk','MonasterySelectionDataTemplate','common_landmark_with_relic_shared_death','wonder_age2_bamberg_cathedral_hre'):
