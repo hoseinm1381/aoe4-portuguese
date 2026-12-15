@@ -13,26 +13,26 @@ U={
 'organ_gun':('Organ Gun','Gunpowder Siege Engine',r'Fires six shots in rapid succession.\r\n+ Effective against groups of infantry\r\n+ High melee armor\r\n- Short range\r\n- Long reload'),
 'war_nau':('War Nau','Gunpowder Warship',r'Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings\r\n+ Anchored Broadside increases range by 25%\r\n- Moves 30% slower while anchored')}
 B={
-'feitoria':('Feitoria','Economic Building',r'Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Each Ordenança trained reduces base income by 12 per minute.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks.'),
-'aveiro':('Aveiro Saltworks','Feudal Age Landmark',r'Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and automatically queues one free Ordenança on completion. The unit trains in 3 seconds.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.'),
+'feitoria':('Feitoria','Economic Building',r'Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Queuing an Ordenança reduces base income by 12 per minute. Cancel to recover the cost.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks.'),
+'aveiro':('Aveiro Saltworks','Feudal Age Landmark',r'Acts as a Feitoria with a starting income of 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 3 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias.'),
 'guimaraes':('Guimarães Armory','Feudal Age Landmark','Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.'),
-'alcobaca':('Alcobaça Monastery','Castle Age Landmark','Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.'),
-'palmela':('Palmela Castle','Castle Age Landmark','Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds.'),
+'alcobaca':('Alcobaça Monastery','Castle Age Landmark','Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.'),
+'palmela':('Palmela Castle','Castle Age Landmark',r'Acts as a Keep. Choose a unit to train for free through Reconquista.\r\nEarn 1 point for every 10 resources worth of enemy units you kill. Once enough points are earned, the chosen unit trains in 3 seconds when queue space and Population allow.'),
 'foundry':('Portas da Cruz Foundry','Imperial Age Landmark','Acts as a Siege Workshop. All Siege Workshops train siege engines 30% faster and for 50% less Wood.'),
-'sintra':('Sintra Palace','Imperial Age Landmark','Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%. Emplacements do not count.'),
+'sintra':('Sintra Palace','Imperial Age Landmark',r'Acts as a University. Each technology you research increases income and maximum income at Feitorias and Aveiro Saltworks by 1%.\r\nIncludes earlier research. Excludes Age advancements and emplacements.'),
 'batalha':('Batalha Monastery','Wonder','Build and defend this Wonder to win when Wonder Victory is enabled.')}
 BIC=dict(zip(B,['feitoria','aveiro_saltworks','guimaraes_armory','alcobaca_monastery','palmela_castle','portas_da_cruz_foundry','sintra_palace','batalha_monastery']))
 T={
-'aljubarrota_marksmen':('Aljubarrota Marksmen','feitoria',2,0,50,125,'Archers and Crossbowmen within 6 tiles of a Feitoria gain 2 ranged armor and attack 15% faster.'),
+'aljubarrota_marksmen':('Aljubarrota Marksmen','feitoria',2,0,50,125,'Archers and Crossbowmen within 6 tiles of a Feitoria or Aveiro Saltworks gain 2 ranged armor and attack 15% faster.'),
 'light_cavalry_charter':('Light Cavalry Charter','stable',2,50,0,125,'Horsemen cost 10 less Food and deal 1 additional damage.'),
 'ordenanca_drill':('Ordenança Drill','feitoria',3,150,0,350,'Reduces the attack interval of Ordenança from 1.875 to 1.25 seconds.'),
-'feitoria_trade_routes':('Feitoria Trade Routes','feitoria',3,0,100,250,'Traders and Trade Ships move 5% faster for each completed Feitoria.'),
+'feitoria_trade_routes':('Feitoria Trade Routes','feitoria',3,0,100,250,'Traders and Trade Ships move 5% faster for each completed Feitoria, including Aveiro Saltworks.'),
 'montante':('Montante','barracks',3,150,0,350,'Equip Men-at-Arms with greatswords that deal +3 melee damage and strike nearby enemies for reduced damage.'),
 'royal_charters':('Royal Charters','feitoria',3,0,200,500,'Increases the Feitoria build limit by 2.'),
 'nau_broadsides':('Nau Broadsides','dock',4,150,0,350,'Gunpowder warships attack 15% faster and gain 20% Health.')}
 FISHING_BOATS=('Atlantic Mariners','Passive Ability','Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.')
 A={
-'feitoria_influence':('Feitoria Influence',0,r'Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack.'),
+'feitoria_influence':('Feitoria Influence',0,r'Buildings marked with the Influence icon gain +40% maximum Health within 2 tiles.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from Feitorias and Aveiro Saltworks do not stack.'),
 'vow_of_the_order':('Vow of the Order',45,'For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor.'),
 'anchored_broadside':('Anchored Broadside',90,'Increases range by 25% and reduces movement speed by 30% for 15 seconds.'),
 'bell_of_the_feitoria':('Bell of the Feitoria',60,'For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%.'),

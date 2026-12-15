@@ -65,6 +65,7 @@ for lang in ('en','es'):
     strings=members[f'{lang}/{lang}.ucs']
     assert contains(strings,'Feitoria limit reached (+1 per Age, +2 with Royal Charters)')
     assert contains(strings,'For every 10 resources dropped off here')
+    assert contains(strings,'Gains +40% maximum Health within 2 tiles of a Feitoria or Aveiro Saltworks.')
     for seconds in range(1,11):
         assert contains(strings, f'Bell  ·  {seconds}s')
 assert not contains(members['attrib/ebps/portuguese/pt_blacksmith.rgd'],'blacksmith_construction_complete_fre')
@@ -83,6 +84,15 @@ for age in (3,4):
     for site in ('barracks','guimaraes'):
         assert contains(members[f'attrib/ebps/portuguese/pt_{site}.rgd'],key)
 castle=members['attrib/ebps/portuguese/pt_palmela.rgd']
+recipients={'capital','town_center','house','mill','farm','lumber_camp','mining_camp','market',
+            'dock','monastery','university','alcobaca','sintra','batalha'}
+for stem in recipients|{'keep','range','stable','guimaraes','foundry','feitoria','aveiro'}:
+    block=members[f'attrib/ebps/portuguese/pt_{stem}.rgd']
+    assert block.count(b'influence_decorator')==int(stem in recipients),stem
+    assert not contains(block,'influence_buff'),stem
+    # Compiled locstrings use little-endian IDs, including formatter text.
+    for french in (11197023,11227030,11215384,11274094):
+        assert struct.pack('<I',french) not in block,(stem,french)
 for field in ('pt_reward_ordenanca_3','upgrade_keep_springald','upgrade_keep_cannon','pt_reconquista_monteiro','garrison_keep','landmark_keep_construction_complete'):
     assert contains(castle,field),field
 for stem,model in [('frontier_rider_2','tier2_cavalry_horseman_nrm'),('knight_of_christ_3','knight_templar_3_tem'),

@@ -1,6 +1,6 @@
 """Audit authored references and official parent chains against the installed game."""
 from pathlib import Path
-import sys, json, csv
+import sys, json, csv, re
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from native import *
 from units import ROSTER
@@ -521,6 +521,41 @@ for stem in sorted(districts):
     if stem in sources:
         assert any(i.get('value')==ref('abilities','pt_feitoria_influence') for i in ext(b,'ability_ext').iter('instance_reference')),stem
 print('Verified grid hotkeys, ability positions, group cast flags, 2 influence sources and 14 receivers.')
+from roster import BUILDINGS
+from texts import B
+economy=(ASSETS/'scar/pt/economy.scar').read_text(encoding='utf-8')
+civilians=economy.split('local civilian = {',1)[1].split('}',1)[0]
+assert set(re.findall(r'(pt_\w+)\s*=\s*true',civilians))==receivers
+for key in [*BUILDINGS,'feitoria']:
+    stem='pt_'+key
+    root=local[ref('ebps',stem)]
+    parent=root.find("instance_reference[@name='parent_pbg']").get('value')
+    panels=[u for b in (root,*lineage('ebps',parent)) if (u:=ext(b,'ui_ext')) is not None]
+    assert panels and not root.findall('variant'),stem
+    for panel in panels:
+        assert not any(n.get('value') in {'11197023','11227030','11215384','11274094'}
+                       for n in panel.iter('locstring')),stem
+        assert not any(n.get('value') for n in panel.findall("instance_reference[@name='district_info']")),stem
+    if key in B:
+        assert not any(n.get('value') for panel in panels for n in
+                       panel.findall("template_reference[@name='help_text_formatter']")),stem
+        for field,expected in zip(('screen_name','extra_text','help_text'),B[key]):
+            label=panels[0].find(f"locstring[@name='{field}']")
+            assert label.get('mod')==GUID and messages[label.get('value')]==expected,(stem,field)
+    if key in ('wall','wall_bastion','palisade','palisade_bastion'):
+        assert any(p.find("template_reference[@name='help_text_formatter']/locstring[@name='formatter']") is not None for p in panels),stem
+    rows=[r for panel in panels for r in panel.findall("list[@name='ui_extra_infos']/template_reference")]
+    if stem not in receivers:
+        assert not rows,stem
+        continue
+    assert ext(root,'ui_ext') is panels[0] and panels[0].get('List.ParentItemID')==panels[1].get('List.ItemID'),stem
+    assert panels[0].find("list[@name='ui_extra_infos']").get('overrideParent')=='True',stem
+    row,=rows
+    assert row.find("file[@name='icon']").get('value')=='influence_decorator',stem
+    assert row.find("template_reference[@name='description_formatter']").get('value')=='',stem
+    label=row.find("locstring[@name='description']")
+    assert label.get('mod')==GUID and messages[label.get('value')]=='Gains +40% maximum Health within 2 tiles of a Feitoria or Aveiro Saltworks.',stem
+print('Checked all 33 building tooltips, native wall text and the 14 SCAR influence recipients.')
 for name in ('mill','mining_camp','lumber_camp'):
     assert ext(local[ref('ebps','pt_'+name)],'cost_ext') is None
 montante=local[ref('upgrade','pt_montante')]

@@ -1,8 +1,14 @@
 # Portuguese for Age of Empires IV
 
-**0.9.4 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.5 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.5 changes
+
+- The 14 buildings eligible for Feitoria Influence show a native tooltip row describing the 40% maximum Health bonus within 2 tiles. The active status card still appears only while the bonus applies.
+- Removed French discount text from the Keep, Archery Range, Stable and Guimarães Armory. The Armory and Portas da Cruz Foundry now use their Portuguese descriptions without French landmark formatting.
+- Clarified Ordenança income reservations, free unit queues and which bonuses include Aveiro Saltworks. Gameplay values are unchanged.
 
 ## 0.9.4 changes
 

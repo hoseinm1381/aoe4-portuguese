@@ -3,13 +3,13 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 2,,,,,,Choose English as a human player to command the Portuguese. Expand with Feitorias and deploy gunpowder units in the Castle Age.
 3,,,,,,Portuguese | Standard
 119,,,,,,Unique Technology
-120,,,,,,Archers and Crossbowmen within 6 tiles of a Feitoria gain 2 ranged armor and attack 15% faster.
+120,,,,,,Archers and Crossbowmen within 6 tiles of a Feitoria or Aveiro Saltworks gain 2 ranged armor and attack 15% faster.
 121,,,,,,Aljubarrota Marksmen
 122,,,,,,Horsemen cost 10 less Food and deal 1 additional damage.
 123,,,,,,Light Cavalry Charter
 124,,,,,,Reduces the attack interval of Ordenança from 1.875 to 1.25 seconds.
 125,,,,,,Ordenança Drill
-126,,,,,,Traders and Trade Ships move 5% faster for each completed Feitoria.
+126,,,,,,"Traders and Trade Ships move 5% faster for each completed Feitoria, including Aveiro Saltworks."
 127,,,,,,Feitoria Trade Routes
 128,,,,,,Equip Men-at-Arms with greatswords that deal +3 melee damage and strike nearby enemies for reduced damage.
 129,,,,,,Montante
@@ -33,7 +33,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 147,,,,,,Upgrade all Organ Gun units to Elite Organ Gun.
 148,,,,,,Elite Organ Gun
 149,,,,,,Passive Ability
-150,,,,,,"Non-military buildings within 2 tiles gain 40% Health. Includes Town Centers and Docks. Excludes Blacksmiths, Feitorias and Aveiro Saltworks.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from multiple Feitorias do not stack."
+150,,,,,,"Buildings marked with the Influence icon gain +40% maximum Health within 2 tiles.\r\nWithin 6 tiles, Ordenança gain 4 damage and 1 melee and ranged armor. With Aljubarrota Marksmen, Archers and Crossbowmen gain 2 ranged armor and attack 15% faster.\r\nBonuses from Feitorias and Aveiro Saltworks do not stack."
 151,,,,,,Feitoria Influence
 152,,,,,,Active Ability
 153,,,,,,"For 8 seconds, Healing Strike restores 2 Health per strike and this unit gains 1 melee and ranged armor."
@@ -64,12 +64,12 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 178,,,,,,Must be at least 8 tiles from your Capital Town Center.
 179,,,,,,Must be at least 8 tiles from your Feitoria.
 180,,,,,,Must be at least 8 tiles from your Aveiro Saltworks.
-181,,,,,,"Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Each Ordenança trained reduces base income by 12 per minute.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks."
+181,,,,,,"Accepts all resources. Generates 20 resources per minute. For every 10 resources dropped off here, income rises by 0.5 per minute, up to 150.\r\nGains a permanent arrow at 50, 100 and 150 base income. Queuing an Ordenança reduces base income by 12 per minute. Cancel to recover the cost.\r\nBuild at least 8 tiles from your Capital Town Center, other Feitorias and Aveiro Saltworks."
 182,,,,,,Economic Building
 183,,,,,,Feudal Age Landmark
 184,,,,,,Acts as a Barracks. All Barracks train infantry 10% faster and for 10% fewer resources.
 185,,,,,,Guimarães Armory
-186,,,,,,Acts as a Monastery. Each of the 3 Relics held here increases the income and income limit of all Feitorias by 5%.
+186,,,,,,Acts as a Monastery. Each Relic stored here increases income and maximum income at Feitorias and Aveiro Saltworks by 5%. Holds up to 3 Relics.
 187,,,,,,Alcobaça Monastery
 188,,,,,,Castle Age Landmark
 189,,,,,,Palmela Castle
@@ -84,9 +84,9 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 198,,,,,,Select Ordenança as the next Reconquista reward. Accumulated points are kept.
 199,,,,,,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.
 200,,,,,,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
-201,,,,,,Acts as a Feitoria outside the build limit. Starts at 40 resources per minute and automatically queues one free Ordenança on completion. The unit trains in 3 seconds.\r\nMust be at least 8 tiles from your Capital Town Center and other Feitorias.
-202,,,,,,"Acts as a Keep. Earn 1 Reconquista point per 10 resources worth of enemy units killed. Choose a reward here. Once enough points are earned, the selected unit trains for free in 3 seconds."
-203,,,,,,Acts as a University. Each technology researched since the start of the match increases Feitoria income and its limit by 1%. Emplacements do not count.
+201,,,,,,Acts as a Feitoria with a starting income of 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 3 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias.
+202,,,,,,"Acts as a Keep. Choose a unit to train for free through Reconquista.\r\nEarn 1 point for every 10 resources worth of enemy units you kill. Once enough points are earned, the chosen unit trains in 3 seconds when queue space and Population allow."
+203,,,,,,Acts as a University. Each technology you research increases income and maximum income at Feitorias and Aveiro Saltworks by 1%.\r\nIncludes earlier research. Excludes Age advancements and emplacements.
 204,,,,,,Wonder
 205,,,,,,Fishing Boats move 25% faster (1.875 tiles per second). Age of Discovery grants them +3 tiles of sight.
 206,,,,,,Atlantic Mariners
@@ -109,6 +109,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 223,,,,,,Feitoria Guard
 224,,,,,,Opens combat with a javelin that deals bonus damage against cavalry and slows the target by 15% for 3 seconds. Further hits refresh the duration. The slow does not stack.
 225,,,,,,Opening Javelin
+226,,,,,,Gains +40% maximum Health within 2 tiles of a Feitoria or Aveiro Saltworks.
 9801,,,,,,Reconquista
 9802,,,,,,Frontier Rider
 9803,,,,,,Monteiro

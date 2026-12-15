@@ -37,6 +37,8 @@ def bind():
     info_cards()
     from building_selection import building_selection
     building_selection()
+    from influence import building_tooltips
+    building_tooltips(native)
     # Like Persia, resolve the private flag through the squad's own icon
     # namespace. Include the Palmela copies made after the regular units.
     from progression import squad_info
