@@ -1,8 +1,13 @@
 # Portuguese for Age of Empires IV
 
-**0.9.6 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.7 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.7 changes
+
+- Selecting a Feitoria or Aveiro could crash the game even before Bell was activated. Both now use the same five text bindings and resource icons as the idle 0.9.3 panel. The separate timer bar and its hidden controls have been removed.
+- During Bell, the arrow line also shows the seconds remaining. The static label over the building, 10-second duration, modifiers and 0.9.6 simulation optimizations are unchanged. Verify selection first, then activation in a fresh match.
 
 ## 0.9.6 changes
 

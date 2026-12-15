@@ -531,6 +531,9 @@ local function auras(p, sites)
 end
 
 local hudName, hud, hudOwner, hudSite = "PortugueseFeitoriaHUD", nil, nil, nil
+-- Timing is local bookkeeping only. Pass just the five displayed strings
+-- to the fort presenter, even when Bell is active.
+local hudSeconds
 local frame = [[
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,357"
@@ -554,18 +557,12 @@ local panel = frame .. [[
             <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,0,0" Text="{Binding [gold]}"/>
         </StackPanel>
         <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding [defenses]}"/>
-]]
-local panelEnd = [[
-        <StackPanel Visibility="{Binding [showBell], Converter={StaticResource BoolToVis}}">
-            <TextBlock Foreground="#FFE098" FontSize="16" Margin="0,4,0,2" Text="{Binding [bell]}"/>
-            <Border Background="#FFD470" Height="4" HorizontalAlignment="Left" Width="{Binding [bellWidth]}"/>
-        </StackPanel>
     </StackPanel>
 </Border>]]
 
 local function hide()
     if hud then UI_Remove(hudName) end
-    hud, hudOwner, hudSite = nil, nil, nil
+    hud, hudOwner, hudSite, hudSeconds = nil, nil, nil, nil
 end
 
 local function show(p, sites, palace)
@@ -591,20 +588,22 @@ local function show(p, sites, palace)
     for _, site in ipairs(sites) do
         if Misc_IsEntitySelected(site.e) and (p.player == viewer or Player_CanSeeEntity(viewer, site.e)) then
             local seconds = site.book.bell and math.ceil(PT_Remaining(site.e, "bell_of_the_feitoria")) or 0
-            local bell = seconds > 0 and Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9816")) .. "   " .. seconds .. "s" or ""
             if hud and hud.research then hide() end
-            hudOwner, hudSite = p.player, Entity_GetID(site.e)
+            hudOwner, hudSite, hudSeconds = p.player, Entity_GetID(site.e), seconds
             local title = PT_Name(site.e) == "pt_aveiro" and "9811" or "9809"
             local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. title)) .. string.format("   +%.9g / %.9g per min", site.book.rate, site.book.limit)
             local info = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9810")) .. "   " .. (site.book.applied or 0) .. "/3"
-            if not hud or hud.rate ~= rate or hud.defenses ~= info or hud.bell ~= bell then
+            if seconds > 0 then
+                info = info .. "    |    " .. Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9816")) .. "   " .. seconds .. "s"
+            end
+            if not hud or hud.rate ~= rate or hud.defenses ~= info then
                 local first = not hud
                 local quarter = string.format("+%.4g", site.book.rate / 4)
-                hud = {rate=rate, defenses=info, bell=bell, showBell=seconds > 0, seconds=seconds, bellWidth=22*seconds, food=quarter, wood=quarter,
+                hud = {rate=rate, defenses=info, food=quarter, wood=quarter,
                        gold=string.format("+%.4g", site.book.rate / 2)}
                 if first then
                     UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
-                        {IsHitTestVisible = false, Xaml = panel .. panelEnd,
+                        {IsHitTestVisible = false, Xaml = panel,
                          DataContext = UI_CreateDataContext(hud)})
                 else
                     UI_SetDataContext(hudName, hud)
@@ -632,7 +631,7 @@ refreshBell = function(player, id, book)
         removeHint(id)
     end
     if visible and book.rate and Misc_IsEntitySelected(e) then
-        if hudSite ~= id or not hud or hud.seconds ~= seconds then
+        if hudSite ~= id or not hud or hudSeconds ~= seconds then
             show({player=player}, {{e=e, book=book}})
         end
     elseif hudSite == id then hide() end
@@ -640,7 +639,7 @@ end
 
 function PT_EconRestore()
     for id in pairs(bellHints) do removeHint(id) end
-    hud, hudOwner, hudSite, bellHints = nil, nil, nil, {}
+    hud, hudOwner, hudSite, hudSeconds, bellHints = nil, nil, nil, nil, {}
 end
 
 function PT_EconInit(p)

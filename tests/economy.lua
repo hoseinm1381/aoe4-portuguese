@@ -93,6 +93,17 @@ function Loc_ToAnsi(s)
 end
 function UI_CreateDataContext(data) return data end
 local mounts = 0
+local function checkFortData(ctx)
+    local fields = {rate=true,food=true,wood=true,gold=true,defenses=true}
+    for key,value in pairs(ctx) do
+        assert(fields[key] and type(value)=="string",key)
+        fields[key]=nil
+    end
+    assert(not next(fields))
+end
+local function bellSeconds()
+    return tonumber(ui.defenses:match("Bell of the Feitoria   (%d+)s$"))
+end
 function UI_AddChild(_,_,_,config)
     mounts = mounts + 1
     assert(not ui)
@@ -105,12 +116,19 @@ function UI_AddChild(_,_,_,config)
         assert(config.Xaml:find("pack://application:,,,/WPFGUI;component/icons/resources/resource_"..name.."_icon.png",1,true))
     end
     ui=config.DataContext
-    for _,field in ipairs({"bell","showBell","bellWidth"}) do
-        assert(config.Xaml:find("["..field.."]",1,true))
+    -- Selection alone must never instantiate a hidden timer or size binding.
+    checkFortData(ui)
+    local bindings=0
+    for attr,field in config.Xaml:gmatch('(%w+)="{Binding %[(%w+)%]') do
+        assert(attr=="Text" and ui[field])
+        bindings=bindings+1
     end
-    assert(ui.showBell == (ui.seconds>0))
+    assert(bindings==5 and not config.Xaml:find("Visibility="))
 end
-function UI_SetDataContext(_,ctx) ui=ctx end
+function UI_SetDataContext(_,ctx)
+    if not ctx.research then checkFortData(ctx) end
+    ui=ctx
+end
 function UI_Remove() assert(ui);ui=nil end
 function Modifier_Create(_,prop,usage,_,amount,slot)
     return {prop=prop..(slot or ""),usage=usage,amount=amount}
@@ -214,7 +232,7 @@ site.total_resources_deposited=6600
 site.bell=true
 tick(2)
 assert(book.base==150 and site.fx.damage_weapon_modifierhardpoint_03.amount==1.5)
-assert(ui.bell=="Bell of the Feitoria   10s")
+assert(ui.defenses=="Arrows   3/3    |    Bell of the Feitoria   10s")
 site.housed=2
 tick()
 assert(site.fx.range_weapon_modifierhardpoint_08.amount==1.3 and site.fx.damage_weapon_modifierhardpoint_09.amount==1.5)
@@ -481,44 +499,44 @@ PT_BuildingAbility(action,{id=second.id})
 PortugueseMode_AbilityExecuted(action)
 assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
 assert(not second["pt:pt_info_bell_of_the_feitoria"] and count==0)
-assert(second.fx.sight_radius_modifier and not ui.showBell)
+assert(second.fx.sight_radius_modifier and not bellSeconds())
 time=time+0.125
 PT_ExpireBells(p,time)
-assert(ui.showBell and mounts==before)
+assert(bellSeconds() and mounts==before)
 assert(second["pt:pt_info_bell_of_the_feitoria"])
-assert(count==1 and markers[second.id] and ui.seconds==10 and ui.bellWidth==220)
+assert(count==1 and markers[second.id] and bellSeconds()==10)
 assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
 assert(second.fx.range_weapon_modifierhardpoint_08.amount==1.3)
 assert(not second.fx.damage_weapon_modifierhardpoint_02)
 assert(not second.fx.range_weapon_modifierhardpoint_08.expires)
 time=time+7.875
 PT_ExpireBells(p,time)
-assert(count==1 and markers[second.id] and ui.seconds==2 and ui.bellWidth==44)
+assert(count==1 and markers[second.id] and bellSeconds()==2)
 time=time+1.875
 PT_ExpireBells(p,time)
 assert(second.fx.range_weapon_modifierhardpoint_08)
-assert(count==1 and markers[second.id] and ui.seconds==1)
+assert(count==1 and markers[second.id] and bellSeconds()==1)
 time=time+0.125
 PT_ExpireBells(p,time)
-assert(not next(markers) and ui.bell=="")
+assert(not next(markers) and not bellSeconds())
 assert(not second["pt:pt_info_bell_of_the_feitoria"])
 assert(not second.fx.sight_radius_modifier and not second.fx.damage_weapon_modifierhardpoint_01)
 assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_08)
 time=time+60
 PortugueseMode_AbilityExecuted(action)
-assert(count==1 and mounts==before and not ui.showBell)
+assert(count==1 and mounts==before and not bellSeconds())
 PT_ExpireBells(p,time)
-assert(count==2 and ui.seconds==10)
+assert(count==2 and bellSeconds()==10)
 -- Reproduce the stale world label when the slower economy tick runs first.
 second.housed=2
 tick()
 PT_ExpireBells(p,time)
-assert(count==2 and markers[second.id] and ui.seconds==9 and ui.bellWidth==198)
+assert(count==2 and markers[second.id] and bellSeconds()==9)
 time=time+8
 tick()
-assert(not next(markers) and ui.bell=="" and not second.fx.sight_radius_modifier)
+assert(not next(markers) and not bellSeconds() and not second.fx.sight_radius_modifier)
 PT_ExpireBells(p,time)
-assert(mounts==before and not ui.showBell)
+assert(mounts==before and not bellSeconds())
 assert(not next(markers) and not second["pt:pt_info_bell_of_the_feitoria"])
 time=time+60
 PortugueseMode_AbilityExecuted(action)
@@ -535,7 +553,7 @@ PT_ExpireBells(p,time)
 assert(not next(markers) and not ui and salt.fx.sight_radius_modifier)
 canSee=true
 PT_ExpireBells(p,time)
-assert(markers[salt.id] and ui.seconds==10 and ui.rate:find("Aveiro"))
+assert(markers[salt.id] and bellSeconds()==10 and ui.rate:find("Aveiro"))
 canSee=false
 PT_ExpireBells(p,time)
 assert(not next(markers) and not ui)
@@ -566,6 +584,20 @@ local function checkBell(siteName, garrison, selected, level, globalFirst)
     assert(house["pt:pt_info_health"])
     p.econ.books[e.id].tier=level
     tick()
+    -- Regression: selecting a newly completed site and waiting without
+    -- activating Bell must display only income, resource split and arrows.
+    if selected then
+        local first=mounts
+        tick(12)
+        assert(mounts==first and ui.defenses=="Arrows   "..level.."/3")
+        assert(not next(markers) and not e.fx.sight_radius_modifier)
+        e.selected=false
+        tick()
+        assert(not ui)
+        e.selected=true
+        tick()
+        assert(ui and not bellSeconds())
+    end
     local mounted=mounts
     local request={ability=action.ability,executer=e}
     if globalFirst then PortugueseMode_AbilityExecuted(request) end
@@ -583,11 +615,11 @@ local function checkBell(siteName, garrison, selected, level, globalFirst)
         assert(mounts==mounted)
         if step<80 then
             assert(count==1 and markers[e.id] and e["pt:pt_info_bell_of_the_feitoria"])
-            if selected then assert(ui.showBell and ui.seconds==math.ceil(10-step/8)) end
+            if selected then assert(bellSeconds()==math.ceil(10-step/8)) end
         end
     end
     assert(not next(markers) and not next(e.fx) and not e["pt:pt_info_bell_of_the_feitoria"])
-    assert(not ui or ui.bell=="")
+    assert(not ui or ui.defenses=="Arrows   "..level.."/3")
     PT_EconCleanup(p)
     assert(not ui and not next(registered) and not next(house.fx))
 end
