@@ -129,7 +129,8 @@ assert contains(members['attrib/ebps/portuguese/pt_organ_gun_3.rgd'],'pt_upgrade
 cards={k for k in members if k.startswith('attrib/abilities/portuguese/pt_info_')}
 assert len(cards)==17
 for effect in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order'):
-    assert 'attrib/abilities/portuguese/pt_info_'+effect+'.rgd' in cards
+    assert 'attrib/upgrade/portuguese/pt_status_'+effect+'.rgd' in members
+    assert contains(members['attrib/abilities/portuguese/pt_info_'+effect+'.rgd'],'pt_status_'+effect)
 for tech in ('royal_charters','light_cavalry_charter','nau_broadsides','aljubarrota_marksmen','feitoria_trade_routes','ordenanca_drill'):
     assert contains(members['attrib/abilities/portuguese/pt_info_'+tech+'.rgd'],'pt_'+tech)
 for locale in ('en','es'):

@@ -1,14 +1,13 @@
--- Independent per-receiver state. Repeated grants or removal of a static
--- ability indicate that the card lifetime diverged from its modifier.
+-- The static card is displayed only when its own entity has the local marker.
 function BP_GetAbilityBlueprint(name) return name end
-function Squad_HasAbility(s, bp) return s[bp] == true end
-function Squad_AddAbility(s, bp)
-    assert(bp:find("pt:pt_info_", 1, true) == 1 and not s[bp])
-    s[bp] = true
+function BP_GetUpgradeBlueprint(name) return name end
+function Entity_HasUpgrade(e, key) return e[key] == true end
+function Entity_CompleteUpgrade(e, key)
+    assert(e.id and not e[key])
+    e[key] = true
 end
-function Squad_RemoveAbility(s, bp)
-    assert(s[bp])
-    s[bp] = nil
+function Entity_RemoveUpgrade(e, key)
+    assert(e.id and e[key])
+    e[key] = nil
 end
-Entity_HasAbility, Entity_AddAbility, Entity_RemoveAbility = Squad_HasAbility, Squad_AddAbility, Squad_RemoveAbility
 dofile("mod/Portuguese/assets/scar/pt/status.scar")

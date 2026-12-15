@@ -177,7 +177,7 @@ function PT_ExpireBells(p, now)
             if now >= book.bellUntil or not Entity_IsValid(id) then
                 clearBook(id, book)
             elseif not book.bellCard then
-                -- Do not mutate the caster's ability list during GE_AbilityExecuted.
+                -- Keep UI marker changes outside GE_AbilityExecuted.
                 PT_StatusCard(Entity_FromID(id), "bell_of_the_feitoria", true)
                 book.bellCard = true
             end
@@ -370,6 +370,7 @@ local function scan(p)
                 sites[#sites+1] = {id = id, e = e, book = book, pos = Entity_GetPosition(e),
                                   halfWidth = PT_Catalog.fortHalfWidth[name]}
             else
+                if book.bell then clearBook(id, book) end
                 book.total = total
             end
         elseif name == "pt_alcobaca" and operational(e) then
@@ -446,10 +447,19 @@ function PT_IsCivilian(name)
     return civilian[name] == true
 end
 
-local function clearAura(id, fx)
+local function clearAura(state, id, fx)
     if Entity_IsValid(id) then
         Modifier_Remove(fx.handles)
-        if fx.kind ~= "trade" then PT_StatusCard(Entity_FromID(id), fx.kind, false) end
+        if fx.kind ~= "trade" then
+            -- Conversion can move an actor to a player already processed this tick.
+            -- Release our handles without hiding the new owner's identical aura.
+            local e = Entity_FromID(id)
+            local current = not World_OwnsEntity(e) and owner(Entity_GetPlayerOwner(e))
+            local replacement = current and current ~= state and current.auras[id]
+            if not replacement or replacement.kind ~= fx.kind then
+                PT_StatusCard(e, fx.kind, false)
+            end
+        end
     end
 end
 
@@ -506,7 +516,7 @@ local function auras(p, sites)
         local fx = old[id]
         local scale = kind == "trade" and trade or 0
         if fx and (kind ~= fx.kind or fx.name ~= name or fx.scale ~= scale) then
-            clearAura(id, fx)
+            clearAura(state, id, fx)
             fx = nil
         end
         if kind then
@@ -526,7 +536,7 @@ local function auras(p, sites)
     for id, cached in pairs(state.influence) do
         if cached.seen ~= state.last then state.influence[id] = nil end
     end
-    for id, fx in pairs(old) do clearAura(id, fx) end
+    for id, fx in pairs(old) do clearAura(state, id, fx) end
     state.auras = current
 end
 
@@ -698,7 +708,7 @@ function PT_EconCleanup(p)
         clearBook(id, book)
     end
     for id, fx in pairs(p.econ.auras) do
-        clearAura(id, fx)
+        clearAura(p.econ, id, fx)
     end
     p.econ = nil
     if hudOwner == p.player then hide() end

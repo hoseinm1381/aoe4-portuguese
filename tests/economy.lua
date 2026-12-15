@@ -271,9 +271,9 @@ tick()
 assert(ui.rate=="Aveiro Saltworks   +40 / 150 per min" and ui.gold=="+20")
 salt.selected=false
 assert(guardUnit.fx.damage_weapon_modifierhardpoint_01.amount==4)
-assert(guardUnit["pt:pt_info_guard"] and mill["pt:pt_info_health"])
-assert(archer["pt:pt_info_marks"] and crossbow["pt:pt_info_marks"])
-assert(not farFarm["pt:pt_info_health"] and not trader["pt:pt_info_trade"])
+assert(guardUnit["pt:pt_status_guard"] and mill["pt:pt_status_health"])
+assert(archer["pt:pt_status_marks"] and crossbow["pt:pt_status_marks"])
+assert(not farFarm["pt:pt_status_health"] and not trader["pt:pt_status_trade"])
 assert(archer.fx.armor_scalar_for_ranged_damage.amount==2)
 local bowTime=0.75+0.75*archer.fx.reload_weapon_modifierhardpoint_01.amount
 local crossbowTime=0.25+1.75*crossbow.fx.reload_weapon_modifierhardpoint_01.amount
@@ -301,24 +301,34 @@ assert(Entity_IsHardpointActive(salt,0) and book.applied==3)
 local nearReads, farReads = positions[mill.id], positions[farFarm.id]
 tick(3)
 assert(positions[mill.id]==nearReads and positions[farFarm.id]==farReads)
+-- Six tiles (24 metres) from Aveiro. Both effects end immediately beyond it.
+guardUnit.x,archer.x=49,49
+tick()
+assert(guardUnit["pt:pt_status_guard"] and archer["pt:pt_status_marks"])
+guardUnit.x,archer.x=49.01,49.01
+tick()
+assert(not guardUnit["pt:pt_status_guard"] and not archer["pt:pt_status_marks"])
+guardUnit.x,archer.x=12,12
+tick()
+assert(guardUnit["pt:pt_status_guard"] and archer["pt:pt_status_marks"])
 guardUnit.x,archer.x,mill.progress=70,70,0.5
 tick()
 assert(not next(guardUnit.fx) and not next(archer.fx) and not next(mill.fx))
-assert(not guardUnit["pt:pt_info_guard"] and not archer["pt:pt_info_marks"] and not mill["pt:pt_info_health"])
-assert(crossbow["pt:pt_info_marks"])
+assert(not guardUnit["pt:pt_status_guard"] and not archer["pt:pt_status_marks"] and not mill["pt:pt_status_health"])
+assert(crossbow["pt:pt_status_marks"])
 mill.progress=1
 tick()
-assert(mill["pt:pt_info_health"] and positions[mill.id]==nearReads+1)
+assert(mill["pt:pt_status_health"] and positions[mill.id]==nearReads+1)
 local edge=add("house",40)
 tick()
-assert(edge["pt:pt_info_health"])
+assert(edge["pt:pt_status_health"])
 salt.progress=0
 tick()
-assert(not edge["pt:pt_info_health"] and not next(edge.fx))
-assert(mill["pt:pt_info_health"])
+assert(not edge["pt:pt_status_health"] and not next(edge.fx))
+assert(mill["pt:pt_status_health"])
 salt.progress=1
 tick()
-assert(edge["pt:pt_info_health"])
+assert(edge["pt:pt_status_health"])
 for _,name in ipairs({"manual","age","instant","outpost"}) do
     local event={executer=site,upgrade=name}
     PT_EconResearchStart(event)
@@ -498,12 +508,12 @@ local before=mounts
 PT_BuildingAbility(action,{id=second.id})
 PortugueseMode_AbilityExecuted(action)
 assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
-assert(not second["pt:pt_info_bell_of_the_feitoria"] and count==0)
+assert(not second["pt:pt_status_bell_of_the_feitoria"] and count==0)
 assert(second.fx.sight_radius_modifier and not bellSeconds())
 time=time+0.125
 PT_ExpireBells(p,time)
 assert(bellSeconds() and mounts==before)
-assert(second["pt:pt_info_bell_of_the_feitoria"])
+assert(second["pt:pt_status_bell_of_the_feitoria"])
 assert(count==1 and markers[second.id] and bellSeconds()==10)
 assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
 assert(second.fx.range_weapon_modifierhardpoint_08.amount==1.3)
@@ -519,7 +529,7 @@ assert(count==1 and markers[second.id] and bellSeconds()==1)
 time=time+0.125
 PT_ExpireBells(p,time)
 assert(not next(markers) and not bellSeconds())
-assert(not second["pt:pt_info_bell_of_the_feitoria"])
+assert(not second["pt:pt_status_bell_of_the_feitoria"])
 assert(not second.fx.sight_radius_modifier and not second.fx.damage_weapon_modifierhardpoint_01)
 assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_08)
 time=time+60
@@ -537,7 +547,7 @@ tick()
 assert(not next(markers) and not bellSeconds() and not second.fx.sight_radius_modifier)
 PT_ExpireBells(p,time)
 assert(mounts==before and not bellSeconds())
-assert(not next(markers) and not second["pt:pt_info_bell_of_the_feitoria"])
+assert(not next(markers) and not second["pt:pt_status_bell_of_the_feitoria"])
 time=time+60
 PortugueseMode_AbilityExecuted(action)
 second.selected=false
@@ -581,7 +591,7 @@ local function checkBell(siteName, garrison, selected, level, globalFirst)
     local house=add("house",10)
     PT_Refresh(p)
     tick()
-    assert(house["pt:pt_info_health"])
+    assert(house["pt:pt_status_health"])
     p.econ.books[e.id].tier=level
     tick()
     -- Regression: selecting a newly completed site and waiting without
@@ -604,7 +614,7 @@ local function checkBell(siteName, garrison, selected, level, globalFirst)
     PT_BuildingAbility(request,{id=e.id})
     if not globalFirst then PortugueseMode_AbilityExecuted(request) end
     assert(notices==1 and count==0 and e.fx.sight_radius_modifier)
-    assert(not e["pt:pt_info_bell_of_the_feitoria"])
+    assert(not e["pt:pt_status_bell_of_the_feitoria"])
     for step=1,80 do
         time=time+0.125
         PT_ExpireBells(p,time)
@@ -614,11 +624,11 @@ local function checkBell(siteName, garrison, selected, level, globalFirst)
         end
         assert(mounts==mounted)
         if step<80 then
-            assert(count==1 and markers[e.id] and e["pt:pt_info_bell_of_the_feitoria"])
+            assert(count==1 and markers[e.id] and e["pt:pt_status_bell_of_the_feitoria"])
             if selected then assert(bellSeconds()==math.ceil(10-step/8)) end
         end
     end
-    assert(not next(markers) and not next(e.fx) and not e["pt:pt_info_bell_of_the_feitoria"])
+    assert(not next(markers) and not next(e.fx) and not e["pt:pt_status_bell_of_the_feitoria"])
     assert(not ui or ui.defenses=="Arrows   "..level.."/3")
     PT_EconCleanup(p)
     assert(not ui and not next(registered) and not next(house.fx))
@@ -634,4 +644,28 @@ for _,siteName in ipairs({"feitoria","aveiro"}) do
     end
 end
 print("Portuguese Bell 48 indexed activation and expiry cases passed")
+-- The current owner already ran its aura pass. The outgoing player's
+-- cleanup must leave the current owner's identical guard marker alone.
+entities,p.entities,p.effects={},{},{active={}}
+PT_EconInit(p)
+local source=add("aveiro",0)
+local converted=add("ordenanca_2",12)
+PT_Refresh(p)
+tick()
+assert(converted["pt:pt_status_guard"])
+local incoming={player={},econ={auras={[converted.id]={kind="guard"}}}}
+PT_Match.players[2]=incoming
+function Entity_GetPlayerOwner(e) return e==converted and incoming.player or owner end
+table.remove(p.entities)
+PT_Refresh(p)
+tick()
+assert(not next(converted.fx) and converted["pt:pt_status_guard"])
+PT_Match.players[2]=nil
+PortugueseMode_AbilityExecuted({ability=action.ability,executer=source})
+PT_ExpireBells(p,time)
+assert(source["pt:pt_status_bell_of_the_feitoria"])
+source.progress=0
+tick()
+assert(not next(source.fx) and not source["pt:pt_status_bell_of_the_feitoria"])
+PT_EconCleanup(p)
 print("Portuguese economy simulation passed")

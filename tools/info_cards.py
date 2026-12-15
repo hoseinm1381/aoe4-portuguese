@@ -66,9 +66,46 @@ def researched_cards():
             _attach('ebps', producer, card)
 
 
+def _status_cards():
+    from influence import RECIPIENTS
+    from progression import field, requirement
+    # Native usage_and_display checks the individual actor's completed upgrade.
+    # This also works on squad commands (Ottoman Grand Galley production).
+    targets = {
+        'guard': ('sbps', ('ordenanca', 'reward_ordenanca'), range(1, 5)),
+        'marks': ('sbps', ('archer', 'crossbowman'), range(2, 5)),
+        'vow_of_the_order': ('sbps', ('knight_of_christ', 'reward_knight_of_christ'), (3, 4)),
+        'anchored_broadside': ('sbps', ('war_nau',), (3,)),
+        'bell_of_the_feitoria': ('ebps', ('feitoria', 'aveiro'), (None,)),
+        'health': ('ebps', tuple(name[3:] for name in RECIPIENTS), (None,)),
+    }
+    # Empty extension copied only onto infantry and cavalry that lack one.
+    empty = ext(load('ebps', 'unit_archer_2_nrm'), 'upgrade_ext')
+    assert empty.get('List.ListAction') == 'Append'
+    for key, (category, names, tiers) in targets.items():
+        source = ('upgrade', 'pt_ordenanca_ready')
+        marker = ('upgrade', 'pt_status_' + key)
+        sources[marker] = sources[source]
+        gate = created[marker] = deepcopy(created[source])
+        for tag, value in (('ui_event_cue', 'False'), ('hotkey_binding', ''), ('hotkey_name', '')):
+            field(gate, tag, value)
+        card = ('abilities', 'pt_info_' + key)
+        req = created[card].find("group/list[@name='requirements']")
+        req[:] = [requirement(ref(*marker), entity=True)]
+        for name in names:
+            for tier in tiers:
+                if name == 'crossbowman' and tier == 2:
+                    continue
+                stem = name if tier is None else f'{name}_{tier}'
+                if category == 'sbps' and name != 'war_nau':
+                    actor = created['ebps', 'pt_' + stem]
+                    if not any(ext(parent, 'upgrade_ext') is not None
+                               for parent in native.lineage('ebps', sources['ebps', 'pt_' + stem])):
+                        actor.find("list[@name='extensions']").append(deepcopy(empty))
+                _attach(category, stem, ref(*card))
+
+
 def info_cards():
-    # These are granted by the simulation only while the matching modifiers
-    # exist. They must never be in a static ability list.
     for key in ('vow_of_the_order', 'anchored_broadside', 'bell_of_the_feitoria'):
         title, _, description = A[key]
         _card(key, title + ' (Active)', description, 'ability\\pt_' + key, 'Active Effect')
@@ -109,3 +146,4 @@ def info_cards():
             if ('sbps', 'pt_reward_' + stem) in created:
                 _attach('sbps', 'reward_' + stem, *cards)
     researched_cards()
+    _status_cards()

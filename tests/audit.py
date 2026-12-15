@@ -482,7 +482,24 @@ for name,card in cards.items():
     if not icon.startswith('races\\') and icon!='influence_buff':assert (ASSETS/'ui/icons'/(icon+'.png')).is_file(),icon
     tech=name.removeprefix('pt_info_')
     gates=card.find("list[@name='requirements']")
-    if tech in T:
+    if name in dynamic:
+        gate,=gates
+        marker=ref('upgrade','pt_status_'+tech)
+        assert gate.get('value')==r'requirements\required_entity_upgrade'
+        assert gate.find("instance_reference[@name='upgrade_name']").get('value')==marker
+        assert gate.find("enum[@name='reason']").get('value')=='usage_and_display'
+        for flag,expected in [('is_present','True'),('include_completed','True'),('include_queued','False')]:
+            assert gate.find(f"bool[@name='{flag}']").get('value')==expected
+        assert card.find("bool[@name='ui_visibility_ignore_prerequisite']").get('value')=='False'
+        token=local[marker].find('group')
+        assert not len(token.find("list[@name='upgrade_type']"))
+        assert not any(n.get('value') for n in token.iter('state_tree_node'))
+        assert value(token,'time_seconds')==0 and value(token,'local_max_limit')==1
+        # Conditions can reference a marker. No producer offers it for research.
+        assert not any(node.get('value')==marker for root in local.values()
+                       for node in root.findall(".//instance_reference[@name='upgrade']"))
+        assert token.find(".//bool[@name='ui_event_cue']").get('value')=='False'
+    elif tech in T:
         gate,=gates
         assert gate.find("enum[@name='reason']").get('value')=='usage_and_display'
         assert gate.find("instance_reference[@name='upgrade_name']").get('value')==ref('upgrade','pt_'+tech)
@@ -497,15 +514,33 @@ for k,unit in local.items():
     linked.update(refs)
     if k.startswith('sbps\\'):
         stem=canonical(k).replace('pt_reward_','pt_')
-        if stem.startswith('pt_ordenanca_'): assert set(refs)=={'pt_info_ordenanca','pt_info_ordenanca_drill'},k
+        if stem.startswith('pt_ordenanca_'): assert set(refs)=={'pt_info_ordenanca','pt_info_ordenanca_drill','pt_info_guard'},k
         if stem.startswith('pt_monteiro_'): assert refs==['pt_info_monteiro'],k
         if stem.startswith(('pt_espingardeiro_', 'pt_frontier_rider_', 'pt_organ_gun_')): assert not refs,k
-assert linked==set(cards)-dynamic
+assert linked==set(cards)
 print('Verified 6 dynamic effects, 6 research gates and 5 permanent info cards.')
 sources=expected_blockers-{'pt_capital'}
 receivers={'pt_capital','pt_town_center','pt_dock','pt_house','pt_mill','pt_farm',
            'pt_lumber_camp','pt_mining_camp','pt_market','pt_monastery','pt_university',
            'pt_alcobaca','pt_sintra','pt_batalha'}
+expected_cards={
+    'guard':{'pt_'+prefix+'ordenanca_'+str(t) for prefix in ('','reward_') for t in range(1,5)},
+    'marks':{'pt_archer_2','pt_archer_3','pt_archer_4','pt_crossbowman_3','pt_crossbowman_4'},
+    'health':receivers, 'bell_of_the_feitoria':{'pt_feitoria','pt_aveiro'},
+    'vow_of_the_order':{'pt_'+prefix+'knight_of_christ_'+str(t) for prefix in ('','reward_') for t in (3,4)},
+    'anchored_broadside':{'pt_war_nau_3'},
+}
+for key,targets in expected_cards.items():
+    kind='ebps' if key in ('health','bell_of_the_feitoria') else 'sbps'
+    found={path for path,b in local.items() if any(n.get('value')==ref('abilities','pt_info_'+key)
+           for n in b.iter('instance_reference'))}
+    assert found=={ref(kind,stem) for stem in targets}, (key,found)
+    for stem in targets:
+        actor=local[ref('ebps',stem)]
+        while ext(actor,'upgrade_ext') is None:
+            parent=actor.find("instance_reference[@name='parent_pbg']").get('value')
+            actor=local[parent] if parent in local else load('ebps',parent)
+print('Verified per-entity upgrade support for all 34 active card recipients.')
 districts={canonical(path) for path,b in local.items() if path.startswith('ebps\\')
            and ext(b,'district_generator_ext') is not None}
 assert districts==sources|receivers,districts^(sources|receivers)

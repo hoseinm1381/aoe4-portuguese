@@ -1,18 +1,11 @@
--- Only grant off-grid information cards, never the command itself. Native
--- removal works only for dynamically added abilities. Simulation-side so
--- observers see the same card when allowed to inspect the recipient.
+-- Cards are permanent, off-grid passives with a required_entity_upgrade
+-- display condition. The marker is local to the same entity as the effect.
+-- Never add/remove an always-on ability from the selection panel at runtime.
 function PT_StatusCard(e, key, enabled)
     if not e or e == 0 then return end
-    local building = key == "health" or key == "bell_of_the_feitoria"
-    local bp = BP_GetAbilityBlueprint(PT_GUID .. "pt_info_" .. key)
+    local bp = BP_GetUpgradeBlueprint(PT_GUID .. "pt_status_" .. key)
     if not bp or bp == 0 then return end
-    if building then
-        if Entity_HasAbility(e, bp) == enabled then return end
-        if enabled then Entity_AddAbility(e, bp) else Entity_RemoveAbility(e, bp) end
-    else
-        local squad = Entity_GetSquad(e)
-        if not squad or squad == 0 or not Squad_RemoveAbility then return end
-        if Squad_HasAbility(squad, bp) == enabled then return end
-        if enabled then Squad_AddAbility(squad, bp) else Squad_RemoveAbility(squad, bp) end
+    if Entity_HasUpgrade(e, bp) ~= enabled then
+        if enabled then Entity_CompleteUpgrade(e, bp) else Entity_RemoveUpgrade(e, bp) end
     end
 end

@@ -8,11 +8,12 @@ local armies = {[owner]={}, [ally]={}, [enemy]={}}
 local units, writes = {}, 0
 local p = {id=1, player=owner, entities={}}
 PT_Match = {players={p}}
-local scans, queries, groups, created, destroyed = 0, {}, {}, 0, 0
+local scans, groups, destroyed = {}, {}, 0
+GE_DamageReceived = 17
 local listening = false
 function Rule_Exists(fn) assert(fn==PT_CombatDamage); return listening end
-function Rule_AddGlobalEvent(fn)
-    assert(fn==PT_CombatDamage and not listening)
+function Rule_AddGlobalEvent(fn, event)
+    assert(fn==PT_CombatDamage and not listening and event==GE_DamageReceived)
     listening = true
 end
 function Rule_RemoveGlobalEvent(fn)
@@ -37,13 +38,12 @@ function Player_ObserveRelationship(p, other)
     return other==enemy and R_ENEMY or R_ALLY
 end
 function Player_GetAllEntities(player)
-    scans = scans+1
+    scans[#scans+1] = player
     return assert(armies[player])
 end
 function EGroup_Create(name)
     assert(not groups[name])
     groups[name] = {name=name}
-    created = created+1
     return groups[name]
 end
 function EGroup_Exists(name) return groups[name]~=nil end
@@ -54,15 +54,9 @@ function EGroup_Destroy(g)
     destroyed = destroyed+1
 end
 OT_Player = 0
-local function near(player, g, pos, radius, mask)
-    assert(mask==OT_Player and groups[g.name]==g and g==p.healGroup)
-    assert(player~=enemy and radius>=8 and radius<=9)
-    queries[#queries+1] = player
+-- Regression: the proximity API is available but returns no squad members.
+function World_GetEntitiesNearPoint(player, g, pos, radius, mask)
     for i=#g,1,-1 do g[i]=nil end
-    for _,e in ipairs(armies[player]) do
-        local dx,dz = pos.x-e.pos.x,pos.z-e.pos.z
-        if dx*dx+dz*dz < radius*radius then g[#g+1]=e end
-    end
 end
 function EGroup_Count(g) return #g end
 function EGroup_GetEntityAt(g, i) return assert(g[i]) end
@@ -121,7 +115,8 @@ spawn(owner, "keep", {military=true, building=true}, 1, 1)
 spawn(owner, "garrisoned", {military=true}, 1, 1).held = true
 spawn(owner, "unspawned", {worker=true}, 1, 1).despawned = true
 spawn(owner, "dead", {military=true}, 1, 1, 0)
-local eligible = {[adjacent]=true, [worker]=true, [siege]=true, [friend]=true, [wounded]=true}
+local elite = spawn(ally, "pt_knight_of_christ_4", {military=true, knight=true}, -8, 0)
+local eligible = {[adjacent]=true, [worker]=true, [siege]=true, [friend]=true, [wounded]=true, [elite]=true}
 
 dofile("mod/Portuguese/assets/scar/pt/combat.scar")
 PT_CombatInit(p)
@@ -134,14 +129,12 @@ local function hit(label, event, amount)
         e.gained = expected[e]-e.hp
         if e.gained>0 then count = count+1 end
     end
-    writes, scans, queries = 0, 0, {}
+    writes, scans = 0, {}
     PT_CombatDamage(event)
     if amount==0 then
-        assert(scans==0 and #queries==0,label)
-    elseif World_GetEntitiesNearPoint and p.healGroup then
-        assert(scans==0 and #queries==2 and queries[1]==owner and queries[2]==ally,label)
+        assert(#scans==0,label)
     else
-        assert(scans==2 and #queries==0,label)
+        assert(#scans==2 and scans[1]==owner and scans[2]==ally,label)
     end
     for _, e in ipairs(units) do
         assert(math.abs(e.hp-expected[e])<1e-6,
@@ -156,18 +149,25 @@ local function hit(label, event, amount)
 end
 
 hit("entity owners", {attacker=attacker, victim=victim, attackerOwner=owner, victimOwner=enemy}, 1)
-World_GetEntitiesNearPoint = near
+-- Reload an older save, both with and without a surviving scratch group.
+p.healGroup = EGroup_Create("eg_pt_heal_1")
 PT_CombatRestore()
-local first = assert(p.healGroup)
+assert(not p.healGroup and not next(groups) and destroyed==1)
 PT_CombatInit(p)
-p.healGroup = nil
+p.healGroup = {name="eg_pt_heal_1"}
 PT_CombatRestore()
-assert(p.healGroup==first and created==1)
+assert(not p.healGroup and not next(groups) and destroyed==1)
 attacker.vow = true
 hit("squad Vow and cap", {attacker=attacker.squad, victim=victim}, 2)
 attacker.vow = false
 friend.hidden = true
-hit("fallback owners", {attacker=attacker, victim=victim}, 1)
+local recruit = spawn(ally, "unit_villager", {worker=true}, 0, 2)
+eligible[recruit] = true
+hit("new allied worker between ticks", {attacker=attacker, victim=victim}, 1)
+recruit.pos.x, eligible[recruit] = 50, nil
+attacker.name = "pt_knight_of_christ_4"
+hit("elite hit after worker leaves", {attacker=attacker, victim=victim}, 1)
+attacker.name = knight
 hit("repair", {attacker=attacker, victim=victim, isRepairing=true}, 0)
 hit("building", {attacker=attacker, victim=building}, 0)
 hit("allied victim", {attacker=attacker, victim=friend}, 0)
@@ -179,14 +179,14 @@ hit("non-knight", {attacker=worker, victim=victim}, 0)
 local other = {id=2,player=ally,entities={}}
 PT_Match.players[2] = other
 PT_CombatInit(other)
-assert(other.healGroup~=first and created==2)
+assert(not other.healGroup)
 PT_CombatCleanup(other)
 PT_CombatCleanup(other)
-assert(not other.healGroup and destroyed==1 and listening and p.healGroup==first)
+assert(destroyed==1 and listening)
 PT_Match.players[2] = nil
-groups[first.name] = nil -- Native groups were lost on reload.
+listening = false -- The global listener was lost on reload.
 PT_CombatRestore()
-assert(p.healGroup and p.healGroup~=first and created==3)
+assert(listening and not next(groups))
 hit("restored after early cleanup", {attacker=attacker,victim=victim}, 1)
 function PT_Has() return false end
 now, indicators = now+0.125, {}
@@ -243,10 +243,10 @@ local function stat(e,prop,base)
 end
 now,indicators=20.125,{}
 local vow={executer=attacker.squad,ability="pt:pt_vow_of_the_order"}
-local vowCard, anchorCard = "pt:pt_info_vow_of_the_order", "pt:pt_info_anchored_broadside"
-assert(not attacker.squad[vowCard] and not nau.squad[anchorCard])
+local vowCard, anchorCard = "pt:pt_status_vow_of_the_order", "pt:pt_status_anchored_broadside"
+assert(not attacker[vowCard] and not nau[anchorCard])
 PortugueseMode_AbilityExecuted(vow)
-assert(attacker.squad[vowCard] and not adjacent.squad[vowCard])
+assert(attacker[vowCard] and not adjacent[vowCard])
 assert(#applied==2 and PT_Remaining(attacker,"vow_of_the_order")==8)
 for i,damage in ipairs({"melee","ranged"}) do
     local m=applied[i]
@@ -256,7 +256,7 @@ end
 PortugueseMode_AbilityExecuted(vow)
 PortugueseMode_AbilityExecuted({executer=nau,ability="pt:pt_anchored_broadside"})
 assert(#applied==9 and PT_Remaining(nau,"anchored_broadside")==15)
-assert(nau.squad[anchorCard])
+assert(nau[anchorCard])
 for i=3,9 do
     local m=applied[i]
     assert(m.unit==nau and m.duration==0 and m.usage==MUT_Multiplication)
@@ -281,7 +281,7 @@ assert(#applied==9)
 assert(stat(attacker,"armor_scalar_for_melee_damage",4)==5 and stat(nau,"speed_maximum_modifier",1)==0.7)
 now=28.125
 PT_ExpireTimedEffects(now)
-assert(not attacker.squad[vowCard] and nau.squad[anchorCard])
+assert(not attacker[vowCard] and nau[anchorCard])
 assert(stat(attacker,"armor_scalar_for_melee_damage",4)==4 and stat(attacker,"armor_scalar_for_ranged_damage",4)==4)
 assert(stat(nau,"speed_maximum_modifier",1)==0.7)
 assert(not PT_Active(attacker,"vow_of_the_order") and PT_Active(nau,"anchored_broadside"))
@@ -289,7 +289,7 @@ PT_CombatTick(p,now)
 assert(not p.combat.vow[attacker.id] and p.combat.anchor[nau.id])
 now=35.125
 PT_ExpireTimedEffects(now)
-assert(not nau.squad[anchorCard])
+assert(not nau[anchorCard])
 assert(stat(nau,"speed_maximum_modifier",1)==1)
 for _,m in ipairs(applied) do assert(m.removed) end
 PT_CombatTick(p,now)
@@ -344,6 +344,6 @@ for _,m in ipairs(applied) do
     if not m.removed then assert(m.property=="health_maximum_modifier" or m.property=="reload_weapon_modifier") end
 end
 PT_CombatCleanup(p)
-assert(not listening and not p.healGroup and not next(groups) and destroyed==2)
+assert(not listening and not p.healGroup and not next(groups) and destroyed==1)
 for _,m in ipairs(applied) do assert(m.removed) end
 print("Portuguese fast rule and permanent naval research isolation passed")

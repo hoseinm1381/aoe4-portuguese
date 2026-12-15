@@ -1,8 +1,15 @@
 # Portuguese for Age of Empires IV
 
-**0.9.7 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.8 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.8 changes
+
+- Six Active cards use a native display requirement on the receiving entity. Each hidden marker is separate from the command, the player's research and the permanent description. The same simulation checks control the bonus and the marker. Test with the unit selected throughout expiry.
+- Vow lasts 8 seconds, Bell lasts 10 and Anchored Broadside lasts 15. Feitoria Guard and Aljubarrota check 24 metres from the site centre every second. Civilian Influence checks the recipient centre against the nearest edge of the site footprint, up to 8 metres away.
+- Healing Strike checks the live friendly rosters on each successful hit. The exact 8-metre circle includes other Knights and allied land units. It excludes the attacker. This costs more work per hit in large allied armies. Verify +1 Health normally and +2 during Vow.
+- A previous owner's aura cleanup preserves an identical active marker on a converted unit. An inactive Feitoria or Aveiro clears its Bell effects.
 
 ## 0.9.7 changes
 
