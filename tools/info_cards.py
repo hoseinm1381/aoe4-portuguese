@@ -106,6 +106,10 @@ def _status_cards():
 
 
 def info_cards():
+    # One passive on the individual Knight, including free Palmela rewards.
+    for prefix in ('', 'reward_'):
+        for tier in (3, 4):
+            _attach('ebps', f'{prefix}knight_of_christ_{tier}', ref('abilities', 'pt_healing_strike'))
     for key in ('vow_of_the_order', 'anchored_broadside', 'bell_of_the_feitoria'):
         title, _, description = A[key]
         _card(key, title + ' (Active)', description, 'ability\\pt_' + key, 'Active Effect')

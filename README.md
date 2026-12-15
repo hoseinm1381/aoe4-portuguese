@@ -1,8 +1,12 @@
 # Portuguese for Age of Empires IV
 
-**0.9.8 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.9 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.9 changes
+
+- Hover over Healing Strike in the second column beside Vow of the Order to preview its 2-tile radius. The Knight uses the Abbey King's native passive reticule settings with an 8-metre centre-based range. Normal and Palmela reward Knights share the same passive at both tiers. The healing logic is unchanged.
 
 ## 0.9.8 changes
 

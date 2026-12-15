@@ -176,6 +176,16 @@ def ability_data():
             position(bag,-1,-1)
             field(bag,'range',0 if sword else 8)
             if sword:field(bag,'icon_name',r'technology\pt_montante')
+            if key=='healing_strike':
+                # The Abbey King's entity passive previews its reticule on hover.
+                # Keep our own icon, two-tile range and on-hit script.
+                king=load('abilities','abbey_of_kings_king_heal_aura_smaller_eng').find('group')
+                position(bag,1,2)  # Vow occupies the first column.
+                for tag in ('ui_range','ui_reticule','ui_range_reticule_shows_while_active',
+                            'ui_range_reticule_can_cast_only','ui_range_reticule_first_caster_only',
+                            'validate_actions'):
+                    field(bag,tag,king.find(f"*[@name='{tag}']").get('value'))
+                field(bag,'use_simbox_to_simbox_range','False')
             # Remove the donor's localized mass-heal formatter.
             for formatter in bag.iter('template_reference'):
                 if formatter.get('name')=='help_text_formatter':
@@ -292,7 +302,7 @@ def set_units():
             if i>1:req.append(requirement(AGES[i] if i==first else tier(key,i),display=i!=first))
             if i<last:req.append(requirement(tier(key,i+1),False,index=1))
             if key=='ordenanca':req.append(requirement(ref('upgrade','pt_ordenanca_ready'),entity=True,display=False))
-            if key=='knight_of_christ':abilities(s,['vow_of_the_order','healing_strike'])
+            if key=='knight_of_christ':abilities(s,['vow_of_the_order'])
             if key=='war_nau':abilities(s,['anchored_broadside'])
             part=ext(e,'tier_ext')
             if part is None:continue

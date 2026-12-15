@@ -459,7 +459,7 @@ for name in TECH:
 for name,(column,active) in dict(vow_of_the_order=(1,True),anchored_broadside=(1,True),
         bell_of_the_feitoria=(2,True),healing_strike=(2,False),feitoria_influence=(3,False)).items():
     bag=local[ref('abilities','pt_'+name)].find('group')
-    assert (value(bag,'ui_position_row'),value(bag,'ui_position_column'))==((1,column) if active else (-1,-1))
+    assert (value(bag,'ui_position_row'),value(bag,'ui_position_column'))==((1,column) if active or name=='healing_strike' else (-1,-1))
     if active:
         check_key(bag)
         assert bag.find("enum[@name='ui_group_cast_type']").get('value')=='multi'
@@ -467,6 +467,21 @@ for name,(column,active) in dict(vow_of_the_order=(1,True),anchored_broadside=(1
     else:
         assert bag.find("enum[@name='activation']").get('value')=='always_on'
         assert value(bag,'range')==(8 if name=='healing_strike' else 24)
+heal=local[ref('abilities','pt_healing_strike')].find('group')
+for prop,expected in dict(ui_range='',ui_reticule=r'ui_reticule\aura_ring',
+        ui_range_reticule_shows_while_active='False',ui_range_reticule_can_cast_only='False',
+        ui_range_reticule_first_caster_only='True',use_simbox_to_simbox_range='False',
+        ui_ability_can_display='True',hotkey_binding='',entity_tree='').items():
+    field=heal.find(f".//*[@name='{prop}']")
+    assert field is not None and field.get('value')==expected,prop
+for prefix in ('pt_','pt_reward_'):
+    for tier in (3,4):
+        stem=prefix+'knight_of_christ_'+str(tier)
+        ability=ref('abilities','pt_healing_strike')
+        for kind,expected in [('ebps',1),('sbps',0)]:
+            refs=[n.get('value') for n in local[ref(kind,stem)].iter('instance_reference')]
+            assert refs.count(ability)==expected,(kind,stem)
+print('Verified one hover-only Healing Strike reticule at 8 m on all four Knight variants.')
 cards={canonical(k):v.find('group') for k,v in local.items() if canonical(k).startswith('pt_info_')}
 assert len(cards)==17
 dynamic={'pt_info_'+s for s in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order')}

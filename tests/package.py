@@ -126,6 +126,11 @@ assert contains(members['attrib/ebps/portuguese/pt_dock.rgd'],'pt_fishing_boats'
 assert contains(members['en/en.ucs'],'Atlantic Mariners')
 assert contains(members['attrib/ebps/portuguese/pt_sintra.rgd'],'hohenzollern')
 assert contains(members['attrib/ebps/portuguese/pt_organ_gun_3.rgd'],'pt_upgrade_organ_gun_4')
+assert contains(members['attrib/abilities/portuguese/pt_healing_strike.rgd'],'aura_ring')
+for prefix in ('pt_','pt_reward_'):
+    for tier in (3,4):
+        assert contains(members[f'attrib/ebps/portuguese/{prefix}knight_of_christ_{tier}.rgd'],'pt_healing_strike')
+        assert not contains(members[f'attrib/sbps/portuguese/{prefix}knight_of_christ_{tier}.rgd'],'pt_healing_strike')
 cards={k for k in members if k.startswith('attrib/abilities/portuguese/pt_info_')}
 assert len(cards)==17
 for effect in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order'):
