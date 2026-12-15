@@ -499,7 +499,7 @@ end
 function HintPoint_Remove(id) assert(markers[id]);markers[id]=nil end
 function BP_GetAbilityBlueprint(key) return key end
 function UI_CreateEntityKickerMessage(e, message, icon)
-    assert(icon=="icons/ability/pt_bell_of_the_feitoria")
+    assert(message=="$pt:9816" and icon=="icons/xbox/bell")
     notices=notices+1
 end
 local action={ability="pt:pt_bell_of_the_feitoria",executer=second}

@@ -87,8 +87,15 @@ PT_GUID = "pt:"
 function Game_GetLocalPlayer() return owner end
 function Player_CanSeeEntity(viewer,e) return viewer==owner and not e.hidden end
 function World_GetGameTime() return now end
-function UI_CreateEntityKickerMessage(e, message)
-    assert(not indicators[e], "duplicate healing indicator")
+function UI_CreateEntityKickerMessage(e, message, icon)
+    if message=="$pt:9814" then
+        assert(icon=="icons/races/templar/abilities/knightly_brotherhood")
+    elseif message=="$pt:9815" then
+        assert(icon=="icons/races/common/upgrades/war_galley_cannon")
+    else
+        assert(icon=="icons/races/common/abilities/heal")
+    end
+    assert(not indicators[e], "duplicate floating notice")
     indicators[e] = message
 end
 
@@ -246,6 +253,7 @@ local vow={executer=attacker.squad,ability="pt:pt_vow_of_the_order"}
 local vowCard, anchorCard = "pt:pt_status_vow_of_the_order", "pt:pt_status_anchored_broadside"
 assert(not attacker[vowCard] and not nau[anchorCard])
 PortugueseMode_AbilityExecuted(vow)
+assert(indicators[attacker]=="$pt:9814")
 assert(attacker[vowCard] and not adjacent[vowCard])
 assert(#applied==2 and PT_Remaining(attacker,"vow_of_the_order")==8)
 for i,damage in ipairs({"melee","ranged"}) do
@@ -255,6 +263,7 @@ for i,damage in ipairs({"melee","ranged"}) do
 end
 PortugueseMode_AbilityExecuted(vow)
 PortugueseMode_AbilityExecuted({executer=nau,ability="pt:pt_anchored_broadside"})
+assert(indicators[nau]=="$pt:9815")
 assert(#applied==9 and PT_Remaining(nau,"anchored_broadside")==15)
 assert(nau[anchorCard])
 for i=3,9 do

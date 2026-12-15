@@ -141,7 +141,11 @@ for effect in ('guard','marks'):
     assert 'ui/icons/ability/'+icon+'.rrtex' in members
 for card in ('pt_info_health','pt_feitoria_influence'):
     assert contains(members['attrib/abilities/portuguese/'+card+'.rgd'],'influence_buff'),card
-assert 'icons/influence_buff' not in normalize(members['scar/pt/effects.scar'])
+notices=normalize(members['scar/pt/effects.scar'])
+assert 'icons/influence_buff' not in notices and 'icons/ability/pt_' not in notices
+for skill in ('bell_of_the_feitoria','vow_of_the_order','anchored_broadside'):
+    assert 'ui/icons/ability/pt_'+skill+'.rrtex' in members
+    assert contains(members['attrib/abilities/portuguese/pt_'+skill+'.rgd'],'pt_'+skill)
 for effect in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order'):
     assert 'attrib/upgrade/portuguese/pt_status_'+effect+'.rgd' in members
     assert contains(members['attrib/abilities/portuguese/pt_info_'+effect+'.rgd'],'pt_status_'+effect)
