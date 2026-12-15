@@ -1,8 +1,12 @@
 # Portuguese for Age of Empires IV
 
-**0.9.10 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.11 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.11 changes
+
+- Monteiro uses the Sengoku Kanabō model for melee and charge at all three tiers, including Palmela rewards. Its opening throw keeps the Mansa javelin. The original throwing animations and combat values are unchanged. Check hand placement and the switch back to the club in a new match.
 
 ## 0.9.10 changes
 

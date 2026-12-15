@@ -65,21 +65,24 @@ def monteiro():
         "value", art.get("value"))
     for age in (2, 3, 4):
         stem = f"pt_monteiro_{age}"
-        # Use the Mansa throwing javelin in hand, including melee and charge.
-        # Its secondary melee attachment would give the Monteiro a dagger.
+        # Keep the throwing rig and its Mansa javelin. Only the regular
+        # and charge slots borrow the Sengoku club mesh for this tier.
+        club = native.resolve("attachments", f"wpn_melee_kanabo_{age}_2handmace_jpn_ha_sen")
         donor = native.load("ebps", f"unit_mansa_javelin_{age}_mal")
         wrapper_path = ".//template_reference[@name='non_entity_weapon_wrapper']"
         donor_hand, = native.ext(donor, "combat_ext").findall(wrapper_path)
         palm = "string[@name='marker_name_parent']"
         assert donor_hand.find(palm).get("value") == "MetaRig_RArmPalmSocket"
-        held = donor_hand.find("instance_reference[@name='animator_attachments']").get("value")
+        javelin = donor_hand.find("instance_reference[@name='animator_attachments']").get("value")
         combat = native.ext(native.created["ebps", stem], "combat_ext")
         wrappers = {w.find("instance_reference[@name='non_entity_weapon_wrapper_pbg']").get("value"): w
                     for w in combat.findall(wrapper_path)}
-        for suffix, label in (("", "Hunting Javelin"), ("_charge", "Hunting Javelin"), ("_throw", "Javelin")):
+        for suffix, label, art_path in (("", "Two-Handed Club", club),
+                                        ("_charge", "Two-Handed Club", club),
+                                        ("_throw", "Javelin", javelin)):
             hand = wrappers[native.ref("weapon", stem + suffix)]
             assert hand.find(palm).get("value") == "MetaRig_RArmPalmSocket"
-            _set(hand, "animator_attachments", held, "instance_reference")
+            _set(hand, "animator_attachments", art_path, "instance_reference")
             bag = native.created["weapon", stem + suffix].find("group")
             if suffix == "_throw":
                 _set(bag, "projectile/projectile", native.ref("ebps", projectile), "instance_reference")

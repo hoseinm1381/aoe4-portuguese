@@ -153,7 +153,10 @@ for age in range(2,5):
         looks=[canonical(x.get('value')) for x in ext(actor,'tier_ext').findall(".//instance_reference[@name='attachments']")]
         assert looks==[f'spearman_{tier}_tem' for tier in range(age,5)],(key,looks)
         held,=combat_attachments(load('ebps',f'unit_mansa_javelin_{age}_mal'))
-        expected={ref('weapon',f'pt_monteiro_{age}'+s):held for s in ('','_charge','_throw')}
+        club=resolve('attachments',f'wpn_melee_kanabo_{age}_2handmace_jpn_ha_sen')
+        assert combat_attachments(load('ebps',f'unit_kanabo_{age}_jpn_ha_sen')).count(club)==2
+        expected={ref('weapon',f'pt_monteiro_{age}'+s):club for s in ('','_charge')}
+        expected[ref('weapon',f'pt_monteiro_{age}_throw')]=held
         expected[resolve('weapon','weapon_torch')]=resolve('attachments','wpn_siege_torch_mal')
         hands=ext(actor,'combat_ext').findall(".//template_reference[@name='non_entity_weapon_wrapper']")
         assert len(hands)==len(expected),key
@@ -196,7 +199,7 @@ with (ASSETS/'locdb/Portuguese_en.csv').open(encoding='utf-8-sig',newline='') as
 for age in (2,3,4):
     for suffix in ('','_charge','_throw'):
         label=local[ref('weapon',f'pt_monteiro_{age}'+suffix)].find("group/locstring[@name='ui_name']")
-        assert messages[label.get('value')]==('Javelin' if suffix=='_throw' else 'Hunting Javelin')
+        assert messages[label.get('value')]==('Javelin' if suffix=='_throw' else 'Two-Handed Club')
 def requirement_message(rule):
     label=rule.find("locstring[@name='ui_name']")
     assert label.get('mod')==GUID and label.get('value')!='0'

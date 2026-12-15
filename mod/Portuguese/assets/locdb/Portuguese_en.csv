@@ -47,7 +47,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 161,,,,,,Light Ranged Cavalry
 162,,,,,,Mounted skirmisher armed with javelins.\r\n+ Bonus damage against ranged units\r\n+ High ranged armor\r\n- Short range\r\n- Vulnerable to Spearmen
 163,,,,,,Light Melee Infantry
-164,,,,,,Fast infantry armed with hunting javelins.\r\n+ Opening throw slows the target by 15% for 3 seconds\r\n+ Throw deals bonus damage to cavalry\r\n- Cannot brace against charges\r\n- No armor
+164,,,,,,Fast infantry that throw a javelin before closing in with a two-handed club.\r\n+ Opening throw slows the target by 15% for 3 seconds\r\n+ Throw deals bonus damage to cavalry\r\n- Cannot brace against charges\r\n- No armor
 165,,,,,,Heavy Melee Cavalry
 166,,,,,,Armored cavalry that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n+ Vow of the Order doubles healing and increases armor\r\n- Cannot heal itself\r\n- Vulnerable to Spearmen and Crossbowmen
 167,,,,,,Light Ranged Gunpowder Infantry
@@ -58,7 +58,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 172,,,,,,Gunpowder Warship
 173,,,,,,Fast warship that fires three-shot broadsides.\r\n+ Bonus damage against ships and buildings\r\n+ Anchored Broadside increases range by 25%\r\n- Moves 30% slower while anchored
 174,,,,,,War Nau
-175,,,,,,Hunting Javelin
+175,,,,,,Two-Handed Club
 176,,,,,,Javelin
 177,,,,,,"Feitoria limit reached (+1 per Age, +2 with Royal Charters)"
 178,,,,,,Must be at least 8 tiles from your Capital Town Center.

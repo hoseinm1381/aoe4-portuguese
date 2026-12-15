@@ -6,7 +6,7 @@ for i,s in enumerate(['Reconquista','Frontier Rider','Monteiro','Ordenança','Kn
 TEXT.update({9811:'Aveiro Saltworks',9812:'+1',9813:'+2',9814:'Vow of the Order',9815:'Anchored Broadside',9816:'Bell of the Feitoria'})
 U={
 'ordenanca':('Ordenança','Heavy Melee Infantry',r'Armored infantry that upgrades automatically each Age.\r\n+ Braces against cavalry charges\r\n+ Gains damage and armor near Feitorias\r\n- Training reduces base income by 12 per minute\r\n- Vulnerable to Crossbowmen'),
-'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry armed with hunting javelins.\r\n+ Opening throw slows the target by 15% for 3 seconds\r\n+ Throw deals bonus damage to cavalry\r\n- Cannot brace against charges\r\n- No armor'),
+'monteiro':('Monteiro','Light Melee Infantry',r'Fast infantry that throw a javelin before closing in with a two-handed club.\r\n+ Opening throw slows the target by 15% for 3 seconds\r\n+ Throw deals bonus damage to cavalry\r\n- Cannot brace against charges\r\n- No armor'),
 'frontier_rider':('Frontier Rider','Light Ranged Cavalry',r'Mounted skirmisher armed with javelins.\r\n+ Bonus damage against ranged units\r\n+ High ranged armor\r\n- Short range\r\n- Vulnerable to Spearmen'),
 'knight_of_christ':('Knight of Christ','Heavy Melee Cavalry',r'Armored cavalry that heals nearby allies with each melee strike.\r\n+ Powerful charge\r\n+ Vow of the Order doubles healing and increases armor\r\n- Cannot heal itself\r\n- Vulnerable to Spearmen and Crossbowmen'),
 'espingardeiro':('Espingardeiro','Light Ranged Gunpowder Infantry',r'Gunpowder infantry available in the Castle Age.\r\n+ High damage per shot\r\n+ Effective against armored units\r\n- Short range\r\n- No armor'),

@@ -60,6 +60,7 @@ for age in (2,3,4):
     for prefix in ('pt_', 'pt_reward_'):
         actor=members[f'attrib/ebps/portuguese/{prefix}monteiro_{age}.rgd']
         assert contains(actor, f'wpn_range_javelin_{age}')
+        assert contains(actor, f'wpn_melee_kanabo_{age}_2handmace_jpn_ha_sen')
         assert not contains(actor, f'wpn_melee_spearman_{age}')
 for lang in ('en','es'):
     strings=members[f'{lang}/{lang}.ucs']
@@ -148,7 +149,8 @@ for tech in ('royal_charters','light_cavalry_charter','nau_broadsides','aljubarr
     assert contains(members['attrib/abilities/portuguese/pt_info_'+tech+'.rgd'],'pt_'+tech)
 for locale in ('en','es'):
     strings=members[f'{locale}/{locale}.ucs']
-    assert contains(strings,'Hunting Javelin') and not contains(strings,'Early Gunpowder')
+    assert contains(strings,'Two-Handed Club') and not contains(strings,'Hunting Javelin')
+    assert not contains(strings,'Early Gunpowder')
 assert contains(members['attrib/sbps/portuguese/pt_reward_monteiro_3.rgd'],'pt_info_monteiro')
 assert contains(members['attrib/ebps/portuguese/pt_naval_combat_ship_3.rgd'],'tier3_naval_combat_ship_hre')
 assert not any('pt_monteiro_dagger' in k or 'pt_wpn_range_naval_springald_' in k for k in members)
