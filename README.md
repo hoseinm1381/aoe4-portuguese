@@ -1,8 +1,15 @@
 # Portuguese for Age of Empires IV
 
-**0.9.11 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.12 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.12 changes
+
+- Knight of Christ costs 80 Food and 120 Gold. Regular attacks take 1.75 seconds. Castle and Imperial melee damage is 19 and 24, with 29 and 34 on charge. Palmela still awards a Knight at 1,900 accumulated enemy resource value.
+- Monteiro has 95, 115 and 145 Health in Ages II, III and IV. Melee, charge and opening javelin deal 9, 12 and 15 base damage. The cavalry bonus and slow are unchanged.
+- Ordenança uses the native Lochaber Axe name for regular attacks, charges and braces.
+- Montante deals 30%, 20% and 10% damage to nearby secondary targets from nearest to farthest. Its radius, primary damage and +3 modifier stay the same.
 
 ## 0.9.11 changes
 

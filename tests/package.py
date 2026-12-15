@@ -151,6 +151,11 @@ for locale in ('en','es'):
     strings=members[f'{locale}/{locale}.ucs']
     assert contains(strings,'Two-Handed Club') and not contains(strings,'Hunting Javelin')
     assert not contains(strings,'Early Gunpowder')
+    assert contains(strings,'30%, 20% or 10% damage')
+for age in range(1,5):
+    for suffix in ('','_charge','_brace'):
+        attack=members[f'attrib/weapon/portuguese/pt_ordenanca_{age}{suffix}.rgd']
+        assert struct.pack('<I',11273607) in attack,(age,suffix)
 assert contains(members['attrib/sbps/portuguese/pt_reward_monteiro_3.rgd'],'pt_info_monteiro')
 assert contains(members['attrib/ebps/portuguese/pt_naval_combat_ship_3.rgd'],'tier3_naval_combat_ship_hre')
 assert not any('pt_monteiro_dagger' in k or 'pt_wpn_range_naval_springald_' in k for k in members)

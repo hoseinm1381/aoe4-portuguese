@@ -15,9 +15,9 @@ ROSTER = {
     "frontier_rider": ("unit_genitour_{}_tem", (50, 50, 0, 20), 1.56, 2,
                        [(70, 0, 2, 5, 5), (85, 0, 3, 7, 7), (100, 0, 4, 9, 9)]),
     "monteiro": ("unit_spearman_{}_mal", (30, 0, 60, 18), 1.375, 2,
-                 [(110, 0, 0, 10, 15), (130, 0, 0, 13, 18), (160, 0, 0, 16, 21)]),
-    "knight_of_christ": ("unit_knight_{}_hre", (80, 0, 110, 30), 1.69, 3,
-                         [(180, 4, 4, 20, 30), (220, 5, 5, 25, 35)]),
+                 [(95, 0, 0, 9, 15), (115, 0, 0, 12, 18), (145, 0, 0, 15, 21)]),
+    "knight_of_christ": ("unit_knight_{}_hre", (80, 0, 120, 30), 1.69, 3,
+                         [(180, 4, 4, 19, 29), (220, 5, 5, 24, 34)]),
     "espingardeiro": ("unit_handcannon_4_fre", (90, 0, 110, 32), 1.25, 3,
                       [(90, 0, 0, 23, None), (120, 0, 0, 32, None)]),
     "organ_gun": ("unit_ribauldequin_4_fre", (0, 250, 250, 40), None, 3,
@@ -213,7 +213,7 @@ def _weapons(api, ebp, stem, slug, damage, special):
             # 0.625 wind-up + 0 wind-down + 0.875 reload + 0.125 engine tick.
             _recovery(bag, "reload", 1.0)
         elif slug == "knight_of_christ" and not suffix:
-            _recovery(bag, "cooldown", 1.125)  # + 0.5s wind-up
+            _recovery(bag, "cooldown", 1.75 - 0.5)  # total minus native wind-up
         elif slug == "espingardeiro":
             _set(bag, "range/max", 4.5 * 4)
             _recovery(bag, "reload", 1.5)  # + 0.25s aim + 0.5s wind-down
@@ -289,7 +289,7 @@ def montante(api):
             sword = f"weapon_landsknecht_3{suffix}_hre"
             native = api.load("weapon", sword).find("group[@name='weapon_bag']")
             arc = deepcopy(native.find("group[@name='area_effect']"))
-            for band, fraction in (("near", 0.5), ("mid", 0.25), ("far", 0.2)):
+            for band, fraction in (("near", 0.3), ("mid", 0.2), ("far", 0.1)):
                 _set(arc, "damage/" + band, fraction)
             for field in arc.iter("float"):
                 if field.get("name") in ("outer_radius", "near", "mid", "far") and (

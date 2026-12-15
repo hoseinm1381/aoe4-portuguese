@@ -40,10 +40,17 @@ def ordenanca():
     # The Scots' long-handled axe uses the same right palm socket. Retain the
     # heavy spearman rig and all three simulation wrappers, including brace.
     axe = native.resolve("attachments", "wpn_melee_manatarms_lochaber_axe_sco")
+    # Use the same localized name as the native axe on all three attacks.
+    donor = native.load("weapon", "weapon_manatarms_2_lochaber_axe_sco")
+    axe_name = donor.find("group/locstring[@name='ui_name']").get("value")
     for age in LOOKS["ordenanca"]:
         stem = f"pt_ordenanca_{age}"
         combat = native.ext(native.created["ebps", stem], "combat_ext")
-        expected = {native.ref("weapon", stem + suffix) for suffix in ("", "_brace", "_charge")}
+        expected = set()
+        for suffix in ("", "_brace", "_charge"):
+            bag = native.created["weapon", stem + suffix].find("group")
+            _set(bag, "ui_name", axe_name, "locstring")
+            expected.add(native.ref("weapon", stem + suffix))
         for wrapper in combat.findall(".//template_reference[@name='non_entity_weapon_wrapper']"):
             path = wrapper.find("instance_reference[@name='non_entity_weapon_wrapper_pbg']").get("value")
             if path not in expected:

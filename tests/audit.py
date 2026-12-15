@@ -90,7 +90,7 @@ for name,(_,cost,_,first,tiers) in ROSTER.items():
             expected=(50,0,125,30) if i==3 else (300,0,700,60) if first==2 else (0,150,350,30) if name=='organ_gun' else (150,0,350,30)
             assert actual==expected,(name,actual)
 timings = dict(ordenanca=('cooldown',.75), monteiro=('cooldown',.25),
-               frontier_rider=('reload',.875), knight_of_christ=('cooldown',1),
+               frontier_rider=('reload',.875), knight_of_christ=('cooldown',1.125),
                espingardeiro=('reload',1.375), war_nau=('reload',3.625),
                organ_gun=('reload',3.875))
 tested=0
@@ -106,14 +106,18 @@ for name,(kind,seconds) in timings.items():
             timer=bag.find(f"group[@name='{kind}']/group[@name='duration']")
             expected=3.625 if name=='organ_gun' and age==4 else seconds
             assert value(timer,'min')==value(timer,'max')==expected,key
-            if name=='frontier_rider':
+            if name in ('frontier_rider','knight_of_christ'):
                 fire={}
                 parent=local[key].find("instance_reference[@name='parent_pbg']").get('value')
                 for source in (local[key],*lineage('weapon',parent)):
                     for field in source.findall("group/group[@name='fire']/float"):
                         fire.setdefault(field.get('name'),float(field.get('value')))
-                assert fire['wind_up']==fire['animation_impact_frame_time']==.625,key
-                assert fire['wind_down']==0 and fire['wind_up']+expected+.125==1.625,key
+                cycle=fire['wind_up']+fire['wind_down']+expected+.125
+                if name=='knight_of_christ':
+                    assert cycle==1.75,(key,cycle)
+                else:
+                    assert fire['wind_up']==fire['animation_impact_frame_time']==.625,key
+                    assert fire['wind_down']==0 and cycle==1.625,key
             tested+=1
 assert tested==23
 print('Verified recovery timing on 17 unit tiers and six alternate attacks.')
@@ -130,6 +134,24 @@ for weapon in ranged:
 print('Verified zero effective cooldown on all 17 ranged variants.')
 def combat_attachments(unit):
     return [n.get('value') for n in ext(unit,'combat_ext').findall(".//instance_reference[@name='animator_attachments']")]
+for unit,first,stats in (
+        ('monteiro',2,[(95,9,9),(115,12,12),(145,15,15)]),
+        ('knight_of_christ',3,[(180,19,29),(220,24,34)])):
+    for age,(hp,base,charge) in enumerate(stats,first):
+        stem=f'{unit}_{age}'
+        for prefix in ('pt_', 'pt_reward_'):
+            actor=local[ref('ebps',prefix+stem)]
+            assert value(ext(actor,'health_ext'),'hitpoints')==hp,stem
+            if unit=='knight_of_christ' and prefix=='pt_':
+                cost=ext(actor,'cost_ext').find("group[@name='time_cost']")
+                assert tuple(value(cost,k) for k in ('food','gold','time_seconds'))==(80,120,30)
+            attacks=ext(actor,'combat_ext').findall(".//instance_reference[@name='non_entity_weapon_wrapper_pbg']")
+            for suffix,amount in (('',base),('_charge',charge)):
+                key=ref('weapon','pt_'+stem+suffix)
+                assert any(a.get('value')==key for a in attacks),(stem,key)
+                damage=local[key].find("group/group[@name='damage']")
+                assert value(damage,'min')==value(damage,'max')==amount,key
+print('Verified regular and reward Monteiro and Knight tiers with 1.75s Knight cycles.')
 flight_path=ref('ebps','pt_monteiro_javelin_projectile')
 flight=local[flight_path]
 expected_flight=load('ebps','projectile_javelin')
@@ -143,7 +165,7 @@ assert ET.canonicalize(ET.tostring(flight),strip_text=True)==ET.canonicalize(ET.
 for age in range(2,5):
     throw=local[ref('weapon',f'pt_monteiro_{age}_throw')].find('group')
     damage=throw.find("group[@name='damage']")
-    assert value(damage,'min')==value(damage,'max')==10+3*(age-2)
+    assert value(damage,'min')==value(damage,'max')==9+3*(age-2)
     assert value(throw,'base_damage_modifier')==15+3*(age-2)
     for prefix in ('pt_', 'pt_reward_'):
         key=f'{prefix}monteiro_{age}'
@@ -665,11 +687,14 @@ for age in (3,4):
         area=bag.find("group[@name='area_effect']")
         assert value(area,'outer_radius')==1.5
         assert [value(area,k) for k in ('angle_left','angle_right')]==[-145,145]
-        for group,expected in [('damage',[.5,.25,.2]),('distance',[.5,.75,1])]:
+        for group,expected in [('damage',[.3,.2,.1]),('distance',[.5,.75,1])]:
             assert [value(area.find(f"group[@name='{group}']"),k) for k in ('near','mid','far')]==expected
 print('Montante native paired tiers, shared training slots, passive and cleave profiles verified')
 looks=['tier1_spearman_sco','tier2_spearman_sco','earlsguard_3_lan','earlsguard_4_lan']
 for age in range(1,5):
+    for suffix in ('','_charge','_brace'):
+        label=local[ref('weapon',f'pt_ordenanca_{age}'+suffix)].find("group/locstring[@name='ui_name']")
+        assert label.get('value')=='11273607' and not label.get('mod') and label.get('overrideParent')=='True'
     for prefix in ('pt_', 'pt_reward_'):
         body=local[ref('ebps',f'{prefix}ordenanca_{age}')]
         tiers=ext(body,'tier_ext').findall(".//instance_reference[@name='attachments']")

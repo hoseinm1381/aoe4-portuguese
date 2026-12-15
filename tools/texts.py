@@ -37,7 +37,7 @@ A={
 'anchored_broadside':('Anchored Broadside',90,'Increases range by 25% and reduces movement speed by 30% for 15 seconds.'),
 'bell_of_the_feitoria':('Bell of the Feitoria',60,'For 10 seconds, increases sight and arrow range by 30% and arrow damage by 50%.'),
 'healing_strike':('Healing Strike',0,'Each successful melee strike restores 1 Health to all friendly land units within 2 tiles, including workers and siege engines. Does not heal this Knight. Vow of the Order doubles the healing.'),
-'montante_passive':('Montante',0,'Greatsword attacks deal +3 melee damage. Additional enemies caught in the swing take 50%, 25% or 20% damage at increasing distances. Does not affect torches.')}
+'montante_passive':('Montante',0,'Greatsword attacks deal +3 melee damage. Additional enemies caught in the swing take 30%, 20% or 10% damage at increasing distances. Does not affect torches.')}
 def loc(s):
     if s not in TEXT.values():TEXT[100+len(TEXT)]=s
     return str(next(i for i in TEXT if TEXT[i]==s))

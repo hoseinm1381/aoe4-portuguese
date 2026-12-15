@@ -124,12 +124,12 @@ function Entity_IsBuilding() return false end
 function Entity_IsOfType() return false end
 local prices={
     frontier_rider={food=50,wood=50}, monteiro={food=30,gold=60},
-    ordenanca={}, knight_of_christ={food=80,gold=110}, espingardeiro={food=90,gold=110}
+    ordenanca={}, knight_of_christ={food=80,gold=120}, espingardeiro={food=90,gold=110}
 }
 function BP_GetEntityBPCost(bp)
     return prices[bp:match("^pt:pt_(.+)_3$")] or {}
 end
-for slug,value in pairs({frontier_rider=100,monteiro=90,ordenanca=120,knight_of_christ=190,espingardeiro=200}) do
+for slug,value in pairs({frontier_rider=100,monteiro=90,ordenanca=120,knight_of_christ=200,espingardeiro=200}) do
     for _,prefix in ipairs({"pt_reward_","pt_"}) do
         local victim={bp="pt:"..prefix..slug.."_3"}
         local before=p.palmela.value
