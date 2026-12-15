@@ -61,6 +61,7 @@ end
 local function clear(record)
     if Entity_IsValid(record.id) then
         for _, handle in ipairs(record.handles) do Modifier_Remove(handle) end
+        if record.card then PT_StatusCard(Entity_FromID(record.id), record.card, false) end
     end
 end
 
@@ -135,6 +136,8 @@ local function refreshBuff(p, e, key, enabled)
             local duration = PT_Remaining(e, skill)
             if duration <= 0 then return end
             record.expires = World_GetGameTime() + duration
+            record.card = skill
+            PT_StatusCard(e, skill, true)
         end
         records[id] = record
         if key == "vow" then

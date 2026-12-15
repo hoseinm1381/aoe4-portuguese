@@ -1,5 +1,6 @@
 -- Portuguese Feitorias. Simulation state belongs to each player's economy.
 import("modifiers.scar")
+import("UI.scar")
 
 local TILE = 4
 local COST = 12
@@ -146,17 +147,29 @@ local function apply(e, property, usage, amount, hardpoint)
     return Modifier_ApplyToEntity(mod, e, 0)
 end
 
-local function clearBook(id, book)
+-- Local presentation handles stay outside the synchronized economy. Rebuilding
+-- arrow modifiers for a garrison change must not restart the marker.
+local bellHints, refreshBell = {}, nil
+local function removeHint(id)
+    if bellHints[id] then
+        HintPoint_Remove(bellHints[id])
+        bellHints[id] = nil
+    end
+end
+
+local function clearBook(id, book, refreshing)
     if book.bell and Entity_IsValid(id) then
         Modifier_Remove(book.bell)
+        if not refreshing then PT_StatusCard(Entity_FromID(id), "bell_of_the_feitoria", false) end
     end
     book.bell, book.bellGarrison, book.bellUntil = nil, nil, nil
 end
 
 function PT_ExpireBells(p, now)
     for id, book in pairs(p.econ.books) do
-        if book.bell and (now >= book.bellUntil or not Entity_IsValid(id)) then
-            clearBook(id, book)
+        if book.bell then
+            if now >= book.bellUntil or not Entity_IsValid(id) then clearBook(id, book) end
+            refreshBell(p.player, id, book)
         end
     end
 end
@@ -169,7 +182,7 @@ local function defenses(e, book)
         if not Entity_HasUpgrade(e, upgrade) then Entity_CompleteUpgrade(e, upgrade) end
         if not Entity_HasUpgrade(e, upgrade) then break end
         book.applied = level
-        clearBook(Entity_GetID(e), book)
+        clearBook(Entity_GetID(e), book, PT_Active(e, "bell_of_the_feitoria"))
         print("PORTUGUESE_DEFENSE id=" .. Entity_GetID(e) .. " tier=" .. level .. " native=true")
     end
     if book.applied and book.checked ~= book.applied and type(Entity_IsHardpointActive) == "function" then
@@ -187,7 +200,7 @@ local function defenses(e, book)
     if duration > 0 then
         local garrison = math.min(8, Entity_GetFilledHoldSquadSlots(e))
         if book.bell and book.bellGarrison == garrison and World_GetGameTime() < book.bellUntil then return end
-        clearBook(Entity_GetID(e), book)
+        clearBook(Entity_GetID(e), book, true)
         book.bellUntil = World_GetGameTime() + duration
         local handles = {apply(e, "sight_radius_modifier", MUT_Multiplication, 1.30)}
         for i = 1, garrison + (book.applied or 0) do
@@ -196,6 +209,7 @@ local function defenses(e, book)
             handles[#handles+1] = apply(e, "damage_weapon_modifier", MUT_Multiplication, 1.50, slot)
         end
         book.bell, book.bellGarrison = handles, garrison
+        PT_StatusCard(e, "bell_of_the_feitoria", true)
     elseif book.bell then
         clearBook(Entity_GetID(e), book)
     end
@@ -206,6 +220,7 @@ function PT_BellStarted(e)
     local book = state and state.books[Entity_GetID(e)]
     if book then
         defenses(e, book)
+        refreshBell(Entity_GetPlayerOwner(e), Entity_GetID(e), book)
         print("PORTUGUESE_BELL site=" .. Entity_GetID(e) .. " arrows=" .. book.tier .. " garrison=" .. book.bellGarrison)
     end
 end
@@ -325,6 +340,7 @@ end
 
 local function scan(p)
     local state, sites, seen = p.econ, {}, {}
+    local palace
     local built, relics = 0, 0
     state.producers = {}
     workers(p)
@@ -356,11 +372,13 @@ local function scan(p)
             if name == "pt_alcobaca" then relics = relics + count end
         elseif name == "pt_sintra" and operational(e) then
             state.sintra = true
+            palace = e
         end
     end
     for id, book in pairs(state.books) do
         if not seen[id] then
             clearBook(id, book)
+            removeHint(id)
             -- A destroyed landmark can return under the same ID after repair.
             if not Entity_IsValid(id) then
                 state.books[id], state.workers[id], state.events[id] = nil, nil, nil
@@ -375,7 +393,7 @@ local function scan(p)
         if built >= cap then Player_CompleteUpgrade(p.player, gate) else Player_RemoveUpgrade(p.player, gate) end
     end
     local bonus = 5 * math.min(3, relics) + (state.sintra and state.researched or 0)
-    return sites, 100 + bonus
+    return sites, 100 + bonus, palace
 end
 
 -- Civilian health uses the actual footprint. Military auras stay center-based.
@@ -421,6 +439,13 @@ local civilian = {
     pt_dock=true, pt_alcobaca=true, pt_sintra=true, pt_batalha=true
 }
 
+local function clearAura(id, fx)
+    if Entity_IsValid(id) then
+        Modifier_Remove(fx.handles)
+        if fx.kind ~= "trade" then PT_StatusCard(Entity_FromID(id), fx.kind, false) end
+    end
+end
+
 local function auras(p, sites)
     local marks = #sites > 0 and PT_Has(p, "aljubarrota_marksmen")
     local trade = PT_Has(p, "feitoria_trade_routes") and #sites or 0
@@ -442,26 +467,35 @@ local function auras(p, sites)
         local fx = old[id]
         local scale = kind == "trade" and trade or 0
         if fx and (kind ~= fx.kind or fx.name ~= name or fx.scale ~= scale) then
-            Modifier_Remove(fx.handles)
+            clearAura(id, fx)
             fx = nil
         end
         if kind then
             current[id] = fx or {kind = kind, name = name, scale = scale, handles = setAura(e, kind, scale)}
+            if not fx and kind ~= "trade" then PT_StatusCard(e, kind, true) end
         end
         old[id] = nil
     end
     for id, fx in pairs(old) do
-        if Entity_IsValid(id) then Modifier_Remove(fx.handles) end
+        clearAura(id, fx)
     end
     p.econ.auras = current
 end
 
-local hudName, hud, hudOwner = "PortugueseFeitoriaHUD", nil, nil
-local panel = [[
+local hudName, hud, hudOwner, hudSite = "PortugueseFeitoriaHUD", nil, nil, nil
+local frame = [[
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,357"
         Background="#EF102436" BorderBrush="#B19B6D" BorderThickness="1" Padding="12,6">
     <StackPanel>
+]]
+local sintraPanel = frame .. [[
+        <TextBlock Foreground="#FFE0A1" FontSize="16" Text="Sintra Palace"/>
+        <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="0,3,0,3" Text="{Binding [research]}"/>
+        <TextBlock Foreground="#FFDA7C" FontSize="15" Text="{Binding [bonus]}"/>
+    </StackPanel>
+</Border>]]
+local panel = frame .. [[
         <TextBlock Foreground="#FFE0A1" FontSize="16" Text="{Binding [rate]}"/>
         <StackPanel Orientation="Horizontal" Margin="0,3,0,3">
             <Image Width="24" Height="20" Source="pack://application:,,,/WPFGUI;component/icons/resources/resource_food_icon.png"/>
@@ -472,34 +506,60 @@ local panel = [[
             <TextBlock Foreground="#FFFFFF" FontSize="15" Margin="4,0,0,0" Text="{Binding [gold]}"/>
         </StackPanel>
         <TextBlock Foreground="#F1F4F5" FontSize="14" Text="{Binding [defenses]}"/>
+]]
+local bellRow = [[
+        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+            <Path Fill="#FFDA7C" VerticalAlignment="Center" Data="M 0,15 L 3,11 3,8 Q 3,3 8,2 L 8,0 11,0 11,2 Q 16,3 16,8 L 16,11 19,15 Z M 7,16 Q 9,22 12,16 Z"/>
+            <TextBlock Foreground="#FFDA7C" FontSize="17" Margin="7,0,0,0" Text="{Binding [bell]}"/>
+        </StackPanel>
+]]
+local panelEnd = [[
     </StackPanel>
 </Border>]]
 
 local function hide()
     if hud then UI_Remove(hudName) end
-    hud, hudOwner = nil, nil
+    hud, hudOwner, hudSite = nil, nil, nil
 end
 
-local function show(p, sites)
+local function show(p, sites, palace)
     local viewer = Game_GetLocalPlayer()
     if not viewer then hide() return end
+    if palace and Misc_IsEntitySelected(palace) and (p.player == viewer or Player_CanSeeEntity(viewer, palace)) then
+        local count = p.econ.researched
+        if hud and not hud.research then hide() end
+        hudOwner, hudSite = p.player, Entity_GetID(palace)
+        if not hud or hud.count ~= count then
+            local first = not hud
+            hud = {count=count, research="Technologies researched   " .. count,
+                   bonus="Feitoria income and limit   +" .. count .. "%"}
+            if first then
+                UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
+                    {IsHitTestVisible=false, Xaml=sintraPanel, DataContext=UI_CreateDataContext(hud)})
+            else
+                UI_SetDataContext(hudName, hud)
+            end
+        end
+        return
+    end
     for _, site in ipairs(sites) do
         if Misc_IsEntitySelected(site.e) and (p.player == viewer or Player_CanSeeEntity(viewer, site.e)) then
-            hudOwner = p.player
+            local seconds = site.book.bell and math.ceil(PT_Remaining(site.e, "bell_of_the_feitoria")) or 0
+            local bell = seconds > 0 and Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9816")) .. "   " .. seconds .. "s" or ""
+            if hud and (hud.research or (hud.bell == "") ~= (bell == "")) then hide() end
+            hudOwner, hudSite = p.player, Entity_GetID(site.e)
             local title = PT_Name(site.e) == "pt_aveiro" and "9811" or "9809"
             local rate = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. title)) .. string.format("   +%.9g / %.9g per min", site.book.rate, site.book.limit)
             local info = Loc_ToAnsi(Loc_GetString("$" .. PT_GUID .. "9810")) .. "   " .. (site.book.applied or 0) .. "/3"
-            if site.book.bell then
-                info = info .. "     Bell  " .. math.ceil(PT_Remaining(site.e, "bell_of_the_feitoria")) .. "s"
-            end
-            if not hud or hud.rate ~= rate or hud.defenses ~= info then
+            if not hud or hud.rate ~= rate or hud.defenses ~= info or hud.bell ~= bell then
                 local first = not hud
                 local quarter = string.format("+%.4g", site.book.rate / 4)
-                hud = {rate=rate, defenses=info, food=quarter, wood=quarter,
+                hud = {rate=rate, defenses=info, bell=bell, seconds=seconds, food=quarter, wood=quarter,
                        gold=string.format("+%.4g", site.book.rate / 2)}
                 if first then
                     UI_AddChild("ScarNotReplay", "XamlPresenter", hudName,
-                        {IsHitTestVisible = false, Xaml = panel, DataContext = UI_CreateDataContext(hud)})
+                        {IsHitTestVisible = false, Xaml = panel .. (seconds > 0 and bellRow or "") .. panelEnd,
+                         DataContext = UI_CreateDataContext(hud)})
                 else
                     UI_SetDataContext(hudName, hud)
                 end
@@ -510,8 +570,28 @@ local function show(p, sites)
     if hudOwner == p.player then hide() end
 end
 
+refreshBell = function(player, id, book)
+    local viewer = Game_GetLocalPlayer()
+    local e = viewer and Entity_IsValid(id) and Entity_FromID(id)
+    local visible = e and Entity_IsAlive(e) and operational(e) and not World_OwnsEntity(e)
+        and Entity_GetPlayerOwner(e) == player and (viewer == player or Player_CanSeeEntity(viewer, e))
+    local seconds = visible and book.bell and math.ceil(PT_Remaining(e, "bell_of_the_feitoria")) or 0
+    if seconds > 0 then
+        if not bellHints[id] then
+            bellHints[id] = HintPoint_Add(e, true, "$" .. PT_GUID .. "9816", 8, HPAT_Hint, nil, 1, false)
+        end
+    else
+        removeHint(id)
+    end
+    if visible and book.rate and Misc_IsEntitySelected(e) then
+        if hudSite ~= id or hud.seconds ~= seconds then
+            show({player=player}, {{e=e, book=book}})
+        end
+    elseif hudSite == id then hide() end
+end
+
 function PT_EconRestore()
-    hud, hudOwner = nil, nil
+    hud, hudOwner, hudSite, bellHints = nil, nil, nil, {}
 end
 
 function PT_EconInit(p)
@@ -540,7 +620,7 @@ function PT_EconTick(p, now)
     local state = p.econ
     if state.last == now then return end
     state.last = now
-    local sites, percent = scan(p)
+    local sites, percent, palace = scan(p)
     for _, site in ipairs(sites) do
         local e, book = site.e, site.book
         reconcile(p, e, book, now)
@@ -560,14 +640,17 @@ function PT_EconTick(p, now)
         Player_AddResource(p.player, RT_Wood, share, RES_Resourcing)
     end
     auras(p, sites)
-    show(p, sites)
+    show(p, sites, palace)
 end
 
 function PT_EconCleanup(p)
     if not p.econ then return end
-    for id, book in pairs(p.econ.books) do clearBook(id, book) end
+    for id, book in pairs(p.econ.books) do
+        clearBook(id, book)
+        removeHint(id)
+    end
     for id, fx in pairs(p.econ.auras) do
-        if Entity_IsValid(id) then Modifier_Remove(fx.handles) end
+        clearAura(id, fx)
     end
     p.econ = nil
     if hudOwner == p.player then hide() end

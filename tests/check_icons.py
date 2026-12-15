@@ -290,7 +290,20 @@ if __name__ == '__main__':
     for key, unit in UNITS.items():
         check_unit(key, *unit)
     actual = {f.relative_to(ICONS).as_posix() for f in ICONS.rglob('*.png')}
-    check(len(icons) == 42 and icons == actual, f'Unexpected icon difference: {actual ^ icons}')
+    flag = 'pt_five_shields.png'
+    check(len(icons) == 42 and icons | {flag} == actual, f'Unexpected icon difference: {actual ^ (icons | {flag})}')
+    with Image.open(ICONS / flag) as im:
+        check(im.mode == 'RGBA' and im.size == (220,124), 'Invalid five-shield flag texture')
+    squads = list((INSTANCES / 'sbps/portuguese').glob('*.xml'))
+    check(len(squads) == 65, 'Unexpected squad count')
+    for path in squads:
+        root = ET.parse(path)
+        overrides = root.findall(".//list[@name='race_list']/group/group[@name='info']/file[@name='flag_icon_override']")
+        check(len(overrides) == 1 and overrides[0].get('value') == Path(flag).stem
+              and overrides[0].get('overrideParent') == 'True', f'{path.stem}: missing squad flag')
+    check(not any('flag_icon' in f.read_text(encoding='utf-8-sig') for f in (ASSETS/'scar').rglob('*.scar')),
+          'A SCAR override can mask the native squad flag')
+    print('Verified the five-shield icon on all 65 Portuguese squad cards.')
     upgrades = {p.read_bytes() for p in (ICONS / 'technology').glob('pt_upgrade_*.png')}
     check(len(upgrades) == 7, 'Expected seven distinct upgrade emblems')
     if issues:

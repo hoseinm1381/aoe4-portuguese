@@ -37,6 +37,16 @@ def bind():
     info_cards()
     from building_selection import building_selection
     building_selection()
+    # Like Persia, resolve the private flag through the squad's own icon
+    # namespace. Include the Palmela copies made after the regular units.
+    from progression import squad_info
+    for (kind, stem), squad in created.items():
+        if kind == 'sbps':
+            info = squad_info(squad)
+            flag = info.find("file[@name='flag_icon_override']")
+            if flag is None:
+                flag = ET.SubElement(info, 'file', name='flag_icon_override')
+            flag.attrib.update(value='pt_five_shields', overrideParent='True')
     remap()
     catalog()
     texts.write()
@@ -44,6 +54,16 @@ def export():
     dest=ASSETS/'attrib/instances'
     ids=ROOT/'tools/ids.json'
     known=json.loads(ids.read_text()) if ids.exists() else {}
+    from info_cards import RETIRED
+    for name in RETIRED:
+        stem = 'pt_info_' + name
+        key = ref('abilities', stem)
+        old = dest / (key + '.xml')
+        if old.is_file():
+            assert ('abilities', stem) not in created
+            assert old.resolve().parent == (dest / 'abilities' / 'portuguese').resolve()
+            assert ET.parse(old).find("uniqueid[@name='pbgid']").get('value') == str(known[key])
+            old.unlink()
     # Do not repack retired generated actors on incremental builds. Reserve
     # their IDs and verify ownership before removing any old editor input.
     retired=['pt_monteiro_dagger','pt_wpn_range_naval_springald_left_fre',

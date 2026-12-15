@@ -31,6 +31,8 @@ function Entity_GetID(e) return assert(e.id) end
 function Entity_IsValid(id) return units[id]~=nil and not units[id].invalid end
 function Entity_GetPlayerOwner(e) return assert(e.player) end
 function Entity_GetSquad(e) return e.squad end
+function Entity_FromID(id) return units[id] end
+dofile("tests/status_mocks.lua")
 function Entity_GetPosition(e) return e.pos end
 function Entity_IsOfType(e, tag) return e.tags[tag]==true end
 function Entity_IsBuilding(e) return e.tags.building==true end
@@ -163,7 +165,10 @@ local function stat(e,prop,base)
 end
 now,indicators=20.125,{}
 local vow={executer=attacker.squad,ability="pt:pt_vow_of_the_order"}
+local vowCard, anchorCard = "pt:pt_info_vow_of_the_order", "pt:pt_info_anchored_broadside"
+assert(not attacker.squad[vowCard] and not nau.squad[anchorCard])
 PortugueseMode_AbilityExecuted(vow)
+assert(attacker.squad[vowCard] and not adjacent.squad[vowCard])
 assert(#applied==2 and PT_Remaining(attacker,"vow_of_the_order")==8)
 for i,damage in ipairs({"melee","ranged"}) do
     local m=applied[i]
@@ -173,6 +178,7 @@ end
 PortugueseMode_AbilityExecuted(vow)
 PortugueseMode_AbilityExecuted({executer=nau,ability="pt:pt_anchored_broadside"})
 assert(#applied==9 and PT_Remaining(nau,"anchored_broadside")==15)
+assert(nau.squad[anchorCard])
 for i=3,9 do
     local m=applied[i]
     assert(m.unit==nau and m.duration==0 and m.usage==MUT_Multiplication)
@@ -189,6 +195,7 @@ assert(#applied==9)
 assert(stat(attacker,"armor_scalar_for_melee_damage",4)==5 and stat(nau,"speed_maximum_modifier",1)==0.7)
 now=28.125
 PT_ExpireTimedEffects(now)
+assert(not attacker.squad[vowCard] and nau.squad[anchorCard])
 assert(stat(attacker,"armor_scalar_for_melee_damage",4)==4 and stat(attacker,"armor_scalar_for_ranged_damage",4)==4)
 assert(stat(nau,"speed_maximum_modifier",1)==0.7)
 assert(not PT_Active(attacker,"vow_of_the_order") and PT_Active(nau,"anchored_broadside"))
@@ -196,6 +203,7 @@ PT_CombatTick(p,now)
 assert(not p.combat.vow[attacker.id] and p.combat.anchor[nau.id])
 now=35.125
 PT_ExpireTimedEffects(now)
+assert(not nau.squad[anchorCard])
 assert(stat(nau,"speed_maximum_modifier",1)==1)
 for _,m in ipairs(applied) do assert(m.removed) end
 PT_CombatTick(p,now)

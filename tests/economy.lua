@@ -35,6 +35,8 @@ function PT_Remaining(e,key) return e.bell and 10 or 0 end
 function Entity_GetFilledHoldSquadSlots(e) return e.housed or 0 end
 function Entity_GetID(e) return e.id end
 function Entity_FromID(id) return entities[id] end
+function Entity_GetSquad(e) return e end
+dofile("tests/status_mocks.lua")
 function Entity_IsValid(id) return entities[id]~=nil end
 function Entity_IsAlive(e) return e.health>0 end
 function Entity_GetHealth(e) return e.health end
@@ -83,15 +85,21 @@ local localized = {__concat=function() error("attempt to concatenate a utf8_mt v
 function Loc_GetString(s) return setmetatable({key=s}, localized) end
 function Loc_ToAnsi(s)
     assert(getmetatable(s)==localized)
-    return assert(({["pt:9809"]="Feitoria",["pt:9810"]="Arrows",["pt:9811"]="Aveiro Saltworks"})[s.key:sub(2)])
+    return assert(({["pt:9809"]="Feitoria",["pt:9810"]="Arrows",["pt:9811"]="Aveiro Saltworks",["pt:9816"]="Bell of the Feitoria"})[s.key:sub(2)])
 end
 function UI_CreateDataContext(data) return data end
 function UI_AddChild(_,_,_,config)
     assert(not ui)
+    if config.DataContext.research then
+        assert(config.Xaml:find("Sintra Palace",1,true) and not config.Xaml:find("[food]",1,true))
+        ui=config.DataContext
+        return
+    end
     for _,name in ipairs({"food","wood","gold"}) do
         assert(config.Xaml:find("pack://application:,,,/WPFGUI;component/icons/resources/resource_"..name.."_icon.png",1,true))
     end
     ui=config.DataContext
+    assert((ui.bell~="") == (config.Xaml:find("[bell]",1,true)~=nil))
 end
 function UI_SetDataContext(_,ctx) ui=ctx end
 function UI_Remove() assert(ui);ui=nil end
@@ -197,7 +205,7 @@ site.total_resources_deposited=6600
 site.bell=true
 tick(2)
 assert(book.base==150 and site.fx.damage_weapon_modifierhardpoint_03.amount==1.5)
-assert(ui.defenses:find("Bell  10s",1,true))
+assert(ui.bell=="Bell of the Feitoria   10s")
 site.housed=2
 tick()
 assert(site.fx.range_weapon_modifierhardpoint_08.amount==1.3 and site.fx.damage_weapon_modifierhardpoint_09.amount==1.5)
@@ -236,6 +244,9 @@ tick()
 assert(ui.rate=="Aveiro Saltworks   +40 / 150 per min" and ui.gold=="+20")
 salt.selected=false
 assert(guardUnit.fx.damage_weapon_modifierhardpoint_01.amount==4)
+assert(guardUnit["pt:pt_info_guard"] and mill["pt:pt_info_health"])
+assert(archer["pt:pt_info_marks"] and crossbow["pt:pt_info_marks"])
+assert(not farFarm["pt:pt_info_health"] and not trader["pt:pt_info_trade"])
 assert(archer.fx.armor_scalar_for_ranged_damage.amount==2)
 local bowTime=0.75+0.75*archer.fx.reload_weapon_modifierhardpoint_01.amount
 local crossbowTime=0.25+1.75*crossbow.fx.reload_weapon_modifierhardpoint_01.amount
@@ -261,6 +272,8 @@ assert(Entity_IsHardpointActive(salt,0) and book.applied==3)
 guardUnit.x,archer.x,mill.x=70,70,70
 tick()
 assert(not next(guardUnit.fx) and not next(archer.fx) and not next(mill.fx))
+assert(not guardUnit["pt:pt_info_guard"] and not archer["pt:pt_info_marks"] and not mill["pt:pt_info_health"])
+assert(crossbow["pt:pt_info_marks"])
 for _,name in ipairs({"manual","age","instant","outpost"}) do
     local event={executer=site,upgrade=name}
     PT_EconResearchStart(event)
@@ -272,7 +285,6 @@ local ordinary=add("monastery")
 ordinary.Relic_Count=2
 local monk=add("monk_3")
 monk.is_carrying_entity=true
-function Entity_GetSquad(e) assert(e==monk) return e end
 function BP_GetAbilityBlueprint(name) return name end
 function Squad_CanCastAbilityOnEntity(s,bp,e)
     assert(s==monk and bp=="monk_statetree_deposit_relic")
@@ -292,17 +304,38 @@ tick()
 assert(abbey.fx.health_maximum_modifier.amount==1.4)
 assert(book.rate==172.5)
 local palace=add("sintra")
+palace.selected=true
 tick()
 assert(palace.fx.health_maximum_modifier.amount==1.4)
 assert(book.rate==174 and p.econ.researched==1)
+assert(ui.count==1 and ui.bonus=="Feitoria income and limit   +1%")
+local hiddenViewer={}
+function Game_GetLocalPlayer() return hiddenViewer end
+function Player_CanSeeEntity() return false end
+tick()
+assert(not ui)
+function Game_GetLocalPlayer() return owner end
+tick()
+assert(ui.count==1)
+local defense={executer=site,upgrade="outpost"}
+PT_EconResearchStart(defense)
+PT_EconResearchComplete(defense)
+tick()
+assert(ui.count==1)
+palace.selected=false
 abbey.Relic_Count=0
 salt.progress=0.5
 tick()
+assert(not ui)
 assert(book.rate==151.5 and trader.fx.speed_maximum_modifier.amount==1.05)
 site.selected=true
 tick()
 assert(ui.rate=="Feitoria   +151.5 / 151.5 per min")
 site.selected=false
+palace.selected=true
+tick()
+assert(ui.count==1)
+palace.selected=false
 salt.progress=1
 tick()
 assert(spawned==1)
@@ -389,14 +422,26 @@ assert(p.econ.books[second.id].base==50 and Entity_IsHardpointActive(second,0))
 dofile("mod/Portuguese/assets/scar/pt/effects.scar")
 p.effects={active={}}
 local notices=0
+local markers, count = {}, 0
+HPAT_Hint=123
+function HintPoint_Add(e,visible,text,height,kind,icon,priority,fog)
+    assert(not markers[e.id] and visible and text=="$pt:9816" and kind==123 and fog==false)
+    count=count+1
+    markers[e.id]=count
+    return e.id
+end
+function HintPoint_Remove(id) assert(markers[id]);markers[id]=nil end
 function BP_GetAbilityBlueprint(key) return key end
 function UI_CreateEntityKickerMessage() notices=notices+1 end
 local action={ability="pt:pt_bell_of_the_feitoria",executer=second}
 time=time+0.125
 second.housed=1
+second.selected=true
 PT_BuildingAbility(action,{id=second.id})
 PortugueseMode_AbilityExecuted(action)
 assert(notices==1 and PT_Remaining(second,"bell_of_the_feitoria")==10)
+assert(second["pt:pt_info_bell_of_the_feitoria"])
+assert(count==1 and markers[second.id] and ui.seconds==10)
 assert(second.fx.damage_weapon_modifierhardpoint_01.amount==1.5)
 assert(second.fx.range_weapon_modifierhardpoint_08.amount==1.3)
 assert(not second.fx.damage_weapon_modifierhardpoint_02)
@@ -404,10 +449,40 @@ assert(not second.fx.range_weapon_modifierhardpoint_08.expires)
 time=time+9.875
 PT_ExpireBells(p,time)
 assert(second.fx.range_weapon_modifierhardpoint_08)
+assert(count==1 and markers[second.id] and ui.seconds==1)
 time=time+0.125
 PT_ExpireBells(p,time)
+assert(not next(markers) and ui.bell=="")
+assert(not second["pt:pt_info_bell_of_the_feitoria"])
 assert(not second.fx.sight_radius_modifier and not second.fx.damage_weapon_modifierhardpoint_01)
 assert(not PT_Active(second,"bell_of_the_feitoria") and not second.fx.range_weapon_modifierhardpoint_08)
+time=time+60
+PortugueseMode_AbilityExecuted(action)
+assert(count==2 and ui.seconds==10)
+second.selected=false
+local salt=add("aveiro",450)
+salt.selected=true
+tick()
+local canSee=false
+local observer={}
+function Game_GetLocalPlayer() return observer end
+function Player_CanSeeEntity(_,e) return e==salt and canSee end
+PortugueseMode_AbilityExecuted({ability=action.ability,executer=salt})
+PT_ExpireBells(p,time)
+assert(not next(markers) and not ui and salt.fx.sight_radius_modifier)
+canSee=true
+PT_ExpireBells(p,time)
+assert(markers[salt.id] and ui.seconds==10 and ui.rate:find("Aveiro"))
+canSee=false
+PT_ExpireBells(p,time)
+assert(not next(markers) and not ui)
+function Game_GetLocalPlayer() return owner end
+PT_ExpireBells(p,time)
+assert(markers[salt.id] and markers[second.id])
+entities[salt.id]=nil
+PT_ExpireBells(p,time)
+assert(not markers[salt.id] and not ui and markers[second.id])
 PT_EconCleanup(p)
+assert(not next(markers))
 assert(not next(registered) and not PT_Match.dropListening)
 print("Portuguese economy simulation passed")

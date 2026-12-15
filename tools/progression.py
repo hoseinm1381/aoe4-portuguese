@@ -241,9 +241,8 @@ def montante_tiers():
 
 def tier(key,i):
     return AGES[i] if key=='ordenanca' else ref('upgrade',f'pt_upgrade_{key}_{i}')
-def unit_cards(squad,entity,key,stem,triple):
-    # Selection can read the entity directly. Override the matching squad
-    # race row too, preserving its actual parent IDs and military UI template.
+def squad_info(squad):
+    # Sparse overrides must retain both native list identities.
     part=units._ext(native,squad,'squad_ui')
     races=part.find("list[@name='race_list']")
     if races is None:
@@ -256,7 +255,10 @@ def unit_cards(squad,entity,key,stem,triple):
         race=ET.SubElement(races,'group',{'name':'race_data','List.ItemID':item,'List.ParentItemID':item})
         ET.SubElement(race,'group',name='info')
     race,=races
-    info=race.find("group[@name='info']")
+    return race.find("group[@name='info']")
+
+def unit_cards(squad,entity,key,stem,triple):
+    info=squad_info(squad)
     # Keep localization IDs stable regardless of the donor's field order.
     title,kind,desc=triple
     fields=(('extra_text','locstring',loc(kind)),('help_text','locstring',loc(desc)),

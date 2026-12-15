@@ -267,7 +267,7 @@ def banner():
     # The historic five-shield artwork supplied for the original poster.
     # Preserve its aspect ratio in the native secondary-flag texture size.
     source = SOURCE.parent / 'review' / 'portuguese-mod-banner.png'
-    target = DEST.parent / 'images' / 'portuguese' / 'five_shields.png'
+    target = DEST / 'pt_five_shields.png'
     target.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as image:
         fitted = ImageOps.fit(image.convert('RGBA'), (220,124), Image.Resampling.LANCZOS)

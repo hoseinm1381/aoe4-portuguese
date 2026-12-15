@@ -55,10 +55,11 @@ def ordenanca():
 
 
 def monteiro():
-    # Keep the Donso rig and all three weapon wrappers intact.
+    # Despite their "spearman" attachment names, the melee and charge
+    # wrappers already use the native mal_javelin_held models at every age.
     for age in (2, 3, 4):
         stem = f"pt_monteiro_{age}"
-        for suffix, label in (("", "Spear"), ("_charge", "Spear"), ("_throw", "Javelin")):
+        for suffix, label in (("", "Hunting Javelin"), ("_charge", "Hunting Javelin"), ("_throw", "Javelin")):
             bag = native.created["weapon", stem + suffix].find("group")
             _set(bag, "ui_name", loc(label), "locstring")
             bag.find("locstring[@name='ui_name']").set("mod", native.GUID)

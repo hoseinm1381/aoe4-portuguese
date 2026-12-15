@@ -41,9 +41,12 @@ for path in (A/'ui/icons').rglob('*.png'):
     key=path.relative_to(A).with_suffix('.rrtex').as_posix().lower()
     assert key in members,key
 for key in ('mod.bin','scar/winconditions/portuguese.bin','en/en.ucs','es/es.ucs'):assert key in members,key
-assert 'ui/images/portuguese/five_shields.rrtex' in members
+assert 'ui/icons/pt_five_shields.rrtex' in members
+assert 'scar/pt/flags.scar' not in members and 'ui/images/portuguese/five_shields.rrtex' not in members
 def contains(block,text):
     return any(text.encode(enc) in block for enc in ('utf-8','utf-16le'))
+squads = [v for k,v in members.items() if k.startswith('attrib/sbps/portuguese/')]
+assert len(squads)==65 and all(contains(v,'pt_five_shields') for v in squads)
 mode=members['scar/winconditions/portuguese.bin']
 option_keys=ET.parse(A/'scar/winconditions/portuguese.rdo').findall(".//DataProperty[@Name='m_key']")
 assert len(option_keys)==22
@@ -99,7 +102,15 @@ assert contains(members['attrib/ebps/portuguese/pt_dock.rgd'],'pt_fishing_boats'
 assert contains(members['en/en.ucs'],'Atlantic Mariners')
 assert contains(members['attrib/ebps/portuguese/pt_sintra.rgd'],'hohenzollern')
 assert contains(members['attrib/ebps/portuguese/pt_organ_gun_3.rgd'],'pt_upgrade_organ_gun_4')
-assert sum(k.startswith('attrib/abilities/portuguese/pt_info_') for k in members)==17
+cards={k for k in members if k.startswith('attrib/abilities/portuguese/pt_info_')}
+assert len(cards)==17
+for effect in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order'):
+    assert 'attrib/abilities/portuguese/pt_info_'+effect+'.rgd' in cards
+for tech in ('royal_charters','light_cavalry_charter','nau_broadsides','aljubarrota_marksmen','feitoria_trade_routes','ordenanca_drill'):
+    assert contains(members['attrib/abilities/portuguese/pt_info_'+tech+'.rgd'],'pt_'+tech)
+for locale in ('en','es'):
+    strings=members[f'{locale}/{locale}.ucs']
+    assert contains(strings,'Hunting Javelin') and not contains(strings,'Early Gunpowder')
 assert contains(members['attrib/sbps/portuguese/pt_reward_monteiro_3.rgd'],'pt_info_monteiro')
 assert contains(members['attrib/ebps/portuguese/pt_naval_combat_ship_3.rgd'],'tier3_naval_combat_ship_hre')
 assert not any('pt_monteiro_dagger' in k or 'pt_wpn_range_naval_springald_' in k for k in members)

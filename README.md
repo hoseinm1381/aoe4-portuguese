@@ -1,8 +1,16 @@
 # Portuguese for Age of Empires IV
 
-**0.9.2 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.3 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.3 changes
+
+- The 65 Portuguese squads use the native squad flag field and the historical five-shield icon. Buildings, the lobby and the scoreboard use their default flags.
+- Bell displays a marker and a gold countdown while active. Bell, Vow and Anchored Broadside have temporary status cards. Range bonuses add a separate card to affected units and buildings.
+- Selecting Sintra Palace shows completed eligible research and its contribution to Feitoria income and capacity. The percentage excludes the separate Alcobaça bonus.
+- Landmark help and basic stats no longer have duplicate cards. Research benefits appear on the relevant recipients after completion. The Feitoria tooltip is shorter and the seven unique units list their strengths and weaknesses.
+- Monteiro's melee labels now match its existing held javelin models. All 17 custom ranged attack variants have zero cooldown in their inherited data.
 
 ## 0.9.2 changes
 

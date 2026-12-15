@@ -117,6 +117,17 @@ for name,(kind,seconds) in timings.items():
             tested+=1
 assert tested==23
 print('Verified recovery timing on 17 unit tiers and six alternate attacks.')
+ranged = [r for k,r in local.items() if k.startswith('weapon\\') and
+          (canonical(k).startswith(('pt_frontier_rider_', 'pt_espingardeiro_', 'pt_organ_gun_', 'pt_war_nau_'))
+           or k.endswith('_throw'))]
+assert len(ranged)==17
+for weapon in ranged:
+    parent=weapon.find("instance_reference[@name='parent_pbg']").get('value')
+    for bound in ('min','max'):
+        field=f"group/group[@name='cooldown']/group[@name='duration']/float[@name='{bound}']"
+        timer=next(x.find(field) for x in (weapon,*lineage('weapon',parent)) if x.find(field) is not None)
+        assert float(timer.get('value'))==0,(weapon.get('description'),bound)
+print('Verified zero effective cooldown on all 17 ranged variants.')
 def combat_attachments(unit):
     return [n.get('value') for n in ext(unit,'combat_ext').findall(".//instance_reference[@name='animator_attachments']")]
 for age in range(2,5):
@@ -134,6 +145,10 @@ for age in range(2,5):
         donor=load('ebps',f'unit_spearman_{age}_mal')
         expected=[v for v in combat_attachments(donor) if 'brace' not in v and 'spearwall' not in v]
         assert combat_attachments(actor)==expected,key
+        held = [v for v in expected if 'wpn_melee_spearman_' in v]
+        assert len(held)==2
+        for path in held:
+            assert 'mal_javelin_held' in load('attachments',path).find(".//*[@name='parent_animator']").get('value')
     assert throw.find("group[@name='projectile']/instance_reference[@name='projectile']") is None
     for suffix in ('','_charge','_throw'):
         label=local[ref('weapon',f'pt_monteiro_{age}'+suffix)].find("group/locstring[@name='ui_name']")
@@ -163,6 +178,10 @@ for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'hohenzollern_c
     assert construction.find("bool[@name='query_weapon_for_range_ui']").get('value')==str(stem=='palmela'),stem
 with (ASSETS/'locdb/Portuguese_en.csv').open(encoding='utf-8-sig',newline='') as stream:
     messages={row[0]:row[-1] for row in csv.reader(stream) if row}
+for age in (2,3,4):
+    for suffix in ('','_charge','_throw'):
+        label=local[ref('weapon',f'pt_monteiro_{age}'+suffix)].find("group/locstring[@name='ui_name']")
+        assert messages[label.get('value')]==('Javelin' if suffix=='_throw' else 'Hunting Javelin')
 def requirement_message(rule):
     label=rule.find("locstring[@name='ui_name']")
     assert label.get('mod')==GUID and label.get('value')!='0'
@@ -432,6 +451,9 @@ for name,(column,active) in dict(vow_of_the_order=(1,True),anchored_broadside=(1
         assert value(bag,'range')==(8 if name=='healing_strike' else 24)
 cards={canonical(k):v.find('group') for k,v in local.items() if canonical(k).startswith('pt_info_')}
 assert len(cards)==17
+dynamic={'pt_info_'+s for s in ('guard','marks','health','bell_of_the_feitoria','anchored_broadside','vow_of_the_order')}
+assert dynamic <= set(cards)
+assert all('pt_info_'+s not in cards for s in ('palmela','sintra','guimaraes','alcobaca','foundry','espingardeiro','organ_gun','frontier_rider','war_nau'))
 for name,card in cards.items():
     assert grid_position(card)==(-1,-1) and card.find("enum[@name='activation']").get('value')=='always_on',name
     assert card.find("bool[@name='ui_ability_can_display']").get('value')=='True'
@@ -439,17 +461,29 @@ for name,card in cards.items():
     for tag in ('screen_name','help_text'):
         assert messages[card.find(f".//locstring[@name='{tag}']").get('value')]
     icon=card.find(".//file[@name='icon_name']").get('value')
-    if not icon.startswith('races\\'):assert (ASSETS/'ui/icons'/(icon+'.png')).is_file(),icon
+    if not icon.startswith('races\\') and icon!='influence_buff':assert (ASSETS/'ui/icons'/(icon+'.png')).is_file(),icon
+    tech=name.removeprefix('pt_info_')
+    gates=card.find("list[@name='requirements']")
+    if tech in T:
+        gate,=gates
+        assert gate.find("enum[@name='reason']").get('value')=='usage_and_display'
+        assert gate.find("instance_reference[@name='upgrade_name']").get('value')==ref('upgrade','pt_'+tech)
+        assert gate.find("bool[@name='include_queued']").get('value')=='False'
+        assert gate.find("bool[@name='is_present']").get('value')=='True'
+    else: assert not len(gates)
 assert grid_position(local[ref('abilities','pt_montante_passive')].find('group'))==(-1,-1)
 linked=set()
 for k,unit in local.items():
     refs=[canonical(x.get('value')) for x in unit.iter('instance_reference') if x.get('name')=='ability' and canonical(x.get('value')) in cards]
     assert len(set(refs))==len(refs),k
     linked.update(refs)
-    if k.startswith('sbps\\') and any(canonical(k).replace('pt_reward_','pt_')==f'pt_{unit}_{age}' for unit in ROSTER for age in range(1,5)):
-        assert refs,k
-assert linked==set(cards)
-print('Verified 17 off-grid info cards, reward copies and passive slots.')
+    if k.startswith('sbps\\'):
+        stem=canonical(k).replace('pt_reward_','pt_')
+        if stem.startswith('pt_ordenanca_'): assert set(refs)=={'pt_info_ordenanca','pt_info_ordenanca_drill'},k
+        if stem.startswith('pt_monteiro_'): assert refs==['pt_info_monteiro'],k
+        if stem.startswith(('pt_espingardeiro_', 'pt_frontier_rider_', 'pt_organ_gun_')): assert not refs,k
+assert linked==set(cards)-dynamic
+print('Verified 6 dynamic effects, 6 research gates and 5 permanent info cards.')
 sources=expected_blockers-{'pt_capital'}
 receivers={'pt_capital','pt_town_center','pt_dock','pt_house','pt_mill','pt_farm',
            'pt_lumber_camp','pt_mining_camp','pt_market','pt_monastery','pt_university',

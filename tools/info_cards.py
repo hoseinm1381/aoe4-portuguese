@@ -1,7 +1,7 @@
 """Read-only selection-panel descriptions. SCAR and weapons own the effects."""
 import native
 from native import ET, created, deepcopy, ext, load, ref, sources
-from texts import A, B, BIC, ui
+from texts import A, T, BIC, ui
 from units import ROSTER, _ext
 
 
@@ -37,35 +37,55 @@ def _attach(category, stem, *cards):
         used.add(entry.get('List.ItemID'))
 
 
-def info_cards():
-    active = {}
-    for key in ('vow_of_the_order', 'anchored_broadside', 'bell_of_the_feitoria'):
-        title, seconds, description = A[key]
-        active[key] = _card(key, title, f'{description} Cooldown: {seconds} seconds.',
-                            'ability\\pt_' + key, 'Active Ability')
+# The real commands and landmark help already explain these effects.
+RETIRED = ('guimaraes', 'alcobaca', 'palmela', 'foundry', 'sintra', 'war_nau',
+           'espingardeiro', 'frontier_rider', 'organ_gun')
 
-    landmarks = {
-        'guimaraes': 'Barracks Training',
-        'alcobaca': 'Relic Income',
-        'palmela': 'Reconquista',
-        'foundry': 'Siege Production',
-        'sintra': 'Royal Scholarship',
+
+def researched_cards():
+    from progression import requirement
+    # Show each technology only where its benefit applies. Montante already
+    # has its own passive on the converted Men-at-Arms.
+    recipients = {
+        'aljubarrota_marksmen': ('sbps', ('archer_2', 'archer_3', 'archer_4', 'crossbowman_3', 'crossbowman_4')),
+        'light_cavalry_charter': ('sbps', ('horseman_2', 'horseman_3', 'horseman_4')),
+        'ordenanca_drill': ('sbps', tuple(f'{prefix}ordenanca_{age}' for prefix in ('', 'reward_') for age in range(1,5))),
+        'feitoria_trade_routes': ('sbps', ('trader', 'trade_ship')),
+        'royal_charters': ('ebps', ('feitoria',)),
+        'nau_broadsides': ('sbps', ('war_nau_3', 'naval_combat_warship_4')),
     }
-    for key, title in landmarks.items():
-        description = B[key][2]
-        if key == 'sintra' and 'emplacement' not in description.lower():
-            description += ' Emplacements do not count.'
-        _attach('ebps', key, _card(key, title, description, 'building\\pt_' + BIC[key]))
+    for key, (category, actors) in recipients.items():
+        title, producer, *_, description = T[key]
+        card = _card(key, title, description, 'technology\\pt_' + key, 'Unique Technology')
+        bag = created['abilities', 'pt_info_' + key].find('group')
+        req = bag.find("list[@name='requirements']")
+        req[:] = [requirement(ref('upgrade', 'pt_' + key))]
+        for actor in actors:
+            _attach(category, actor, card)
+        if key in ('light_cavalry_charter', 'nau_broadsides'):
+            _attach('ebps', producer, card)
 
+
+def info_cards():
+    # These are granted by the simulation only while the matching modifiers
+    # exist. They must never be in a static ability list.
+    for key in ('vow_of_the_order', 'anchored_broadside', 'bell_of_the_feitoria'):
+        title, _, description = A[key]
+        _card(key, title + ' (Active)', description, 'ability\\pt_' + key, 'Active Effect')
+    for key, title, description in (
+        ('guard', 'Feitoria Guard', '+4 damage, +1 melee armor and +1 ranged armor.'),
+        ('marks', 'Aljubarrota Marksmen', '+2 ranged armor and +15% attack speed.'),
+        ('health', 'Feitoria Influence', '+40% maximum Health.'),
+    ):
+        _card(key, title + ' (Active)', description + ' Within range of a Feitoria or Aveiro Saltworks.',
+              'influence_buff', 'Active Effect')
     for key, start in (('feitoria', 20), ('aveiro', 40)):
         description = (f'Starts at {start} resources per minute. Every 10 resources deposited '
                        'add 0.5 per minute, up to 150 before bonuses. Half is Gold, a quarter '
                        'Food and a quarter Wood. Permanently gains an arrow at 50, 100 and '
                        '150 base income.')
-        if key == 'aveiro':
-            description += ' Does not count toward the Feitoria limit. Queues a free Ordenança on completion.'
         income = _card(key, 'Feitoria Income', description, 'building\\pt_' + BIC[key])
-        _attach('ebps', key, income, active['bell_of_the_feitoria'])
+        _attach('ebps', key, income)
 
     _attach('sbps', 'fishing_boat', ref('abilities', 'pt_fishing_boats'))
     _attach('sbps', 'scout', _card('scout', 'Age of Discovery',
@@ -78,24 +98,14 @@ def info_cards():
         'ordenanca': ('Feitoria Guard', 'Within 6 tiles of a Feitoria or Aveiro Saltworks, gains '
                       '4 damage and 1 melee and ranged armor. This bonus does not stack. '
                       'Advances automatically each Age.'),
-        'frontier_rider': ('Skirmishing Javelins', 'Deals 5, 7 or 9 bonus damage against ranged '
-                           'units in the Feudal, Castle or Imperial Age respectively.'),
-        'espingardeiro': ('Early Gunpowder', 'Available in the Castle Age. Fires at a range of '
-                          '4.5 tiles for 23 damage per shot, rising to 32 at Elite.'),
-        'organ_gun': ('Six-Shot Volley', 'Fires six shots in one second at a range of 4.25 tiles.'),
-        'war_nau': ('Three-Shot Broadside', 'Fires three shots per broadside with bonus damage '
-                    'against ships and buildings.'),
     }
     for unit, (_, _, _, first, tiers) in ROSTER.items():
-        cards = []
-        if unit in attacks:
-            cards.append(_card(unit, *attacks[unit], f'unit\\pt_{unit}_{first}'))
-        if unit == 'war_nau':
-            cards.append(active['anchored_broadside'])
-        if unit == 'knight_of_christ':
-            cards.append(active['vow_of_the_order'])
+        if unit not in attacks:
+            continue
+        cards = [_card(unit, *attacks[unit], f'unit\\pt_{unit}_{first}')]
         for tier in range(first, first + len(tiers)):
             stem = f'{unit}_{tier}'
             _attach('sbps', stem, *cards)
             if ('sbps', 'pt_reward_' + stem) in created:
                 _attach('sbps', 'reward_' + stem, *cards)
+    researched_cards()
