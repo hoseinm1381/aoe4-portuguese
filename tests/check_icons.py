@@ -232,6 +232,8 @@ def check_unit(key, title, first, last, producers):
         if key in ('monteiro','frontier_rider','ordenanca','knight_of_christ','espingardeiro'):
             for category in ('sbps','ebps'):
                 ui(category, 'reward_' + name, prefix + title, icon)
+                if auto:
+                    ui(category, 'reward_aveiro_' + name, prefix + title, icon)
         members = squad.findall(".//list[@name='unit_list']/group/instance_reference[@name='type']")
         check([el.get('value') for el in members] == [reference('ebps', name)], f'{name}: wrong squad composition')
         expected = [(gate(age), True)] if age > 1 else []
@@ -311,7 +313,7 @@ if __name__ == '__main__':
     with Image.open(ICONS / flag) as im:
         check(im.mode == 'RGBA' and im.size == (220,124), 'Invalid five-shield flag texture')
     squads = list((INSTANCES / 'sbps/portuguese').glob('*.xml'))
-    check(len(squads) == 65, 'Unexpected squad count')
+    check(len(squads) == 69, 'Unexpected squad count')
     for path in squads:
         root = ET.parse(path)
         overrides = root.findall(".//list[@name='race_list']/group/group[@name='info']/file[@name='flag_icon_override']")
@@ -319,7 +321,7 @@ if __name__ == '__main__':
               and overrides[0].get('overrideParent') == 'True', f'{path.stem}: missing squad flag')
     check(not any('flag_icon' in f.read_text(encoding='utf-8-sig') for f in (ASSETS/'scar').rglob('*.scar')),
           'A SCAR override can mask the native squad flag')
-    print('Verified the five-shield icon on all 65 Portuguese squad cards.')
+    print('Verified the five-shield icon on all 69 Portuguese squad cards.')
     upgrades = {p.read_bytes() for p in (ICONS / 'technology').glob('pt_upgrade_*.png')}
     check(len(upgrades) == 7, 'Expected seven distinct upgrade emblems')
     if issues:

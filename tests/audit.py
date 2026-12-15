@@ -216,14 +216,12 @@ for age in range(2,5):
         assert label.get('mod')==GUID and label.get('value')!='0'
 saltworks=local[ref('ebps','pt_aveiro')]
 assert saltworks.find("instance_reference[@name='parent_pbg']").get('value')==resolve('ebps','building_wonder_age1')
-callbacks,=ext(saltworks,'construction_ext').findall("group[@name='on_construction_complete_state_tree_refs']")
-assert [(c.get('name'),c.get('value')) for c in callbacks if c.get('overrideParent')=='True']==[
-    ('while_construction_complete_entity_state_tree_ref',r'building_construction_complete\buildings\landmark_kings_palace_construction_complete')]
+assert ext(saltworks,'construction_ext').find("group[@name='on_construction_complete_state_tree_refs']") is None
 assert saltworks.find(".//*[@name='death_action_tree']").get('value').endswith('common_landmark_shared_death')
 schema=local[ref('statemodel_schema','pt_aveiro_schema')]
 assert ext(saltworks,'statemodel_ext').find(".//*[@name='schema']").get('value')==ref('statemodel_schema','pt_aveiro_schema')
 housing,=schema.findall(".//enum[@value='population_cap_increase']/..")
-assert value(housing,'default')==10
+assert value(housing,'default')==0  # SCAR owns the entire bonus
 assert {'landmark_active','total_resources_deposited','population_cap_increase'}<={v.get('value') for v in schema.iter('enum')}
 for stem,age,model in [('palmela',2,'chateau_rouge'),('sintra',3,'hohenzollern_castle')]:
     b=local[ref('ebps','pt_'+stem)]
@@ -494,8 +492,14 @@ aveiro=ext(local[ref('ebps','pt_aveiro')],'spawner_ext').find("list[@name='spawn
 guards=[row for row in aveiro if canonical(row.find("instance_reference[@name='squad']").get('value')).startswith('pt_reward_')]
 assert len(guards)==4
 assert {row.find("instance_reference[@name='squad']").get('value') for row in guards}=={
-    ref('sbps',f'pt_reward_ordenanca_{age}') for age in range(1,5)}
+    ref('sbps',f'pt_reward_aveiro_ordenanca_{age}') for age in range(1,5)}
 for row in guards:
+    key=canonical(row.find("instance_reference[@name='squad']").get('value'))
+    squad=local[ref('sbps',key)]
+    assert ext(squad,'squad_loadout_ext').find(".//instance_reference[@name='type']").get('value')==ref('ebps',key)
+    cost=ext(local[ref('ebps',key)],'cost_ext').find("group[@name='time_cost']")
+    assert tuple(value(cost,k) for k in ('food','wood','gold','stone','time_seconds'))==(0,0,0,0,45),key
+    assert value(ext(local[ref('ebps',key.replace('reward_aveiro_',''))],'cost_ext'),'time_seconds')==15
     assert grid_position(row)==(-1,-1)
     assert row.find("bool[@name='can_be_cancelled']").get('value')=='False'
     assert not row.find("instance_reference[@name='hotkey_binding']").get('value')
@@ -584,7 +588,7 @@ for k,unit in local.items():
     assert len(set(refs))==len(refs),k
     linked.update(refs)
     if k.startswith('sbps\\'):
-        stem=canonical(k).replace('pt_reward_','pt_')
+        stem=canonical(k).replace('pt_reward_aveiro_','pt_').replace('pt_reward_','pt_')
         if stem.startswith('pt_ordenanca_'): assert set(refs)=={'pt_info_ordenanca','pt_info_ordenanca_drill','pt_info_guard'},k
         if stem.startswith('pt_monteiro_'): assert refs==['pt_info_monteiro'],k
         if stem.startswith(('pt_espingardeiro_', 'pt_frontier_rider_', 'pt_organ_gun_')): assert not refs,k
@@ -595,7 +599,7 @@ receivers={'pt_capital','pt_town_center','pt_dock','pt_house','pt_mill','pt_farm
            'pt_lumber_camp','pt_mining_camp','pt_market','pt_monastery','pt_university',
            'pt_alcobaca','pt_sintra','pt_batalha'}
 expected_cards={
-    'guard':{'pt_'+prefix+'ordenanca_'+str(t) for prefix in ('','reward_') for t in range(1,5)},
+    'guard':{'pt_'+prefix+'ordenanca_'+str(t) for prefix in ('','reward_','reward_aveiro_') for t in range(1,5)},
     'marks':{'pt_archer_2','pt_archer_3','pt_archer_4','pt_crossbowman_3','pt_crossbowman_4'},
     'health':receivers, 'bell_of_the_feitoria':{'pt_feitoria','pt_aveiro'},
     'vow_of_the_order':{'pt_'+prefix+'knight_of_christ_'+str(t) for prefix in ('','reward_') for t in (3,4)},
@@ -611,7 +615,7 @@ for key,targets in expected_cards.items():
         while ext(actor,'upgrade_ext') is None:
             parent=actor.find("instance_reference[@name='parent_pbg']").get('value')
             actor=local[parent] if parent in local else load('ebps',parent)
-print('Verified per-entity upgrade support for all 34 active card recipients.')
+print('Verified per-entity upgrade support for all 38 active card recipients.')
 districts={canonical(path) for path,b in local.items() if path.startswith('ebps\\')
            and ext(b,'district_generator_ext') is not None}
 assert districts==sources|receivers,districts^(sources|receivers)

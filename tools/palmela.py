@@ -32,43 +32,44 @@ def _reward_queue(castle):
     table = producer.find("list[@name='spawn_items']")
     table.set('overrideParent', 'True')
     assert len(table) == 0
+    def reward_entry(base, reward, item_id, seconds):
+        # Native time and price belong to the loadout entity. Leave its
+        # population and all stats intact, including ordinary tier targets.
+        for cat in ('ebps', 'sbps'):
+            assert (cat, reward) not in created
+            sources[cat, reward] = sources[cat, base]
+            created[cat, reward] = deepcopy(created[cat, base])
+        cost = ext(created['ebps', reward], 'cost_ext').find("group[@name='time_cost']")
+        for resource in ('food', 'wood', 'gold', 'stone'):
+            _set(cost.find("enum_table[@name='cost']"), resource, 0)
+        field(cost, 'time_seconds', seconds)
+        assert cost.find("float[@name='time_seconds']").get('value') == str(seconds)
+        squad = created['sbps', reward]
+        entity, = ext(squad, 'squad_loadout_ext').findall(".//instance_reference[@name='type']")
+        assert entity.get('value') == ref('ebps', base)
+        entity.set('value', ref('ebps', reward))
+        ext(squad, 'squad_requirement_ext').find('list')[:] = [deepcopy(hidden)]
+        field(ext(squad, 'squad_ui_ext'), 'hotkey_name', '')
+
+        entry = deepcopy(item)
+        entry.set('List.ItemID', item_id)
+        entry.set('comment', reward)
+        entry.find("list[@name='additional_squads']")[:] = []
+        field(entry, 'squad', ref('sbps', reward))
+        field(entry, 'hotkey_binding', '')
+        field(entry, 'can_be_cancelled', 'False')
+        return entry
+
+    aveiro = ext(building('aveiro'), 'spawner_ext').find("list[@name='spawn_items']")
     for unit, _ in CHOICES:
         first, tiers = ROSTER[unit][3:]
         for tier in range(first, first + len(tiers)):
             base = f'pt_{unit}_{tier}'
-            reward = f'pt_reward_{unit}_{tier}'
-            # Native time and price belong to the loadout entity. Leave its
-            # population and all stats intact, including ordinary tier targets.
-            for cat in ('ebps', 'sbps'):
-                assert (cat, reward) not in created
-                sources[cat, reward] = sources[cat, base]
-                created[cat, reward] = deepcopy(created[cat, base])
-            cost = ext(created['ebps', reward], 'cost_ext').find("group[@name='time_cost']")
-            for resource in ('food', 'wood', 'gold', 'stone'):
-                _set(cost.find("enum_table[@name='cost']"), resource, 0)
-            field(cost, 'time_seconds', 3)
-            assert cost.find("float[@name='time_seconds']").get('value') == '3'
-            squad = created['sbps', reward]
-            entity, = ext(squad, 'squad_loadout_ext').findall(".//instance_reference[@name='type']")
-            assert entity.get('value') == ref('ebps', base)
-            entity.set('value', ref('ebps', reward))
-            ext(squad, 'squad_requirement_ext').find('list')[:] = [deepcopy(hidden)]
-            field(ext(squad, 'squad_ui_ext'), 'hotkey_name', '')
-
-            entry = deepcopy(item)
-            entry.set('List.ItemID', pool[len(table)].get('List.ItemID'))
-            entry.set('comment', reward)
-            entry.find("list[@name='additional_squads']")[:] = []
-            field(entry, 'squad', ref('sbps', reward))
-            field(entry, 'hotkey_binding', '')
-            field(entry, 'can_be_cancelled', 'False')
-            table.append(entry)
+            item_id = pool[len(table)].get('List.ItemID')
+            table.append(reward_entry(base, f'pt_reward_{unit}_{tier}', item_id, 3))
+            if unit == 'ordenanca':
+                aveiro.append(reward_entry(base, f'pt_reward_aveiro_ordenanca_{tier}', item_id, 45))
     assert len({x.get('List.ItemID') for x in table}) == 14
-    # Aveiro shares only the free guard entries. Its paid commands stay intact.
-    aveiro = ext(building('aveiro'), 'spawner_ext').find("list[@name='spawn_items']")
-    for row in table:
-        if row.get('comment').startswith('pt_reward_ordenanca_'):
-            aveiro.append(deepcopy(row))
     assert len({x.get('List.ItemID') for x in aveiro}) == len(aveiro)
 
 

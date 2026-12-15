@@ -47,7 +47,7 @@ assert 'scar/pt/flags.scar' not in members and 'ui/images/portuguese/five_shield
 def contains(block,text):
     return any(text.encode(enc) in block for enc in ('utf-8','utf-16le'))
 squads = [v for k,v in members.items() if k.startswith('attrib/sbps/portuguese/')]
-assert len(squads)==65 and all(contains(v,'pt_five_shields') for v in squads)
+assert len(squads)==69 and all(contains(v,'pt_five_shields') for v in squads)
 mode=members['scar/winconditions/portuguese.bin']
 option_keys=ET.parse(A/'scar/winconditions/portuguese.rdo').findall(".//DataProperty[@Name='m_key']")
 assert len(option_keys)==22
@@ -71,6 +71,7 @@ for lang in ('en','es'):
     strings=members[f'{lang}/{lang}.ucs']
     assert contains(strings,'Feitoria limit reached (+1 per Age, +2 with Royal Charters)')
     assert contains(strings,'For every 10 resources dropped off here')
+    assert contains(strings,'in 45 seconds when queue space and Population allow.')
     assert contains(strings,'Gains +40% maximum Health within 2 tiles of a Feitoria or Aveiro Saltworks.')
     for seconds in range(1,11):
         assert contains(strings, f'Bell  ·  {seconds}s')
@@ -125,8 +126,12 @@ assert not contains(fort,'building_rogue_vassal_settlement_west')
 for i,kind in enumerate(('arrowslits','springald','cannon'),1):
     assert contains(members[f'attrib/upgrade/portuguese/pt_fort_arrow_{i}.rgd'],'upgrade_outpost_'+kind)
 for age in range(1,5):
-    assert contains(members['attrib/ebps/portuguese/pt_aveiro.rgd'],f'pt_reward_ordenanca_{age}')
-    for prefix in ('pt_', 'pt_reward_'):
+    aveiro=members['attrib/ebps/portuguese/pt_aveiro.rgd']
+    guard=f'pt_reward_aveiro_ordenanca_{age}'
+    assert contains(aveiro,guard) and not contains(aveiro,f'pt_reward_ordenanca_{age}')
+    assert not contains(members['attrib/ebps/portuguese/pt_palmela.rgd'],guard)
+    assert struct.pack('<f',45) in members[f'attrib/ebps/portuguese/{guard}.rgd']
+    for prefix in ('pt_', 'pt_reward_', 'pt_reward_aveiro_'):
         assert contains(members[f'attrib/ebps/portuguese/{prefix}ordenanca_{age}.rgd'],'wpn_melee_manatarms_lochaber_axe_sco')
 assert contains(members['attrib/ebps/portuguese/pt_dock.rgd'],'pt_fishing_boats')
 assert contains(members['en/en.ucs'],'Atlantic Mariners')
@@ -151,7 +156,9 @@ assert struct.pack('<f',53) in members['attrib/ebps/portuguese/pt_scout.rgd']
 boat=members['attrib/ebps/portuguese/pt_fishing_boat.rgd']
 assert all(struct.pack('<f',v) in boat for v in (45,7.5))
 assert 'sight_radius_modifier' not in notices and 'speed_maximum_modifier' not in notices
-assert contains(members['attrib/ebps/portuguese/pt_aveiro.rgd'],'landmark_kings_palace_construction_complete')
+assert not contains(members['attrib/ebps/portuguese/pt_aveiro.rgd'],'landmark_kings_palace_construction_complete')
+assert '"personnel_cap_player_modifier", MUT_Addition, 10' in notices
+assert 'max_personnel_cap_player_modifier' not in notices
 assert 'icons/influence_buff' not in notices and 'icons/ability/pt_' not in notices
 for skill in ('bell_of_the_feitoria','vow_of_the_order','anchored_broadside'):
     assert 'ui/icons/ability/pt_'+skill+'.rrtex' in members

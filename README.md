@@ -1,8 +1,13 @@
 # Portuguese for Age of Empires IV
 
-**0.9.15 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.16 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.16 changes
+
+- Aveiro Saltworks contributes 10 Population through a single player modifier while the landmark is operational. The normal landmark completion tree handles age advancement. The match population ceiling stays unchanged.
+- The one-time free Ordenança trains in Aveiro's own queue for 45 seconds. Regular training still takes 15 seconds and Palmela's Reconquista rewards take 3 seconds. On completion the guard uses the player's current Age.
 
 ## 0.9.15 changes
 

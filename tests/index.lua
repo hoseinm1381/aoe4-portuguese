@@ -26,7 +26,7 @@ add(5, "aveiro", true)
 add(24, "guimaraes")
 add(25, "foundry")
 add(3, "palmela")
-add(15, "reward_ordenanca_2") -- Squad unavailable until the following tick.
+add(15, "reward_aveiro_ordenanca_2") -- Squad unavailable until the following tick.
 add(16, "trade_ship")
 add(13, "trader")
 add(19, "crossbowman_3")

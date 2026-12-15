@@ -120,14 +120,6 @@ def fort(root,key):
     defenses(native,root)
     from placement import placement
     placement(native,root)
-    if key=='aveiro':
-        # Use the shared housing landmark completion tree. Leave age-up,
-        # placement and death on the Feudal landmark and omit TC civ actions.
-        donor=ext(load('ebps','building_landmark_age2_westminster_palace_eng'),'construction_ext')
-        callbacks=donor.find("group[@name='on_construction_complete_state_tree_refs']")
-        construction=ext(root,'construction_ext')
-        assert construction.find("group[@name='on_construction_complete_state_tree_refs']") is None
-        construction.append(deepcopy(callbacks))
 def palmela_defenses(root):
     keep=load('ebps','building_defense_keep')
     units._set(ext(root,'health_ext'),'hitpoints',4000)
@@ -238,6 +230,10 @@ def landmark_schema(key,age,role):
             if property_key(v) not in seen:
                 target.append(deepcopy(v))
                 seen.add(property_key(v))
+    if key=='aveiro':
+        # The economy schema still needs TC counters. Only SCAR supplies housing.
+        housing,=base.findall(".//enum[@value='population_cap_increase']/..")
+        housing.find("int[@name='default']").set('value','0')
     part=transplant(building(key),ext(load('ebps','building_wonder_age'+str(age)),'statemodel_ext'))
     field(part,'schema',ref('statemodel_schema',name))
 def alcobaca_monastery(root):

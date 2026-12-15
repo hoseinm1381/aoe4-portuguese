@@ -167,7 +167,8 @@ function PT_QueueReward(p, e, name)
     for i = 0, Entity_GetProductionQueueSize(e) - 1 do
         if Entity_GetProductionQueueItemType(e, i) == PITEM_Spawn then return false end
     end
-    local key = PT_GUID .. "pt_reward_" .. name .. "_" .. currentTier(p, name)
+    local prefix = PT_Name(e) == "pt_aveiro" and "pt_reward_aveiro_" or "pt_reward_"
+    local key = PT_GUID .. prefix .. name .. "_" .. currentTier(p, name)
     if not SBP_Exists(key) then return false end
     local accepted = Entity_QueueProductionItemByPBG(e, PITEM_Spawn, BP_GetSquadBlueprint(key))
     if accepted or not p.palmela.warned then

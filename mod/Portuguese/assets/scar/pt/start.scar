@@ -25,7 +25,9 @@ end
 
 local function unitName(name)
     -- Command cost wrappers must never mask the unit during its first simulation tick.
-    return (string.gsub(name, "^pt_reward_", "pt_"))
+    if string.sub(name, 1, 10) ~= "pt_reward_" then return name end
+    if string.sub(name, 11, 17) == "aveiro_" then return "pt_" .. string.sub(name, 18) end
+    return "pt_" .. string.sub(name, 11)
 end
 
 -- Events can arrive between snapshots, including before a reward is normalized.
@@ -105,8 +107,9 @@ function PT_Refresh(p)
         entities[i] = e
         local name = stem(Entity_GetBlueprint(e))
         if string.sub(name, 1, 10) == "pt_reward_" then
-            local reward = normalize and string.match(name, "^pt_reward_(.+)_[1-4]$")
-            name = (reward and PT_NormalizeReward(p, e, reward)) or unitName(name)
+            name = unitName(name)
+            local reward = normalize and string.match(name, "^pt_(.+)_[1-4]$")
+            name = (reward and PT_NormalizeReward(p, e, reward)) or name
         end
         classify(index, id, e, name)
     end

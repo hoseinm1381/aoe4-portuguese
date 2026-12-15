@@ -27,7 +27,7 @@ function PT_Upgrade(_,key) return key end
 function PT_QueueReward(_,e,key)
     assert(key=="ordenanca" and e.name=="pt_aveiro")
     spawned=spawned+1
-    e.queue[#e.queue+1]="pt:pt_reward_ordenanca_2"
+    e.queue[#e.queue+1]="pt:pt_reward_aveiro_ordenanca_2"
     return true
 end
 function PT_Active(e,key) assert(key=="bell_of_the_feitoria"); return e.bell end
@@ -258,7 +258,7 @@ p.age=2
 upgrades.aljubarrota_marksmen,upgrades.feitoria_trade_routes=true,true
 tick(3)
 assert(not ui and not site.fx.sight_radius_modifier and spawned==1 and not upgrades.cap_reached)
-assert(salt.queue[1]=="pt:pt_reward_ordenanca_2" and p.econ.books[salt.id].reserved==0)
+assert(salt.queue[1]=="pt:pt_reward_aveiro_ordenanca_2" and p.econ.books[salt.id].reserved==0)
 salt.queue={}
 assert(p.econ.books[salt.id].rate==40 and trader.fx.speed_maximum_modifier.amount==1.10)
 assert(mill.fx.health_maximum_modifier.amount==1.4)

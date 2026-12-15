@@ -143,7 +143,12 @@ local function foundry(p, handles)
     end
 end
 
-local bonuses = {armory = armory, foundry = foundry, charter = charter, drill = drill,
+-- Add housing to the current cap, leaving the match population ceiling intact.
+local function aveiroHousing(p, handles)
+    apply(p, handles, MAT_Player, "", "personnel_cap_player_modifier", MUT_Addition, 10)
+end
+
+local bonuses = {housing = aveiroHousing, armory = armory, foundry = foundry, charter = charter, drill = drill,
                  montante = montante}
 
 local function toggle(p, key, enabled)
@@ -187,13 +192,14 @@ function PT_EffectsTick(p, now)
                     watched[id] = true
                 end
             end
-            if (name == "pt_guimaraes" or name == "pt_foundry") and not Entity_IsUnderConstruction(e)
+            if (name == "pt_guimaraes" or name == "pt_foundry" or name == "pt_aveiro") and not Entity_IsUnderConstruction(e)
                 and Entity_GetBuildingProgress(e) >= 1 and Entity_GetHealth(e) > 0
                 and Entity_GetStateModelBool(e, "landmark_active") then
                 ready[name] = true
             end
         end
     end
+    toggle(p, "housing", ready.pt_aveiro)
     toggle(p, "armory", ready.pt_guimaraes)
     toggle(p, "foundry", ready.pt_foundry)
     toggle(p, "charter", PT_Has(p, "light_cavalry_charter"))
@@ -212,7 +218,7 @@ function PT_EffectsCleanup(p)
         if Entity_IsValid(id) then Rule_RemoveEntityEvent(PT_BuildingAbility, Entity_FromID(id)) end
     end
     PT_CombatCleanup(p)
-    for _, key in ipairs({"armory", "foundry", "charter", "drill", "montante"}) do
+    for _, key in ipairs({"housing", "armory", "foundry", "charter", "drill", "montante"}) do
         toggle(p, key, false)
     end
     p.effects = nil

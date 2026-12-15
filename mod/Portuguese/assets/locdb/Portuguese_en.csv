@@ -81,7 +81,7 @@ ID,Pipeline,PipelineStage,Notes,TranslationNotes,Tags,Text
 198,,,,,,Select Ordenança as the next Reconquista reward. Accumulated points are kept.
 199,,,,,,Select Knight of Christ as the next Reconquista reward. Accumulated points are kept.
 200,,,,,,Select Espingardeiro as the next Reconquista reward. Accumulated points are kept.
-201,,,,,,"Acts as a Feitoria, provides 10 Population and starts at 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 3 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias."
+201,,,,,,"Acts as a Feitoria, provides 10 Population and starts at 40 resources per minute. Does not count toward the Feitoria limit.\r\nAutomatically trains one free Ordenança in 45 seconds when queue space and Population allow.\r\nBuild at least 8 tiles from your Capital Town Center and other Feitorias."
 202,,,,,,"Acts as a Keep. Choose a unit to train for free through Reconquista.\r\nEarn 1 point for every 10 resources worth of enemy units you kill. Once enough points are earned, the chosen unit trains in 3 seconds when queue space and Population allow."
 203,,,,,,Acts as a University. Each technology you research increases income and maximum income at Feitorias and Aveiro Saltworks by 1%.\r\nIncludes earlier research. Excludes Age advancements and emplacements.
 204,,,,,,Wonder

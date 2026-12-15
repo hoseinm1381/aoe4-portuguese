@@ -49,7 +49,7 @@ def researched_cards():
     recipients = {
         'aljubarrota_marksmen': ('sbps', ('archer_2', 'archer_3', 'archer_4', 'crossbowman_3', 'crossbowman_4')),
         'light_cavalry_charter': ('sbps', ('horseman_2', 'horseman_3', 'horseman_4')),
-        'ordenanca_drill': ('sbps', tuple(f'{prefix}ordenanca_{age}' for prefix in ('', 'reward_') for age in range(1,5))),
+        'ordenanca_drill': ('sbps', tuple(f'{prefix}ordenanca_{age}' for prefix in ('', 'reward_', 'reward_aveiro_') for age in range(1,5))),
         'feitoria_trade_routes': ('sbps', ('trader', 'trade_ship')),
         'royal_charters': ('ebps', ('feitoria',)),
         'nau_broadsides': ('sbps', ('war_nau_3', 'naval_combat_warship_4')),
@@ -72,7 +72,7 @@ def _status_cards():
     # Native usage_and_display checks the individual actor's completed upgrade.
     # This also works on squad commands (Ottoman Grand Galley production).
     targets = {
-        'guard': ('sbps', ('ordenanca', 'reward_ordenanca'), range(1, 5)),
+        'guard': ('sbps', ('ordenanca', 'reward_ordenanca', 'reward_aveiro_ordenanca'), range(1, 5)),
         'marks': ('sbps', ('archer', 'crossbowman'), range(2, 5)),
         'vow_of_the_order': ('sbps', ('knight_of_christ', 'reward_knight_of_christ'), (3, 4)),
         'anchored_broadside': ('sbps', ('war_nau',), (3,)),
@@ -147,7 +147,8 @@ def info_cards():
         for tier in range(first, first + len(tiers)):
             stem = f'{unit}_{tier}'
             _attach('sbps', stem, *cards)
-            if ('sbps', 'pt_reward_' + stem) in created:
-                _attach('sbps', 'reward_' + stem, *cards)
+            for prefix in ('reward_', 'reward_aveiro_'):
+                if ('sbps', 'pt_' + prefix + stem) in created:
+                    _attach('sbps', prefix + stem, *cards)
     researched_cards()
     _status_cards()

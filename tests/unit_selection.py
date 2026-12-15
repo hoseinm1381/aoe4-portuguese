@@ -122,8 +122,8 @@ def main():
         assert entries[0].get("value") == ref("ebps", file.stem), file.stem
         assert entries[0].get("mod") == GUID, file.stem
         tags, keys = effective_types(entries[0].attrib["value"])
-        family = re.sub(r"_[1-4](_cw)?$", "", file.stem.removeprefix("pt_").removeprefix("reward_"))
-        source = file.stem.replace("pt_reward_", "pt_").replace("pt_montante_", "pt_manatarms_")
+        family = re.sub(r"_[1-4](_cw)?$", "", file.stem.removeprefix("pt_").removeprefix("reward_").removeprefix("aveiro_"))
+        source = file.stem.replace("pt_reward_aveiro_", "pt_").replace("pt_reward_", "pt_").replace("pt_montante_", "pt_manatarms_")
         donor = sources["ebps", source]
         native_tags, native_keys = effective_types(donor)
         assert (tags & FILTERS, keys) == (native_tags & FILTERS, native_keys), (file.stem, donor)

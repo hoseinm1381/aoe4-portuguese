@@ -116,6 +116,21 @@ function BP_GetName(bp) return bp end
 function Entity_GetBlueprint(e) return e.bp end
 dofile("mod/Portuguese/assets/scar/pt/start.scar")
 castle.bp="pt:pt_palmela"
+local salt={bp="pt:pt_aveiro"}
+function Entity_HasProductionQueue(e) return e==castle or e==salt end
+function Entity_QueueProductionItemByPBG(e,kind,key)
+    assert(e==salt and kind==PITEM_Spawn and not queued)
+    queued=key
+    return true
+end
+for age=1,4 do
+    queued,p.age=nil,age
+    assert(PT_QueueReward(p,salt,"ordenanca"))
+    assert(queued=="pt:pt_reward_aveiro_ordenanca_"..age)
+    assert(PT_Name({bp=queued})=="pt_ordenanca_"..age)
+    assert(not PT_QueueReward(p,salt,"ordenanca"))
+end
+queued=nil
 ST_ENTITY, R_ENEMY=1,2
 function scartype() return ST_ENTITY end
 function Core_GetPlayersTableEntry() return true end
