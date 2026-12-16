@@ -192,14 +192,17 @@ def ability_data():
                     formatter[:]=[]
                     formatter.set('value','')
         ui(bag,(title,'Active Ability' if cd else 'Passive Ability',desc),'ability\\pt_'+key if cd else None)
-def abilities(root,keys,building=False):
+def abilities(root,keys,building=False,*,scuttle=False):
     part=units._ext(native,root,'ability' if building else 'squad_ability')
     table=part.find("list[@name='abilities']")
     if table is None:table=ET.SubElement(part,'list',name='abilities')
     if building:
         keys=[*keys,'feitoria_influence']
         table.set('overrideParent','True')
-        table[:]=[v for v in ext(load('ebps','building_town_center'),'ability_ext').find('list') if v.get('value','').endswith(('core_building_scuttle','hold_return_to_work','town_center_town_bell'))]
+        commands={'hold_return_to_work','town_center_town_bell'}
+        if scuttle:commands.add('core_building_scuttle')
+        table[:]=[v for v in ext(load('ebps','building_town_center'),'ability_ext').find('list')
+                  if v.get('value','').split('\\')[-1] in commands]
     donor=[v for s in ('unit_knight_3_hre','unit_spearman_2_mal','unit_naval_combat_warship_4') for v in ext(load('sbps',s),'squad_ability_ext').find('list')]
     for key in keys:
         new=deepcopy(next(el for el in donor if not any(a.get('List.ItemID')==el.get('List.ItemID') for a in table)))

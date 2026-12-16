@@ -116,7 +116,7 @@ def fort(root,key):
             value=loc('Feitoria limit reached (+1 per Age, +2 with Royal Charters)'),
             mod=GUID,overrideParent='True')
         req.find("list[@name='requirement_table']")[:]=[cap]
-    abilities(root,['bell_of_the_feitoria'],True)
+    abilities(root,['bell_of_the_feitoria'],building=True,scuttle=key=='feitoria')
     defenses(native,root)
     from placement import placement
     placement(native,root)

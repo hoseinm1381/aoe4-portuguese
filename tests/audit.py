@@ -260,6 +260,11 @@ assert not any(canonical(path).startswith(('pt_feitoria_tier_', 'pt_aveiro_tier_
 for name in forts:
     b=local[ref('ebps',name)]
     assert value(ext(b,'hold_ext'),'num_slots')==8,name
+    commands=ext(b,'ability_ext').find("list[@name='abilities']")
+    assert commands.get('overrideParent')=='True',name
+    names={canonical(item.get('value')) for item in commands}
+    assert {'hold_return_to_work','town_center_town_bell','pt_bell_of_the_feitoria'} <= names,name
+    assert ('core_building_scuttle' in names)==(name=='pt_feitoria'),name
     if name=='pt_feitoria':
         actor=ext(b,'entity_blueprint_ext').find("instance_reference[@name='animator_attachments']")
         assert canonical(actor.get('value'))=='building_wonder_age1',name
@@ -298,7 +303,7 @@ for name in forts:
     blockers=set()
     for rule in checks:
         assert rule.get('List.ItemID') and rule.get('value')==r'requirements\required_not',name
-        assert value(rule,'outer_radius')==32 and value(rule,'inner_radius')==0,name
+        assert value(rule,'outer_radius')==40 and value(rule,'inner_radius')==0,name
         assert rule.find(".//enum[@name='ownership_type']").get('value')=='self',name
         blocker=canonical(rule.find(".//instance_reference[@name='is_entity_pbg']").get('value'))
         label={'pt_capital':'Capital Town Center','pt_aveiro':'Aveiro Saltworks','pt_feitoria':'Feitoria'}[blocker]

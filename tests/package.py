@@ -117,6 +117,9 @@ for stem in ('feitoria','aveiro'):
     for tag in ('garrison_keep','pt_wpn_range_town_center_arrows_garrison_non_capital_additional_tc',
                 'pt_feitoria_influence','pt_capital','pt_feitoria','pt_aveiro'):
         assert contains(fort,tag),(stem,tag)
+    assert contains(fort,'core_building_scuttle')==(stem=='feitoria'),stem
+    assert all(contains(fort,t) for t in ('hold_return_to_work','town_center_town_bell','pt_bell_of_the_feitoria')),stem
+    assert fort.count(struct.pack('<f',40))>=3,stem
 fort=members['attrib/ebps/portuguese/pt_feitoria.rgd']
 for tag in ('building_wonder_age1','ott_landmark_a_01','ott_lan_a_01','ott_const_land_a_01',
             'pt_cap_reached','pt_royal_charters','feudal_age','castle_age','imperial_age'):

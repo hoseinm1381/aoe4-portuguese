@@ -4,6 +4,8 @@ from xml.etree import ElementTree as ET
 from texts import loc
 
 MIN_TILES = 8
+# The preview measures from the center. Allow two tiles for the half-footprint.
+SEARCH_TILES = MIN_TILES + 2
 
 
 def _rules(api):
@@ -16,7 +18,7 @@ def _rules(api):
     circle = source("building_town_center_byz_ha_mac")
     area = circle.find(".//template_reference[@name='area_option']")
     assert area.get("value").endswith(r"\circle_area_option")
-    area.find("float[@name='outer_radius']").set("value", str(MIN_TILES * 4))
+    area.find("float[@name='outer_radius']").set("value", str(SEARCH_TILES * 4))
     match = circle.find(".//template_reference[@value='requirements\\required_is_entity_pbg']")
     match.set("name", "requirement")
     rules = [(blocker, source(donor)) for blocker, donor in (

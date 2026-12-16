@@ -1,8 +1,13 @@
 # Portuguese for Age of Empires IV
 
-**0.9.17 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
+**0.9.18 playtest candidate.** Standard game mode with bundled tuning. Choose **Portuguese | Standard** and select **English** as a human player. English AI keeps its own roster. Use a new match.
 
 The editable project is under `mod/Portuguese`. The design draft in `research` and the original PNGs in `assets/infographic/icons` are development inputs. The game and its official archives are required locally and are excluded from this repository.
+
+## 0.9.18 changes
+
+- Aveiro Saltworks retains its garrison commands and Bell without the Town Center's Delete Building command. Ordinary Feitorias remain deletable.
+- Feitoria and Aveiro now check a 10-tile radius (40 meters) against the owner's Capital Town Center, Feitorias and Aveiro. The displayed clearance remains 8 tiles.
 
 ## 0.9.17 changes
 
